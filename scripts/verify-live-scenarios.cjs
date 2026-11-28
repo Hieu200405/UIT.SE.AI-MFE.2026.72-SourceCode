@@ -141,6 +141,19 @@ const save = () => fs.writeFileSync(path.join(output,'report.json'),JSON.stringi
           await form.screenshot({path:path.join(output,scenario.id+'-ui.png')});
           await page.waitForTimeout(pace);await form.locator('button[type=submit]').click();
           await done(JSON.stringify({type:'ui_response',answers})); result.submittedForms++;
+          if(scenario.id === 'banking' && process.env.LIVE_BANK_PAPERWORK === '1') {
+            if(!answers.some(a=>/open an account|mở tài khoản/iu.test(a.value))) throw new Error('Account opening was not selected');
+            const request='Mình muốn tập hỏi nhân viên cần chuẩn bị gì để mở tài khoản. Cho mình chọn giữa vài câu hỏi tiếng Việt để luyện nhé.';
+            await page.waitForTimeout(pace);
+            await page.getByLabel('Your reply').fill(request);
+            const formCount=result.forms.length;
+            await page.getByTestId('send-button').click(); await done(request);
+            const questions=result.forms.slice(formCount).find(f=>f.options.length>=2 &&
+              f.options.every(s=>s.trim().endsWith('?') && /giấy tờ|hồ sơ/iu.test(s)));
+            if(!questions) throw new Error('No generated card with complete paperwork practice questions');
+            const practiceForm=page.locator('form[data-testid="scenario-form"]').last();
+            await practiceForm.screenshot({path:path.join(output,'banking-paperwork-questions.png')});
+          }
         }
       }
     }

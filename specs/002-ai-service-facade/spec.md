@@ -104,3 +104,5 @@ Cả8 tình huống dùng cùng pipeline UI tự sinh. Model biết những lo�
 
 T225 nghiệm thu banking: chọn chủ đề hỏi phí không phải cung cấp biểu phí. Số phí VND mới do model tự thêm trong speech/UI phải được yêu cầu sửa trước hiển thị; chỉ lặp số đã có trong dữ liệu thực hành của người học. Không lấy lời AI trước đó làm nguồn. Đây là kiểm tra hẹp, chưa nhận dạng mọi điều kiện, phần trăm hay số viết bằng chữ.
 T225 banking: chọn chủ đề mở tài khoản có thể dẫn tới chọn câu hỏi về hồ sơ. UI không trình bày checklist giấy tờ bắt buộc chưa được xác minh hoặc yêu cầu người học khai giấy tờ đang sở hữu.
+
+T225: nếu lượt sửa UI timeout, hoàn tất lượt bằng lời thoại đã qua kiểm tra và cho phép trả lời bằng chat. Không phát hoặc lưu form chưa hợp lệ.

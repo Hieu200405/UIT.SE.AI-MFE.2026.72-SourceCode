@@ -1212,3 +1212,22 @@ test('T225: banking paperwork checklist is repaired into practice questions', as
   assert.equal(formFrom(result.events).title, safe.title);
   assert.ok(!JSON.stringify(result.events).includes('Residence certificate'));
 });
+
+test('T225: optional UI repair timeout preserves speech and completes without Retry', async () => {
+  let calls = 0;
+  const { client } = await start({ engine: { fetchImpl: async (_url, init) => {
+    if (++calls === 2) {
+      return new Promise<Response>((_resolve, reject) => {
+        const signal = init!.signal!;
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      });
+    }
+    const content = '<vi>Bạn muốn tập hỏi về hồ sơ à?</vi><ui>{"title":"Required documents","description":"Choose documents.","submitLabel":"Continue","fields":[{"id":"doc","label":"Document","kind":"choice","required":true,"options":["Passport","ID"]}]}</ui>';
+    return new Response('data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\ndata: [DONE]\n\n');
+  } } }, { timeoutMs: 250 });
+  const result = await run(client, { ...msg('Help me practise asking about paperwork.'), scenarioId: 'banking', interactive: true });
+  assert.equal(calls, 2);
+  assert.equal(result.outcome, 'done');
+  assert.ok(result.events.some(event => event.type === 'text_delta' && event.text.includes('continue in the chat')));
+  assert.ok(!result.events.some(event => event.type === 'error' || (event.type === 'ui_card' && event.card.type === 'scenario_form')));
+});

@@ -50,3 +50,5 @@ Scenario guidance chỉ là mô tả capabilities và cách nói theo vai, khôn
 
 T225 banking guard: chỉ số VND rõ trong ngữ cảnh phí được đối chiếu với learner values (text/array/numeric+unit), không lấy assistant làm nguồn. Kiểm speech trước emit và partial flush; kiểm UI theo label/row/option/fact để giữ ngữ cảnh phí. Dùng cùng một quality recovery/UI repair bounded. Chưa kiểm số bằng chữ, phần trăm hoặc mọi điều kiện ngân hàng. UI repeat gate cho phép người học chủ động yêu cầu xem/chọn lại, vẫn giữ payment và answered-topic gate trước ngoại lệ này. Schema repair nhắc root allowlist và vị trí helpText/optionDetails; không nới validator.
 T225 giới hạn UI ngân hàng ở lựa chọn chủ đề/câu hỏi luyện nói. Cổng kiểm tra nhận diện hẹp các nhãn checklist giấy tờ bắt buộc hoặc giấy tờ người học đang có. Chỉ dẫn sửa UI yêu cầu chuyển sang câu hỏi luyện tập và dùng giới hạn sửa hiện có.
+
+T225: dùng yêu cầu sửa nhỏ cho checklist ngân hàng và một lần gọi qua limiter/budget hiện có. Khi repair timeout, hoàn tất text-only. Hủy lượt và các lỗi khác giữ xử lý hiện có.

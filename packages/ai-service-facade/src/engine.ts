@@ -127,7 +127,12 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
       let intentionalNull = complete && ui.trim() === 'null';
       if (!form && !intentionalNull && !uiTooLarge) {
         // One bounded schema repair through the same provider, subject to the same budgets.
-        const repairMessages = [...messages,
+        const paperwork = uiIssue === 'banking_document_checklist';
+        const repairLimit = paperwork ? Math.min(800, outputLimit) : outputLimit;
+        const repairMessages = paperwork ? [
+          { role: 'system' as const, content: 'Create one optional practice card for a Vietnamese language exercise. Return only JSON or null. Use English UI labels and 2–4 complete Vietnamese questions the learner can ask a bank teller. This is a paperwork repair: every option must ask what paperwork to prepare or where to confirm paperwork for the same service. Do not switch to other banking services or topics. Never list required documents, ask which documents the learner owns, or assert fees. Shape: {"title":"Choose a practice question","description":"Choose a question to practise.","submitLabel":"Practise","fields":[{"id":"question","label":"Practice question","kind":"choice","required":true,"options":["<complete Vietnamese question>","<another complete Vietnamese question>"]}]}. No extra keys.' },
+          { role: 'user' as const, content: 'Detected issue: banking_document_checklist. Replace the checklist with questions that fit this practice exchange. ' + JSON.stringify({ learner: msg, spokenReply: vi }) },
+        ] : [...messages,
           { role: 'assistant' as const, content: `<vi>${vi}</vi><ui>${ui}</ui>` },
           { role: 'user' as const, content: `Detected issue: ${uiIssue}. ` +
             (ctx.scenario.id === 'market' ? 'Keep the requested weight unchanged, never substitute a fruit count for kg. Do not add an unaccepted bag fee to summaries or totals. ' : '') +
@@ -137,12 +142,21 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
             'Preserve agreed prices and choices. Use 1-5 fields, choice/select options must be strings. ROOT KEYS ONLY: title, description, submitLabel, fields, purpose, summary. Never generate formId. Move useful root helpText into the relevant fields entry, or omit it; helpText is never a root property. optionDetails belongs inside a choice or multi_choice field, never at the root. Omit optional metadata if uncertain. If no input is useful, return null. Do not repeat dialogue.' }];
         const repairChars = repairMessages.reduce((n, m) => n + m.content.length, 0);
         acquire();
-        if (!(opts.budget?.tryReserve(repairChars + outputLimit * 4) ?? true)) throw new LlmError('daily_budget', false, 429);
+        if (!(opts.budget?.tryReserve(repairChars + repairLimit * 4) ?? true)) throw new LlmError('daily_budget', false, 429);
         console.info(`[facade] UI repair: ${uiIssue}`);
         let repaired = '';
-        for await (const delta of streamCompletion({ ...opts.llm, maxTokens: outputLimit }, repairMessages, signal, opts.fetchImpl)) {
-          repaired += delta;
-          if (repaired.length > MAX_UI_CHARS) throw new LlmError('invalid_ui', true);
+        try {
+          for await (const delta of streamCompletion({ ...opts.llm, maxTokens: repairLimit }, repairMessages, signal, opts.fetchImpl)) {
+            repaired += delta;
+            if (repaired.length > MAX_UI_CHARS) throw new LlmError('invalid_ui', true);
+          }
+        } catch (error) {
+          if (signal?.aborted) return;
+          if (!(error instanceof LlmError) || error.code !== 'timeout') throw error;
+          console.info('[facade] UI repair timed out; continuing in chat');
+          yield step({ type: 'text_delta', requestId: rid, partId: 'ui-fallback', text: 'The interactive question took too long to load. You can continue in the chat.' });
+          yield step({ type: 'done', requestId: rid });
+          return;
         }
         if (signal?.aborted) return;
         form = parseGeneratedForm(repaired);
