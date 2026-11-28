@@ -4,17 +4,24 @@
  * reply suggestion có translation, needs_clarification, error có retryable.
  */
 
-export const CONTRACT_VERSION = '0.9.0';
+export const CONTRACT_VERSION = '0.10.0';
 
-export interface ScenarioFormData {
-  formId: string;
-  title: string;
-  description: string;
-  submitLabel: string;
-  summary?: Array<{ label: string; value: string }>;
-  fields: Array<{ id: string; label: string; kind: 'choice' | 'select' | 'text' | 'textarea'; required: boolean; options?: string[]; presentation?: 'cards' | 'compact' | 'comparison'; optionDetails?: Array<{ option: string; description: string; badge?: string; icon?: 'bowl' | 'home' | 'basket' | 'bank' | 'speech' | 'document'; facts?: Array<{ label: string; value: string }> }> }>;
+export type FormValue = string | string[];
+export interface ScenarioField {
+  id: string; label: string; helpText?: string;
+  kind: 'choice' | 'select' | 'text' | 'textarea' | 'multi_choice' | 'number'; required: boolean;
+  options?: string[]; minSelections?: number; maxSelections?: number;
+  min?: number; max?: number; step?: number; unit?: string;
+  presentation?: 'cards' | 'compact' | 'comparison';
+  optionDetails?: Array<{ option: string; description: string; badge?: string; icon?: 'bowl' | 'home' | 'basket' | 'bank' | 'speech' | 'document'; facts?: Array<{ label: string; value: string }> }>;
 }
-export interface FormInteraction { formId: string; values: Record<string, string> }
+export interface ScenarioFormData {
+  formId: string; title: string; description: string; submitLabel: string;
+  purpose?: 'clarify' | 'compare' | 'prepare' | 'practice' | 'review';
+  summary?: Array<{ label: string; value: string }>;
+  fields: ScenarioField[];
+}
+export interface FormInteraction { formId: string; values: Record<string, FormValue> }
 
 // ---------- Thẻ UI (registry đóng; scenario_form được web opt-in từ v0.6) ----------
 export interface AddressCardData {
@@ -85,26 +92,60 @@ const validFacts = (v: unknown): boolean => Array.isArray(v) && v.length >= 2 &&
 
 /** Strict schema shared by the LLM boundary and renderer; no arbitrary props. */
 export function validateScenarioForm(v: unknown): v is ScenarioFormData {
-  if (!isObj(v) || !onlyKeys(v, ['formId', 'title', 'description', 'submitLabel', 'fields', 'summary']) ||
+  if (!isObj(v) || !onlyKeys(v, ['formId', 'title', 'description', 'submitLabel', 'fields', 'summary', 'purpose']) ||
     !boundedText(v.formId, 100) || !boundedText(v.title, 120) || !boundedText(v.description, 500) || !boundedText(v.submitLabel, 60) ||
     !Array.isArray(v.fields) || v.fields.length < 1 || v.fields.length > 5) return false;
+  if (v.purpose !== undefined && (!isStr(v.purpose) || !['clarify', 'compare', 'prepare', 'practice', 'review'].includes(v.purpose))) return false;
   if (v.summary !== undefined && (!Array.isArray(v.summary) || v.summary.length < 1 || v.summary.length > 5 || !v.summary.every((r) => isObj(r) && onlyKeys(r, ['label', 'value']) && boundedText(r.label, 80) && boundedText(r.value, 160) && !/\{\{|\$\{/.test(r.value)))) return false;
   return new Set(v.fields.map((f) => isObj(f) ? f.id : null)).size === v.fields.length && v.fields.every((f) => {
-    if (!isObj(f) || !onlyKeys(f, ['id', 'label', 'kind', 'required', 'options', 'presentation', 'optionDetails']) ||
+    if (!isObj(f) || !onlyKeys(f, ['id', 'label', 'kind', 'required', 'options', 'presentation', 'optionDetails', 'helpText', 'minSelections', 'maxSelections', 'min', 'max', 'step', 'unit']) ||
       !isStr(f.id) || !/^[a-z][a-z0-9_]{0,30}$/.test(f.id) || ['constructor', 'prototype', '__proto__'].includes(f.id) ||
-      !boundedText(f.label, 160) || typeof f.required !== 'boolean') return false;
-    if (f.presentation !== undefined && (f.kind !== 'choice' || !['cards', 'compact', 'comparison'].includes(String(f.presentation)))) return false;
-    if (f.optionDetails !== undefined && (f.kind !== 'choice' || !Array.isArray(f.optionDetails) || f.optionDetails.length > 8 || !Array.isArray(f.options) || new Set(f.optionDetails.map((d) => isObj(d) ? d.option : null)).size !== f.optionDetails.length || !f.optionDetails.every((d) => isObj(d) && onlyKeys(d, ['option', 'description', 'badge', 'icon', 'facts']) && (f.options as unknown[]).includes(d.option) && boundedText(d.description, 180) && (d.facts === undefined || validFacts(d.facts)) && (d.badge === undefined || boundedText(d.badge, 40)) && (d.icon === undefined || ['bowl', 'home', 'basket', 'bank', 'speech', 'document'].includes(String(d.icon)))))) return false;
+      !boundedText(f.label, 160) || typeof f.required !== 'boolean' || (f.helpText !== undefined && !boundedText(f.helpText, 240))) return false;
+    if (f.kind !== 'number' && ['min','max','step','unit'].some(key => f[key] !== undefined)) return false;
+    if (f.kind !== 'multi_choice' && (f.minSelections !== undefined || f.maxSelections !== undefined)) return false;
+    if (f.presentation !== undefined && (!['choice','multi_choice'].includes(String(f.kind)) || !['cards', 'compact', 'comparison'].includes(String(f.presentation)))) return false;
+    if (f.optionDetails !== undefined && (!['choice','multi_choice'].includes(String(f.kind)) || !Array.isArray(f.optionDetails) || f.optionDetails.length > 8 || !Array.isArray(f.options) || new Set(f.optionDetails.map((d) => isObj(d) ? d.option : null)).size !== f.optionDetails.length || !f.optionDetails.every((d) => isObj(d) && onlyKeys(d, ['option', 'description', 'badge', 'icon', 'facts']) && (f.options as unknown[]).includes(d.option) && boundedText(d.description, 180) && (d.facts === undefined || validFacts(d.facts)) && (d.badge === undefined || boundedText(d.badge, 40)) && (d.icon === undefined || ['bowl', 'home', 'basket', 'bank', 'speech', 'document'].includes(String(d.icon)))))) return false;
     if (f.presentation === 'comparison') {
+      if (f.kind !== 'choice') return false;
       if (!Array.isArray(f.optionDetails) || !Array.isArray(f.options) || f.optionDetails.length < 2 || f.optionDetails.length !== f.options.length) return false;
       const labels = (d: Record<string, unknown>) => Array.isArray(d.facts) ? JSON.stringify(d.facts.map((r) => r.label)) : null;
       const first = labels(f.optionDetails[0]);
       if (!first || !f.optionDetails.every((d) => labels(d) === first)) return false;
     }
+    if (f.kind === 'number') return f.options === undefined &&
+      typeof f.min === 'number' && Number.isFinite(f.min) && f.min >= 0 &&
+      typeof f.max === 'number' && Number.isFinite(f.max) && f.max <= 1_000_000 && f.max > f.min &&
+      typeof f.step === 'number' && Number.isFinite(f.step) && f.step >= 0.001 && f.step <= f.max - f.min &&
+      (f.unit === undefined || boundedText(f.unit, 24));
+    if (f.kind === 'multi_choice') {
+      if (!Array.isArray(f.options)) return false;
+      const min = f.minSelections === undefined ? 0 : f.minSelections;
+      const max = f.maxSelections === undefined ? f.options.length : f.maxSelections;
+      if (typeof min !== 'number' || !Number.isInteger(min) || min < 0 || typeof max !== 'number' || !Number.isInteger(max) || max < Math.max(1,min) || max > f.options.length) return false;
+    }
     if (f.kind === 'text' || f.kind === 'textarea') return f.options === undefined;
-    return (f.kind === 'select' || f.kind === 'choice') && Array.isArray(f.options) && f.options.length >= 2 && f.options.length <= 8 &&
+    return (f.kind === 'select' || f.kind === 'choice' || f.kind === 'multi_choice') && Array.isArray(f.options) && f.options.length >= 2 && f.options.length <= 8 &&
       f.options.every((o) => boundedText(o, 120)) && new Set(f.options).size === f.options.length;
   });
+}
+
+/** Same value rules at the renderer and authoritative Facade boundary. */
+export function validScenarioFieldValue(field: ScenarioField, value: unknown): value is FormValue {
+  if (field.kind === 'multi_choice') {
+    if (!Array.isArray(value) || value.some(v => typeof v !== 'string') || new Set(value).size !== value.length) return false;
+    if (!value.length) return !field.required;
+    return value.length >= Math.max(field.required ? 1 : 0, field.minSelections ?? 0) &&
+      value.length <= (field.maxSelections ?? field.options!.length) && value.every(v => field.options!.includes(v));
+  }
+  if (typeof value !== 'string' || value.length > 300) return false;
+  if (!value.trim()) return !field.required;
+  if (field.kind === 'choice' || field.kind === 'select') return field.options!.includes(value);
+  if (field.kind === 'number') {
+    if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value)) return false;
+    const n = Number(value), steps = (n - field.min!) / field.step!;
+    return Number.isFinite(n) && n >= field.min! && n <= field.max! && Math.abs(steps - Math.round(steps)) < 1e-7;
+  }
+  return true;
 }
 
 export function validateUICard(v: unknown): v is UICardSpec {
@@ -230,7 +271,7 @@ export function validateChatRequest(v: unknown): v is ChatRequest {
     (v.interactive === undefined || typeof v.interactive === 'boolean') &&
     (v.interaction === undefined || (v.kind === 'message' && isObj(v.interaction) && isStr(v.interaction.formId) &&
       isObj(v.interaction.values) && !Array.isArray(v.interaction.values) && Object.keys(v.interaction.values).length <= 5 &&
-      Object.values(v.interaction.values).every((x) => isStr(x) && x.length <= 300))) &&
+      Object.values(v.interaction.values).every((x) => (isStr(x) && x.length <= 300) || (Array.isArray(x) && x.length <= 8 && x.every(v=>boundedText(v,120)) && new Set(x).size===x.length)))) &&
     (v.kind === 'open' || v.kind === 'message' || v.kind === 'hint') &&
     (v.message === undefined || (isStr(v.message) && v.message.length <= 500)) &&
     (v.kind !== 'message' || (isStr(v.message) && v.message.trim().length > 0));

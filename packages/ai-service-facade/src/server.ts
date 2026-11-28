@@ -114,7 +114,7 @@ export function createFacade(opts: FacadeOptions): http.Server {
               if (body.kind === 'message' && !body.interaction) recordTurn(user, scenario.id, corrections);
               if (generatedForm) user.activeForms[scenario.id] = generatedForm;
               else delete user.activeForms[scenario.id];
-              const uiContext = generatedForm ? { title: generatedForm.title, description: generatedForm.description, submitLabel: generatedForm.submitLabel, ...(generatedForm.summary ? { summary: generatedForm.summary } : {}), fields: generatedForm.fields } : null;
+              const uiContext = generatedForm ? { title: generatedForm.title, ...(generatedForm.purpose ? { purpose: generatedForm.purpose } : {}), description: generatedForm.description, submitLabel: generatedForm.submitLabel, ...(generatedForm.summary ? { summary: generatedForm.summary } : {}), fields: generatedForm.fields } : null;
               const assistantText = replyText.trim() + (uiContext ? `\nInteractive question: ${JSON.stringify(uiContext)}` : '');
               if (body.kind === 'message' || body.interactive) pushHistory(user, scenario.id, [...(body.kind === 'message' ? [{ role: 'user' as const, text: input }] : []), { role: 'assistant', text: assistantText }]);
               user.notesShown[scenario.id] = [...shown]; store.save(id);

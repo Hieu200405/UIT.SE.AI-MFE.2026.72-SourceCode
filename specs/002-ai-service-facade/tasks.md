@@ -1,5 +1,10 @@
 # Facade — Tasks nghiệm thu
 
+## T219 — Kiểm tra chất lượng lời thoại trước khi hiển thị (2026-11-19)
+- Files: specs/002-ai-service-facade/{spec,plan,tasks}.md; packages/ai-service-facade/src/{dialogue-quality,engine,prompt,reply-parser,llm}.ts; packages/ai-service-facade/test/llm.test.ts; scripts/verify-live-ui.cjs; docs/acceptance/dialogue-quality.md.
+- AC: chữ ngoài Latin trong vi không bị stream ra; câu kết generic lặp gần đây được yêu cầu viết lại, không chặn câu hỏi nghiệp vụ hoặc yêu cầu nhắc lại; tối đa một recovery chung với empty/network, cùng limiter/budget; không commit lượt/UI lỗi; Stop/partial failure giữ hành vi có kiểm chứng; test hồi quy, build/lint/typecheck/E2E và Groq web thật. Không dependency/secret/quy tắc văn hóa mới.
+- Kết quả: 184/184 test, LLM cuối58/58, E2E28/28, build/lint/typecheck pass. Groq thật comparison→submit→4 followups pass kiểm tra hệ chữ/generic closer, không Retry; còn lỗi tổng tiền/ngôn ngữ facts ngoài gate. Bằng chứng/giới hạn: docs/acceptance/dialogue-quality.md. Chưa commit/push/PR.
+
 T218: UI so sánh và lời thoại tự nhiên, Files/AC tại ../003-chat-remote/tasks.md; triển khai trên codex/t218-rich-agent-ui, giữ các thay đổi T216/T217 chưa commit.
 
 ## T217 — Tôn trọng thời gian chờ của provider (2026-11-18)
@@ -45,3 +50,36 @@ T211 kiểm chứng Groq 2026-11-16 theo yêu cầu user: Node nạp .env tại 
 T213: phạm vi Files/AC/Analyze tại ../003-chat-remote/tasks.md. Facade/prompt/schema và test thực hiện trên codex/t213-agent-quality.
 
 T213: parser preamble, bounded UI repair, heartbeat và lỗi phân biệt đã kiểm chứng hồi quy. Groq dài còn mở (empty/http_429); xem docs/acceptance/agent-quality.md. Không tuyên bố provider ổn định tuyệt đối.
+
+## T220 — Nhất quán báo giá và tiếng Anh trong UI (2026-11-19)
+- Files: specs/002-ai-service-facade/{spec,plan,tasks}.md; packages/ai-service-facade/src/{response-quality,engine,prompt}.ts; packages/ai-service-facade/test/llm.test.ts; scripts/verify-live-ui.cjs; docs/acceptance/quote-ui-quality.md.
+- AC: giữ báo giá cũ trong memory bounded; khi chỉ hỏi lại tổng sau một báo giá duy nhất, không xuất số tiền mới vô cớ; UI explanatory fields có tiếng Việt có dấu bị repair trước render, giữ tên món/options; một repair qua limiter/budget, thất bại không commit. Test hồi quy và Groq thật trên web; ghi rõ giới hạn heuristic, không coi đây là ledger giao dịch thật. Không dependency/secret mới.
+
+- T220 kết quả chốt 2026-11-20: npm test 192/192; LLM sau tinh chỉnh cuối 66/66; E2E chạy lại đầy đủ 28/28; build/lint/typecheck pass. Groq thật trên web sinh UI, nhận lựa chọn và 6 followups; tổng 55.000đ rồi 100.000đ đúng, mô tả UI kiểm tra bằng DOM là tiếng Anh. Giới hạn bộ kiểm tra và lỗi hỏi thanh toán còn sót ghi tại docs/acceptance/quote-ui-quality.md. Hoàn tất phạm vi AC T220; chưa commit/push/PR.
+
+## T221 — Không tự chuyển thanh toán; giảm hỏi lặp (2026-11-20)
+- Files: specs/002-ai-service-facade/{spec,plan,tasks}.md; packages/ai-service-facade/src/{dialogue-quality,engine,prompt}.ts; packages/ai-service-facade/test/llm.test.ts; scripts/verify-live-ui.cjs; docs/acceptance/natural-dialogue.md.
+- AC: chặn câu hỏi/UI thanh toán khi người học chưa yêu cầu chọn cách trả; trả lời hỏi tổng không kéo sang checkout; chặn câu hỏi trùng gần đây và hỏi lại số lượng/độ cay/ăn tại chỗ đã cung cấp rõ; cho phép người học yêu cầu nhắc lại/đổi lựa chọn. Recovery bounded, cùng limiter/budget, không commit output lỗi, không thay bằng hội thoại cố định. Kiểm thử hồi quy và hội thoại dài Groq thật; công bố giới hạn nhận diện.
+
+- T221 kết quả: 199/199 tests (LLM 73/73), E2E 28/28, build/lint/typecheck pass. Groq thật 13 phản hồi, gồm chọn UI/gửi lựa chọn + 10 followups, không Retry thủ công; không hỏi/UI thanh toán ngoài yêu cầu, không hỏi lại sau chọn tiền mặt trong phiên kiểm chứng. Một recovery chất lượng tự động. Giới hạn heuristic và lời kết còn khuôn mẫu ghi tại docs/acceptance/natural-dialogue.md. Hoàn tất đợt T221, chưa commit/push/PR.
+
+## T222 — Câu kết theo ngữ cảnh, kiểm chứng đa tình huống (2026-11-20)
+- Files: specs/002-ai-service-facade/{spec,plan,tasks}.md; packages/ai-service-facade/src/{dialogue-quality,engine,prompt}.ts; packages/ai-service-facade/test/llm.test.ts; scripts/verify-live-scenarios.cjs; docs/acceptance/contextual-closings.md.
+- AC: câu kết quảng cáo/chăm sóc khách hàng rập khuôn được yêu cầu viết lại; lời chào kết thông thường vẫn hợp lệ; người học kết thúc rõ thì không thêm câu hỏi/UI mới; giữ ngoại lệ nhắc lại và thông tin đã thống nhất. Kiểm chứng Groq web thật ở thuê nhà, đi chợ, gặp hàng xóm; UI vẫn do model quyết định. Recovery bounded, test/build/lint/typecheck/E2E, ghi rõ giới hạn; không thêm dependency/secret/quy tắc văn hóa.
+
+- T222 kết quả 2026-11-21: 203/203 tests (LLM77), E2E28/28, build/lint/typecheck pass. Groq web thật kiểm tra 3 tình huống qua hai báo cáo, tổng17 phản hồi và2 lần gửi UI; câu kết không có cụm corporate/câu hỏi/UI mới. Lần chạy tổng trước đó bị rate limit khi mở market; continuation market+neighbors đã pass cổng tự động. Đã hoàn tất đợt triển khai/kiểm chứng câu kết; chưa nghiệm thu nội dung hội thoại toàn diện: market đổi kg thành trái và tự thêm phí túi, một số diễn đạt còn gượng. Bằng chứng/giới hạn tại docs/acceptance/contextual-closings.md. Không commit/push/PR.
+
+## T223 — Giữ đơn vị khối lượng, không tự cộng phí túi (2026-11-21)
+- Files: specs/002-ai-service-facade/{spec,plan,tasks}.md; packages/ai-service-facade/src/{response-quality,engine,prompt}.ts; packages/ai-service-facade/test/llm.test.ts; scripts/verify-live-scenarios.cjs; docs/acceptance/market-quantity.md.
+- AC: market giữ yêu cầu kg/ký và khối lượng tương đương gram, không đổi thành trái; yêu cầu túi không mặc nhiên chấp nhận phí; chặn phí túi chưa được đồng ý trước hiển thị/commit trong speech và UI. Giữ một recovery/repair bounded, cùng limiter/budget. Test và Groq web thật chọn trái cây → một ký → túi → tổng → đổi nửa ký → tổng; ghi rõ phạm vi nhận diện, không gọi đây là ledger tổng quát.
+
+- T223 kết quả 2026-11-28: hoàn tất AC đơn hàng hẹp; Groq web 9 phản hồi giữ 1kg/120.000đ → 0,5kg/60.000đ, thêm túi không tăng tổng. Test cuối231/231 (LLM96), E2E38/38, build/lint/typecheck pass. Bằng chứng/giới hạn tại docs/acceptance/market-quantity.md; không coi là ledger tổng quát.
+
+## T225 — Hội thoại/UI theo vai trên cả 8 tình huống (2026-11-21)
+- Files: specs/002-ai-service-facade/{spec,plan,tasks}.md; packages/ai-service-facade/src/{prompt,dialogue-quality,response-quality}.ts; packages/ai-service-facade/test/llm.test.ts; scripts/verify-live-scenarios.cjs; docs/acceptance/adaptive-agent-ui.md.
+- AC: hướng dẫn capabilities theo8 vai, không catalog/wizard; chọn control theo nhu cầu thật, không hỏi lại dữ kiện rõ; tiếng Việt ngắn tự nhiên, đại từ vẫn rule engine; sửa false positive payment trong banking và 'dùng thẻ'; tương thích multi values. Test deterministic + browser Groq với8 tình huống, ghi rõ giới hạn. Không tự đặt nội dung văn hóa hoặc tư vấn chuyên môn thật.
+- Phân công: agent audit_dialogue phụ trách prompt, dialogue-quality, llm tests; root giữ response-quality/T223 và live/report. Không sửa chéo file đang phụ trách.
+- T225 bổ sung Files packages/ai-service-facade/src/engine.ts: giới hạn hướng dẫn phục hồi kg/phí túi ở market; không đưa ngữ cảnh đi chợ vào sửa lời thoại/UI của vai khác.
+- T225 phát hiện qua Groq 2026-11-23: banking tự đưa phí 0/10.000 đồng sau khi chọn chủ đề. Trong Files hiện có, thêm guard hẹp cho số phí VND thiếu dữ kiện user, áp dụng speech/UI qua recovery bounded; kiểm chứng lại ngân hàng. Không mở rộng thành xác thực mọi tư vấn tài chính/y tế/pháp lý.
+- T225 kết quả 2026-11-28: triển khai và kiểm thử kỹ thuật hoàn tất (231 tests, LLM96, E2E38, build/lint/web+mobile typecheck pass; mobile Jest29 serial). Bằng chứng Groq tổng hợp8 tình huống/32 phản hồi/8 UI submissions; lượt cuối banking+street_food pass, không Retry browser. Đã chặn phí VND thiếu dữ kiện và cho phép chủ động xem lại lựa chọn. Nghiệm thu nội dung toàn diện CÒN MỞ: lời Việt đôi khi khuôn mẫu/đại từ lệch và model còn sinh checklist giấy tờ ngân hàng chưa đối chiếu. Chi tiết docs/acceptance/adaptive-agent-ui.md. Không commit/push/PR.
+- T225 tiếp tục xử lý checklist giấy tờ ngân hàng chưa đối chiếu trong phạm vi Files hiện có. UI có thể cho chọn câu hỏi về hồ sơ và không được yêu cầu khai giấy tờ đang có hoặc trình bày danh mục bắt buộc.

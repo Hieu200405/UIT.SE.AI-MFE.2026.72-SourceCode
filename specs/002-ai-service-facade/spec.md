@@ -1,5 +1,8 @@
 # 002 – AI Service Facade & Contract v0.2 – spec
 
+## T219
+Phần vi được giữ tới khi đóng thẻ hoặc EOF để kiểm tra hệ chữ và câu kết generic lặp. Chỉ phần đã qua kiểm tra được hiển thị. Chất lượng không đạt trước khi hiển thị được regenerate một lần, chia sẻ hai attempts với empty/network; không tự thay lời bằng template. Giữ UI do model quyết định. Đây là kiểm tra hẹp, không chứng minh mọi câu tự nhiên/đúng nội dung.
+
 ## T217
 T218: model có thể chọn presentation comparison và facts theo schema chung; không ép so sánh mỗi lượt. Prompt lời thoại ngắn theo vai, phân biệt ý định và hành động hoàn tất; UI và speech không tự xác nhận giao dịch thật.
 Khi provider trả 429, Facade tôn trọng Retry-After và chia sẻ cooldown qua limiter của process. Trong thời gian chờ mọi lượt LLM (kể cả repair/recovery) bị chặn trước khi gọi provider. Người dùng nhận số giây chờ còn lại. Không tự gửi lại, không cộng lượt/commit UI lỗi. Cooldown in-memory không đảm bảo đồng bộ nhiều replica hoặc qua restart.
@@ -83,3 +86,21 @@ Nghiệm thu thật phải xác nhận health mode llm, không fallback mock; br
 
 ## T213
 WHAT: phân biệt lỗi dịch vụ/quota/token cắt/UI hỏng; lượt lỗi không commit form/history; giữ UI tùy chọn theo hội thoại. Lời nhân vật đời thường, không lịch sự rập khuôn; xưng hô giữ rule-first. Lịch sử đưa vào model có giới hạn dung lượng.
+
+## T220
+Báo giá đã nói phải còn trong ngữ cảnh dù vượt sáu tin gần nhất. Câu hỏi chỉ về tổng không được tự đổi báo giá duy nhất ngay trước đó. Nhãn/mô tả/tiêu chí UI dành cho người học dùng tiếng Anh; tên lựa chọn/tên món giữ nguyên. Không thay đổi registry hoặc ép trình tự biểu mẫu.
+
+## T221
+Agent trả lời nhu cầu hiện tại, không mặc định kết thúc mỗi lượt bằng câu hỏi. Thanh toán chỉ thành câu hỏi/UI chọn phương thức khi người học chủ động hỏi phương thức. Hỏi tổng hoặc thông báo trả tiền mặt không phải yêu cầu chọn phương thức. Câu hỏi đã hỏi gần đây hoặc thông tin người học đã trả lời rõ không được hỏi lại trừ yêu cầu nhắc lại/đổi lựa chọn. Giữ lựa chọn UI tự sinh trong registry.
+
+## T222
+Lời kết phải phù hợp vai và việc vừa trao đổi; không quảng cáo dịch vụ, cảm ơn sự tin tưởng/lựa chọn hay tự nhận vinh hạnh phục vụ. Chào kết ngắn như hẹn gặp lại/cảm ơn vẫn hợp lệ. Khi người học kết thúc rõ ràng, không mở câu hỏi hay biểu mẫu mới; không bịa hẹn gặp, giao dịch hoặc cam kết. Kiểm chứng nhiều tình huống thay vì chỉ gọi món.
+
+## T223
+Yêu cầu khối lượng trong market là ràng buộc hội thoại: một ký không phải một trái. Yêu cầu túi không đồng nghĩa chấp nhận một khoản phí. Nếu có phí thực hành, phải báo riêng và được người học đồng ý trước khi cộng; khi chưa rõ thì hỏi thay vì tự xác nhận. Speech/UI dùng cùng ràng buộc, không thay registry hay quy tắc văn hóa.
+
+## T225
+Cả8 tình huống dùng cùng pipeline UI tự sinh. Model biết những loại tương tác phù hợp từng vai để chọn theo nhu cầu, không được bắt người học qua bộ bước cố định. Nội dung practice là giả định luyện ngôn ngữ, không tự cấp quy tắc văn hóa, chuẩn đoán/chỉ dẫn điều trị, điều kiện visa/pháp lý/ngân hàng có hiệu lực thực tế. Không đòi thông tin nhạy cảm.
+
+T225 nghiệm thu banking: chọn chủ đề hỏi phí không phải cung cấp biểu phí. Số phí VND mới do model tự thêm trong speech/UI phải được yêu cầu sửa trước hiển thị; chỉ lặp số đã có trong dữ liệu thực hành của người học. Không lấy lời AI trước đó làm nguồn. Đây là kiểm tra hẹp, chưa nhận dạng mọi điều kiện, phần trăm hay số viết bằng chữ.
+T225 banking: chọn chủ đề mở tài khoản có thể dẫn tới chọn câu hỏi về hồ sơ. UI không trình bày checklist giấy tờ bắt buộc chưa được xác minh hoặc yêu cầu người học khai giấy tờ đang sở hữu.

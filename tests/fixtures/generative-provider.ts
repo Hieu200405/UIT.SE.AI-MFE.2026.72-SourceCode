@@ -21,6 +21,30 @@ const comparison = form('Compare your options', 'Two practice dishes, with the s
 const room = form('What matters in your room?', 'Tell me what you need before we practice asking the landlord.', [
   { id: 'priority', label: 'Your priority', kind: 'choice', required: true, options: ['Quiet', 'Near transport'], presentation: 'compact' },
 ]);
+// Capability fixtures, NOT evidence of a real model choosing UI. This catalog is test-only.
+const adaptiveTopics: Record<string, string[]> = {
+  renting: ['Quiet street', 'Natural light', 'Near transport'],
+  doctor: ['When it started', 'How it feels', 'What changed'],
+  visa: ['Documents to bring', 'Where to submit', 'Opening hours'],
+  banking: ['Documents to bring', 'Opening hours', 'Account questions'],
+  market: ['Check ripeness', 'Ask the price', 'Bring my bag'],
+  neighbors: ['Introduce myself', 'Ask about noise', 'Ask about the area'],
+  weddings: ['Introduce myself', 'Offer congratulations', 'Find my table'],
+  street_food: ['Less spicy', 'Extra herbs', 'No onions'],
+};
+const adaptive = (scenario: string) => ({
+  ...form(`Prepare your conversation: ${scenario}`, 'Test-only capability fixture with deterministic choices, not a live model response.', [
+    { id: 'topics', label: 'Conversation topics', kind: 'multi_choice', required: true,
+      options: adaptiveTopics[scenario], minSelections: 2, maxSelections: 2, presentation: 'cards',
+      helpText: 'Choose two things you want to include. You can change them before sending.',
+      optionDetails: adaptiveTopics[scenario].map(option => ({ option, description: `Practise how to say this: ${option.toLowerCase()}.`, icon: 'speech' })),
+    },
+    { id: 'quantity', label: scenario === 'market' ? 'Amount' : 'Practice turns', kind: 'number', required: true,
+      min: scenario === 'market' ? 0.5 : 1, max: scenario === 'market' ? 3 : 4, step: scenario === 'market' ? 0.5 : 1,
+      unit: scenario === 'market' ? 'kg' : 'turns', helpText: 'Use the buttons or type a value within the range.',
+    },
+  ]), purpose: 'prepare',
+});
 const text = (vi: string, en: string, ui: unknown = null) => `<vi>${vi}</vi><en>${en}</en><ui>${JSON.stringify(ui)}</ui>`;
 const scenarios = JSON.parse(readFileSync(new URL('../../packages/ai-service-facade/data/scenarios.json', import.meta.url), 'utf8')).scenarios;
 const server = createFacade({ scenarios, rules: loadRules(), delayScale: 0, engine: {
@@ -32,9 +56,17 @@ const server = createFacade({ scenarios, rules: loadRules(), delayScale: 0, engi
     if (latest.startsWith('{')) {
       const response = JSON.parse(latest);
       const meal = response.answers.find((a: any) => a.field === 'meal')?.value;
+      const topics = response.answers.find((a: any) => a.field === 'topics');
+      const quantity = response.answers.find((a: any) => a.field === 'quantity');
       output = meal ? text(`Bạn chọn ${meal}. Bạn muốn ăn cay không?`, `You chose ${meal}. Would you like it spicy?`, spice)
         : text('Được rồi, mình tiếp tục nhé.', 'All right, let’s continue.');
-    } else if (latest.toLowerCase().includes('compare')) output = text('Phở có nước dùng nóng, bún ăn kèm rau. Bạn thích món nào?', 'Pho comes in warm broth; bun is served with herbs. Which do you prefer?', comparison);
+      if (topics) {
+        // Assert that the real Facade preserves typed answers and the number's unit.
+        if (!Array.isArray(topics.value) || topics.value.length !== 2 || typeof quantity?.value !== 'string' || !quantity.unit) throw new Error('Adaptive fixture received an invalid answer shape');
+        output = text('Mình bắt đầu từ những ý bạn vừa chọn.', `Received ${topics.value.join(', ')}; ${quantity.value} ${quantity.unit}.`);
+      }
+    } else if (latest.startsWith('adaptive controls: ') && adaptiveTopics[latest.slice('adaptive controls: '.length)]) output = text('Mình chọn vài ý để luyện trước nhé.', 'Choose what you would like to practise.', adaptive(latest.slice('adaptive controls: '.length)));
+    else if (latest.toLowerCase().includes('compare')) output = text('Phở có nước dùng nóng, bún ăn kèm rau. Bạn thích món nào?', 'Pho comes in warm broth; bun is served with herbs. Which do you prefer?', comparison);
     else if (latest.toLowerCase().includes('noodles')) output = text('Bạn muốn ăn món nào?', 'Which dish would you like?', dish);
     else if (latest.toLowerCase().includes('room')) output = text('Bạn cần phòng như thế nào?', 'What kind of room do you need?', room);
     else if (latest === 'invalid ui') output = '<vi>Bạn có thể trả lời ở đây.</vi><en>You can answer here.</en><ui>{broken}</ui>';

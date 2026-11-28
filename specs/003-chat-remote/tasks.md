@@ -63,3 +63,10 @@ T212 hoàn tất: build 4 apps, lint/CSS 8 ca, typecheck và E2E 27/27 pass. Sau
 - Trạng thái: đang triển khai.
 
 T213: triển khai và kiểm thử code hoàn tất; build/lint/web+mobile typecheck pass, E2E cuối 27/27, LLM 34/34, contract 19/19, xưng hô 20/20. Groq thật đã sinh rich UI và phản hồi dùng selection; nghiệm thu hội thoại dài CÒN MỞ do empty output/http_429, không đánh dấu toàn task nghiệm thu xong. Bằng chứng/giới hạn: docs/acceptance/agent-quality.md.
+
+## T224 — UI sinh động đa tình huống (2026-11-21)
+- Files: specs/003-chat-remote/{spec,plan,tasks}.md; packages/shared-types/{src/index.ts,test/contract.test.ts}; packages/ai-service-facade/src/interactive.ts; packages/ai-service-facade/test/facade.test.ts; apps/chat-remote/src/ui/ScenarioForm.tsx; apps/chat-remote/src/styles.css; tests/fixtures/generative-provider.ts; tests/e2e/mfe.spec.ts; scripts/verify-live-{scenarios,ui}.cjs; docs/acceptance/adaptive-agent-ui.md.
+- AC: registry scenario_form additive purpose/helpText, multi_choice và number có constraints; checkbox/stepper dùng bàn phím, preview/receipt/Retry, responsive; backend xác thực arrays, option/limit/step. Model tự quyết định UI, không wizard theo scenario. Test fixture tám tình huống + Groq web, giữ T223. Không dependency/HTML từ model.
+- Phân công: agent audit_ui phụ trách contract, interactive, renderer/CSS, contract/facade/E2E tests. Root phụ trách spec/report/live harness và tổng kiểm tra.
+- T224 bổ sung Files packages/ai-service-facade/src/server.ts (root): lưu purpose cùng UI history; response-quality tương thích đa lựa chọn/numeric-unit theo T225.
+- T224 kết quả 2026-11-28: hoàn tất triển khai/kiểm chứng registry additive6kinds, purpose/helpText, checkbox/number, typed payload, preview/receipt/Retry, keyboard và390px. E2E38/38, npm test231/231, build/lint/web+mobile typecheck pass; mobile Jest29/29 serial. Groq web tổng hợp đủ8 tình huống/8 gửi form, gồm multi_choice+number ở doctor và choice+number ở street_food. UI do model chọn, không thêm catalog/wizard/dependency. Bằng chứng và giới hạn nội dung T225 tại docs/acceptance/adaptive-agent-ui.md.
