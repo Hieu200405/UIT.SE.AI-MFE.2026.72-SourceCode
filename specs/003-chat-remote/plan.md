@@ -29,3 +29,6 @@ Giữ contract hiện tại: model vẫn quyết định kind/fields/options/tit
 ## T213
 T218: schema additive v0.9, optionDetails.facts bounded; renderer tạo bảng tiêu chí bên trong các thẻ chọn, responsive một cột trên mobile cho comparison; live selection preview dùng state sẵn có. Bằng chứng Groq riêng test fixture.
 HOW: mở rộng scenario_form tương thích ngược bằng metadata được validate; model chọn presentation, mô tả option và summary. Render icon registry + summary dl; không HTML hay ảnh URL từ model. Minh họa SVG React tự vẽ (phố, xe đạp, hàng quán, mái ngói), palette giấy/ngói/xanh, dùng ở Practice và Sidebar/header. Không đổi shell/Remote khác. Lỗi UI chuyển sang error retryable; giữ text đã nhận, Retry dùng request cũ.
+
+## T224
+Contract additive: purpose enum clarify/compare/prepare/practice/review; helpText tùy chọn; multi_choice trả string[] được đối chiếu options và giới hạn lựa chọn; number trả numeric string được kiểm tra min/max/step/unit. Renderer generic, native controls và CSS prefix chat; không biết scenarioId. Không dependency mới, mobile không opt-in nhưng kiểm tra typecheck tương thích.

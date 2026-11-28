@@ -95,3 +95,12 @@ Agent trả lời nhu cầu hiện tại, không mặc định kết thúc mỗi
 
 ## T222
 Lời kết phải phù hợp vai và việc vừa trao đổi; không quảng cáo dịch vụ, cảm ơn sự tin tưởng/lựa chọn hay tự nhận vinh hạnh phục vụ. Chào kết ngắn như hẹn gặp lại/cảm ơn vẫn hợp lệ. Khi người học kết thúc rõ ràng, không mở câu hỏi hay biểu mẫu mới; không bịa hẹn gặp, giao dịch hoặc cam kết. Kiểm chứng nhiều tình huống thay vì chỉ gọi món.
+
+## T223
+Yêu cầu khối lượng trong market là ràng buộc hội thoại: một ký không phải một trái. Yêu cầu túi không đồng nghĩa chấp nhận một khoản phí. Nếu có phí thực hành, phải báo riêng và được người học đồng ý trước khi cộng; khi chưa rõ thì hỏi thay vì tự xác nhận. Speech/UI dùng cùng ràng buộc, không thay registry hay quy tắc văn hóa.
+
+## T225
+Cả8 tình huống dùng cùng pipeline UI tự sinh. Model biết những loại tương tác phù hợp từng vai để chọn theo nhu cầu, không được bắt người học qua bộ bước cố định. Nội dung practice là giả định luyện ngôn ngữ, không tự cấp quy tắc văn hóa, chuẩn đoán/chỉ dẫn điều trị, điều kiện visa/pháp lý/ngân hàng có hiệu lực thực tế. Không đòi thông tin nhạy cảm.
+
+T225 nghiệm thu banking: chọn chủ đề hỏi phí không phải cung cấp biểu phí. Số phí VND mới do model tự thêm trong speech/UI phải được yêu cầu sửa trước hiển thị; chỉ lặp số đã có trong dữ liệu thực hành của người học. Không lấy lời AI trước đó làm nguồn. Đây là kiểm tra hẹp, chưa nhận dạng mọi điều kiện, phần trăm hay số viết bằng chữ.
+T225 banking: chọn chủ đề mở tài khoản có thể dẫn tới chọn câu hỏi về hồ sơ. UI không trình bày checklist giấy tờ bắt buộc chưa được xác minh hoặc yêu cầu người học khai giấy tờ đang sở hữu.

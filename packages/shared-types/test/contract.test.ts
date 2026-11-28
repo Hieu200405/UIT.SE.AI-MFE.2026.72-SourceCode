@@ -62,8 +62,8 @@ test('clarify: không để options/assumptions sai kiểu lọt vào UI map()',
   }
 });
 
-import { SseParser, formatSseEvent, validateProfile, validateChatRequest, DEFAULT_PROFILE } from '../src/index.ts';
-import type { StreamEvent } from '../src/index.ts';
+import { SseParser, formatSseEvent, validateProfile, validateChatRequest, validateScenarioForm, validScenarioFieldValue, DEFAULT_PROFILE } from '../src/index.ts';
+import type { ScenarioField, StreamEvent } from '../src/index.ts';
 
 test('SSE: format → parse khứ hồi, chịu được chunk bị cắt giữa chừng', () => {
   const evs: StreamEvent[] = [
@@ -142,4 +142,79 @@ test('comparison UI validates consistent bounded criteria and rejects partial co
     assert.equal(validateUICard({type:'scenario_form',data:{...data,fields:[{...field,optionDetails}]}}),false);
   }
   assert.equal(validateUICard({ type:'scenario_form',data:{...data,fields:[{...field,options:[],optionDetails:[]}]}}),false);
+});
+
+const checklistField: ScenarioField = { id: 'preferences', label: 'Preferences', helpText: 'Choose up to two.', kind: 'multi_choice', required: true, options: ['Quiet', 'Near a bus stop', 'Furnished'], minSelections: 1, maxSelections: 2, presentation: 'cards' };
+const quantityField: ScenarioField = { id: 'quantity', label: 'Quantity', helpText: 'Use half-kilogram steps.', kind: 'number', required: true, min: 0.5, max: 5, step: 0.5, unit: 'kg' };
+const structuredForm = { formId: 'issued-structured', title: 'Prepare your request', description: 'Choose what matters to you.', submitLabel: 'Use these choices', purpose: 'prepare', fields: [checklistField, quantityField] };
+
+test('T224: purpose and help text are optional bounded metadata, never arbitrary UI configuration', () => {
+  for (const purpose of [undefined, 'clarify', 'compare', 'prepare', 'practice', 'review']) {
+    assert.ok(validateScenarioForm({ ...structuredForm, purpose }));
+  }
+  for (const invalid of [
+    { ...structuredForm, purpose: 'payment' },
+    { ...structuredForm, purpose: ['prepare'] },
+    { ...structuredForm, purpose: null },
+    { ...structuredForm, purpose: { html: '<script>' } },
+    { ...structuredForm, fields: [{ ...checklistField, helpText: '' }] },
+    { ...structuredForm, fields: [{ ...checklistField, helpText: 'x'.repeat(241) }] },
+    { ...structuredForm, fields: [{ ...checklistField, helpText: { text: 'Choose' } }] },
+    { ...structuredForm, fields: [{ ...checklistField, onChange: 'run()' }] },
+  ]) assert.equal(validateScenarioForm(invalid), false, JSON.stringify(invalid));
+});
+
+test('T224: checklist constraints and numeric bounds reject mismatched or unsafe schema fields', () => {
+  assert.ok(validateScenarioForm({ ...structuredForm, fields: [{ ...checklistField, minSelections: undefined, maxSelections: undefined }] }));
+  const invalidFields = [
+    { ...checklistField, minSelections: null }, { ...checklistField, maxSelections: null },
+    { ...checklistField, minSelections: -1 }, { ...checklistField, minSelections: 1.5 },
+    { ...checklistField, minSelections: 3 }, { ...checklistField, maxSelections: 4 },
+    { ...checklistField, maxSelections: 0 }, { ...checklistField, maxSelections: Infinity },
+    { ...checklistField, presentation: 'comparison' }, { ...checklistField, unit: 'kg' },
+    { ...checklistField, options: ['Quiet', 'Quiet'] },
+    { ...quantityField, min: -1 }, { ...quantityField, min: NaN },
+    { ...quantityField, max: Infinity }, { ...quantityField, max: 1_000_001 },
+    { ...quantityField, max: 0.5 }, { ...quantityField, step: 0 },
+    { ...quantityField, step: 0.0001 }, { ...quantityField, step: 10 },
+    { ...quantityField, unit: 'x'.repeat(25) }, { ...quantityField, options: ['1', '2'] },
+    { ...quantityField, minSelections: 1 }, { ...quantityField, presentation: 'cards' },
+  ];
+  for (const field of invalidFields) assert.equal(validateScenarioForm({ ...structuredForm, fields: [field] }), false, JSON.stringify(field));
+  for (const key of ['min', 'max', 'step']) {
+    const field: Record<string, unknown> = { ...quantityField }; delete field[key];
+    assert.equal(validateScenarioForm({ ...structuredForm, fields: [field] }), false, key);
+  }
+});
+
+test('T224: checklist values preserve exact typed selections and enforce distinct membership and bounds', () => {
+  assert.ok(validScenarioFieldValue(checklistField, ['Near a bus stop', 'Quiet']));
+  for (const value of ['', 'Quiet', [], ['Quiet', 'Quiet'], ['Unknown'], [' quiet'], ['Quiet', 'Near a bus stop', 'Furnished'], [1], [['Quiet']]]) {
+    assert.equal(validScenarioFieldValue(checklistField, value), false, JSON.stringify(value));
+  }
+  const optional = { ...checklistField, required: false, minSelections: 2 };
+  assert.ok(validScenarioFieldValue(optional, []), 'an optional empty field is a deliberate omission');
+  assert.equal(validScenarioFieldValue(optional, ['Quiet']), false);
+  assert.ok(validScenarioFieldValue(optional, ['Quiet', 'Furnished']));
+});
+
+test('T224: number values are bounded decimal strings aligned to min and step', () => {
+  for (const value of ['0.5', '1', '1.5', '5']) assert.ok(validScenarioFieldValue(quantityField, value), value);
+  for (const value of ['', 'NaN', 'Infinity', '-1', '+1', '1e0', '01', '.5', '1.', ' 1', '1 ', '1 kg', '0', '5.5', '1.25', 1, ['1']]) {
+    assert.equal(validScenarioFieldValue(quantityField, value), false, JSON.stringify(value));
+  }
+  assert.ok(validScenarioFieldValue({ ...quantityField, min: 0, step: 0.1 }, '0.3'), 'decimal steps tolerate floating-point rounding');
+  assert.ok(validScenarioFieldValue({ ...quantityField, required: false }, ''));
+  assert.equal(validScenarioFieldValue({ ...quantityField, required: false }, 'NaN'), false);
+});
+
+test('T224: request boundary accepts bounded typed arrays but refuses nested, duplicate or oversized payloads', () => {
+  const request = { requestId: 'typed-values', scenarioId: 'market', kind: 'message', message: 'Use my choices', interactive: true };
+  const withValues = (values: unknown) => ({ ...request, interaction: { formId: 'issued-structured', values } });
+  assert.ok(validateChatRequest(withValues({ preferences: ['Quiet', 'Furnished'], quantity: '1.5' })));
+  assert.ok(validateChatRequest(withValues({ preferences: [], quantity: '' })));
+  for (const values of [[], { preferences: ['Quiet', 'Quiet'] }, { preferences: [1] }, { preferences: [['Quiet']] }, { preferences: [' '] }, { preferences: ['x'.repeat(121)] }, { preferences: Array.from({ length: 9 }, (_, i) => String(i)) }, { quantity: 1 }, { quantity: 'x'.repeat(301) }, { a: '', b: '', c: '', d: '', e: '', f: '' }]) {
+    assert.equal(validateChatRequest(withValues(values)), false, JSON.stringify(values));
+  }
+  assert.equal(validateChatRequest({ ...withValues({ preferences: ['Quiet'] }), kind: 'open' }), false);
 });

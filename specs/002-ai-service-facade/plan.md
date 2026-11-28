@@ -41,3 +41,12 @@ Mở rộng dialogue-quality với kiểm tra payment question, exact normalized
 
 ## T222
 dialogue-quality nhận diện hẹp các cụm kết kiểu corporate và lời rời cuộc trò chuyện rõ ở cuối tin, giữ ngoại lệ yêu cầu nhắc lại. Dùng recovery chung hiện có, không cắt chuỗi hoặc thay bằng mẫu cố định. Prompt mô tả cách nói theo vai, vẫn dùng đại từ rule engine. Script browser riêng chạy tuần tự 3 tình huống, lưu câu nói/DOM/ảnh, tương tác UI nếu model sinh, không ép phải có form ở mọi tình huống; không mock/fallback.
+
+## T223
+response-quality đọc khối lượng rõ từ tin người học/ui_response mới nhất trong history bounded, chuẩn hóa kg/ký/g/gram. Market gate chặn count-only thay cho mass và mass khác (cho phép nêu cả khối lượng yêu cầu và quy đổi). Phí túi được nhận diện theo mệnh đề có túi/phí và VND; câu hỏi giá túi được phép báo giá riêng, chỉ đồng ý rõ mới cho cộng. Không suy diễn trọng lượng từng quả hoặc xây ledger từ mọi câu. Cùng gate dùng cho UI; sửa một lần bằng model, không template.
+
+## T225
+Scenario guidance chỉ là mô tả capabilities và cách nói theo vai, không schema cố định; shared registry định nghĩa khả năng UI. Policy thanh toán phân biệt chọn dịch vụ ngân hàng với chọn phương thức trả; giữ dấu khi xét phủ định dùng/đừng. Prompt đồng bộ schema T224; test all8 và những false positives cụ thể, không khẳng định nhận dạng nghĩa tổng quát.
+
+T225 banking guard: chỉ số VND rõ trong ngữ cảnh phí được đối chiếu với learner values (text/array/numeric+unit), không lấy assistant làm nguồn. Kiểm speech trước emit và partial flush; kiểm UI theo label/row/option/fact để giữ ngữ cảnh phí. Dùng cùng một quality recovery/UI repair bounded. Chưa kiểm số bằng chữ, phần trăm hoặc mọi điều kiện ngân hàng. UI repeat gate cho phép người học chủ động yêu cầu xem/chọn lại, vẫn giữ payment và answered-topic gate trước ngoại lệ này. Schema repair nhắc root allowlist và vị trí helpText/optionDetails; không nới validator.
+T225 giới hạn UI ngân hàng ở lựa chọn chủ đề/câu hỏi luyện nói. Cổng kiểm tra nhận diện hẹp các nhãn checklist giấy tờ bắt buộc hoặc giấy tờ người học đang có. Chỉ dẫn sửa UI yêu cầu chuyển sang câu hỏi luyện tập và dùng giới hạn sửa hiện có.

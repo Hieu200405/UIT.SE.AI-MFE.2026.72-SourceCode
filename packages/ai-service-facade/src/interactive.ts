@@ -1,5 +1,5 @@
-import { validateScenarioForm } from '@app/shared-types';
-import type { FormInteraction, ScenarioFormData } from '@app/shared-types';
+import { validateScenarioForm, validScenarioFieldValue } from '@app/shared-types';
+import type { FormInteraction, FormValue, ScenarioFormData } from '@app/shared-types';
 
 export const MAX_UI_CHARS = 12_000;
 
@@ -16,15 +16,11 @@ export function parseGeneratedForm(json: string): ScenarioFormData | null {
 
 export function validInteraction(form: ScenarioFormData, value: FormInteraction): boolean {
   return form.formId === value.formId && Object.keys(value.values).every((key) => form.fields.some((f) => f.id === key)) &&
-    form.fields.every((f) => {
-      const v = value.values[f.id] ?? '';
-      return typeof v === 'string' && v.length <= 300 && (!f.required || v.trim().length > 0) &&
-        (!(f.kind === 'select' || f.kind === 'choice') || (!v && !f.required) || f.options!.includes(v));
-    });
+    form.fields.every(f => validScenarioFieldValue(f, value.values[f.id] ?? (f.kind === 'multi_choice' ? [] : '')));
 }
 
 /** Include the question and labels, not only opaque IDs; input stays in role user. */
-export function interactionMessage(form: ScenarioFormData, values: Record<string, string>): string {
+export function interactionMessage(form: ScenarioFormData, values: Record<string, FormValue>): string {
   return JSON.stringify({ type: 'ui_response', question: form.title, context: form.description,
-    answers: form.fields.map((f) => ({ field: f.id, question: f.label, value: values[f.id] ?? '' })) });
+    answers: form.fields.map((f) => ({ field: f.id, question: f.label, value: values[f.id] ?? (f.kind === 'multi_choice' ? [] : ''), ...(f.kind === 'number' && f.unit ? { unit: f.unit } : {}) })) });
 }

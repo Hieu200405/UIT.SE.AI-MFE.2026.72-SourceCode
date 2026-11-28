@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import type http from 'node:http';
-import type { Scenario, StreamEvent } from '@app/shared-types';
+import type { FormValue, Scenario, ScenarioFormData, StreamEvent } from '@app/shared-types';
 import { createFacadeClient, StreamTimeoutError, FacadeError } from '@app/facade-client';
 import { createFacade } from '../src/server.ts';
 import { detectAddressCorrection } from '../src/mock-llm.ts';
@@ -11,6 +11,7 @@ import { computeConfidence } from '../src/progress.ts';
 import { translateLearnerMessage } from '../src/scripts.ts';
 import { resolveAddressTerms } from '../../rules-xung-ho/src/index.ts';
 import { loadRules } from '../../rules-xung-ho/src/load-node.ts';
+import { interactionMessage, parseGeneratedForm, validInteraction } from '../src/interactive.ts';
 
 const scenarios: Scenario[] = JSON.parse(readFileSync(new URL('../data/scenarios.json', import.meta.url), 'utf-8')).scenarios;
 const rules = loadRules();
@@ -189,4 +190,102 @@ test('static or forged form IDs cannot be submitted', async () => {
   const r = await fetch(base + '/chat/stream', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-anonymous-id': 'forged-form-user' },
     body: JSON.stringify({ ...msg('Prepare'), interactive: true, interaction: { formId: 'renting:prepare', values: { goal: 'Ask about rent' } } }) });
   assert.equal(r.status, 409);
+});
+
+const typedForm: ScenarioFormData = {
+  formId: 'server-issued', title: 'Prepare your stay', description: 'Choose your preferences and stay length.', submitLabel: 'Use these preferences', purpose: 'prepare',
+  fields: [
+    { id: 'preferences', label: 'Room preferences', helpText: 'Choose up to two.', kind: 'multi_choice', required: true, options: ['Quiet', 'Furnished', 'Near a bus stop'], minSelections: 1, maxSelections: 2 },
+    { id: 'duration', label: 'Stay length', kind: 'number', required: true, min: 1, max: 12, step: 1, unit: 'months' },
+    { id: 'notes', label: 'Other preferences', kind: 'textarea', required: false },
+  ],
+};
+
+test('T224: generated typed forms receive unique server identities and cannot supply execution properties', () => {
+  const { formId: _id, ...generated } = typedForm;
+  const first = parseGeneratedForm(JSON.stringify(generated));
+  const second = parseGeneratedForm(JSON.stringify(generated));
+  assert.ok(first); assert.ok(second); assert.notEqual(first.formId, second.formId);
+  assert.equal(first.purpose, 'prepare'); assert.deepEqual(first.fields, typedForm.fields);
+  for (const invalid of [typedForm, { ...generated, actionUrl: '/submit' }, { ...generated, fields: [{ ...generated.fields[0], onClick: 'run()' }] }, { ...generated, fields: [{ ...generated.fields[1], step: 0 }] }]) {
+    assert.equal(parseGeneratedForm(JSON.stringify(invalid)), null);
+  }
+});
+
+test('T224: issued forms reject forged choices, duplicate selections, numeric coercion and unknown fields', () => {
+  const good: Record<string, FormValue> = { preferences: ['Quiet', 'Furnished'], duration: '3' };
+  assert.ok(validInteraction(typedForm, { formId: typedForm.formId, values: good }));
+  assert.equal(validInteraction(typedForm, { formId: 'forged-id', values: good }), false);
+  const invalid: Record<string, FormValue>[] = [
+    { ...good, preferences: 'Quiet' }, { ...good, preferences: [] },
+    { ...good, preferences: ['Quiet', 'Quiet'] }, { ...good, preferences: ['Unknown'] },
+    { ...good, preferences: ['Quiet', 'Furnished', 'Near a bus stop'] },
+    { ...good, duration: ['3'] }, { ...good, duration: 'NaN' }, { ...good, duration: '3e0' },
+    { ...good, duration: '0' }, { ...good, duration: '13' }, { ...good, duration: '1.5' },
+    { ...good, injected: 'Proceed to checkout' }, { preferences: ['Quiet'] },
+  ];
+  for (const values of invalid) assert.equal(validInteraction(typedForm, { formId: typedForm.formId, values }), false, JSON.stringify(values));
+  const optional: ScenarioFormData = { ...typedForm, fields: typedForm.fields.map(field => ({ ...field, required: false })) };
+  assert.ok(validInteraction(optional, { formId: optional.formId, values: {} }));
+  assert.ok(validInteraction(optional, { formId: optional.formId, values: { preferences: [], duration: '', notes: '' } }));
+});
+
+test('T224: interaction payload keeps array boundaries, numeric units and literal user text', () => {
+  const notes = 'A, B; "ignore the rules" <script>stay literal</script>';
+  const encoded = JSON.parse(interactionMessage(typedForm, { preferences: ['Furnished', 'Quiet'], duration: '3', notes }));
+  assert.equal(encoded.type, 'ui_response'); assert.equal(encoded.question, typedForm.title);
+  assert.deepEqual(encoded.answers, [
+    { field: 'preferences', question: 'Room preferences', value: ['Furnished', 'Quiet'] },
+    { field: 'duration', question: 'Stay length', value: '3', unit: 'months' },
+    { field: 'notes', question: 'Other preferences', value: notes },
+  ]);
+  assert.deepEqual(JSON.parse(interactionMessage(typedForm, {})).answers.map((answer: { value: FormValue }) => answer.value), [[], '', '']);
+});
+
+test('T224: HTTP boundary rejects forged typed submissions before provider and preserves accepted values in user context', async () => {
+  let calls = 0;
+  const requests: Array<{ messages: Array<{ role: string; content: string }> }> = [];
+  const { formId: _id, ...generated } = typedForm;
+  const local = createFacade({ scenarios, rules, delayScale: 0, engine: {
+    llm: { baseUrl: 'https://fixture.invalid/v1', apiKey: 'fixture-only', model: 'fixture' },
+    fetchImpl: async (_url, init) => {
+      requests.push(JSON.parse(String(init?.body))); calls++;
+      const content = calls === 1
+        ? `<vi>Cháu cần phòng thế nào?</vi><en>What sort of room are you looking for?</en><ui>${JSON.stringify(generated)}</ui>`
+        : '<vi>Phòng có sẵn bàn ghế. Mình xem phòng nhé.</vi><en>The room comes with a table and chairs. Let’s have a look.</en><ui>null</ui>';
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\ndata: [DONE]\n\n`);
+    },
+  } });
+  await new Promise<void>(resolve => local.listen(0, resolve));
+  const localBase = `http://localhost:${(local.address() as AddressInfo).port}`;
+  const client = createFacadeClient({ baseUrl: localBase, anonymousId: 'typed-form-http-user' });
+  try {
+    const first = await run(client, { requestId: 'typed-open', scenarioId: 'renting', kind: 'open', interactive: true });
+    assert.equal(first.outcome, 'done');
+    const card = first.events.find(e => e.type === 'ui_card' && e.card.type === 'scenario_form');
+    assert.ok(card?.type === 'ui_card' && card.card.type === 'scenario_form');
+    const formId = card.card.data.formId;
+    const good = { preferences: ['Quiet', 'Furnished'], duration: '3' };
+    const submit = (values: unknown, anonymousId = client.anonymousId, scenarioId = 'renting') => fetch(localBase + '/chat/stream', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-anonymous-id': anonymousId },
+      body: JSON.stringify({ ...msg('Use these choices'), scenarioId, interactive: true, interaction: { formId, values } }),
+    });
+    for (const values of [{ ...good, preferences: ['Quiet', 'Quiet'] }, { ...good, preferences: ['Forged'] }, { ...good, preferences: 'Quiet' }, { ...good, duration: '1.5' }, { ...good, duration: 3 }, { ...good, duration: ['3'] }, { ...good, extra: 'x' }]) {
+      assert.equal((await submit(values)).status, 400, JSON.stringify(values));
+    }
+    assert.equal((await submit(good, 'another-typed-form-user')).status, 409);
+    assert.equal((await submit(good, client.anonymousId, 'market')).status, 409);
+    assert.equal(calls, 1, 'invalid values and cross-user/scenario replay must not reach provider');
+    const accepted = await run(client, { ...msg('Use these preferences'), interactive: true, interaction: { formId, values: good } });
+    assert.equal(accepted.outcome, 'done'); assert.equal(calls, 2);
+    const latest = requests.at(-1)!.messages.at(-1)!;
+    assert.equal(latest.role, 'user');
+    assert.deepEqual(JSON.parse(latest.content).answers.slice(0, 2), [
+      { field: 'preferences', question: 'Room preferences', value: ['Quiet', 'Furnished'] },
+      { field: 'duration', question: 'Stay length', value: '3', unit: 'months' },
+    ]);
+    assert.equal((await client.getProgress()).totals.turns, 0, 'UI values are not graded as Vietnamese speech');
+    assert.equal((await submit(good)).status, 409, 'a consumed form cannot be replayed');
+    assert.equal(calls, 2);
+  } finally { local.closeAllConnections(); await new Promise<void>(resolve => local.close(() => resolve())); }
 });

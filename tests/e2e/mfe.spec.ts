@@ -444,4 +444,149 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     await form.getByRole('button', { name: 'Continue', exact: true }).click(); await lastAgentDone(page);
     await expect(page.getByTestId('agent-text').filter({ hasText: 'Bạn chọn Bún' })).toBeVisible();
   });
+
+  // T224: deterministic capability coverage, separate from live Groq acceptance.
+  const adaptiveCases = [
+    { id: 'renting', topics: ['Quiet street', 'Natural light'] },
+    { id: 'doctor', topics: ['When it started', 'How it feels'] },
+    { id: 'visa', topics: ['Documents to bring', 'Where to submit'] },
+    { id: 'banking', topics: ['Documents to bring', 'Opening hours'] },
+    { id: 'market', topics: ['Check ripeness', 'Ask the price'] },
+    { id: 'neighbors', topics: ['Introduce myself', 'Ask about noise'] },
+    { id: 'weddings', topics: ['Introduce myself', 'Offer congratulations'] },
+    { id: 'street_food', topics: ['Less spicy', 'Extra herbs'] },
+  ];
+  for (const scenario of adaptiveCases) {
+    test(`T224 test-only capability fixture: ${scenario.id} supports typed choices and quantity at 390px`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(url); await pick(page, scenario.id); await lastAgentDone(page);
+      await say(page, `adaptive controls: ${scenario.id}`); await lastAgentDone(page);
+      const form = page.getByTestId('scenario-form').last();
+      await expect(form).toHaveAttribute('data-purpose', 'prepare');
+      await expect(form).toContainText('Test-only capability fixture');
+      await expect(form).toContainText('Make it your own');
+      await expect(form).toContainText('Choose two things you want to include.');
+      await expect(form.getByTestId('selection-preview')).toHaveCount(0);
+      await expect(form.getByRole('checkbox')).toHaveCount(3);
+      const submissions: any[] = [];
+      page.on('request', request => {
+        if (request.url().endsWith('/chat/stream') && request.postDataJSON()?.interaction) submissions.push(request.postDataJSON());
+      });
+      const first = form.getByRole('checkbox', { name: scenario.topics[0], exact: true });
+      await first.focus(); await page.keyboard.press('Space'); await expect(first).toBeChecked();
+      await form.getByRole('checkbox', { name: scenario.topics[1], exact: true }).check();
+      const value = scenario.id === 'market' ? '1.5' : '2';
+      const unit = scenario.id === 'market' ? 'kg' : 'turns';
+      await form.getByRole('spinbutton').fill(value);
+      const preview = form.getByTestId('selection-preview');
+      await expect(preview).toContainText('not sent yet');
+      await expect(preview).toContainText(scenario.topics.join(', '));
+      await expect(preview).toContainText(`${value} ${unit}`);
+      expect(submissions).toHaveLength(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await form.getByRole('button', { name: 'Continue', exact: true }).click(); await lastAgentDone(page);
+      expect(submissions).toHaveLength(1);
+      expect(submissions[0].interaction.values).toEqual({ topics: scenario.topics, quantity: value });
+      await expect(page.getByTestId('chat-error')).toHaveCount(0);
+      // The fixture checks the structured message received FROM the real Facade too.
+      await expect(page.getByTestId('agent-text').last()).toHaveText('Mình bắt đầu từ những ý bạn vừa chọn.');
+      await expect(page.getByTestId('scenario-form')).toHaveCount(1);
+      const receipt = page.getByTestId('scenario-form');
+      await expect(receipt).toContainText(`${scenario.topics.join(', ')} · ${value} ${unit}`);
+      await receipt.locator('summary').click();
+      await expect(receipt.locator('dd').first()).toHaveText(scenario.topics.join(', '));
+      await expect(receipt.locator('dd').last()).toHaveText(`${value} ${unit}`);
+      await expect(receipt.getByRole('checkbox')).toHaveCount(0);
+      await expect(receipt.getByRole('button')).toHaveCount(0);
+    });
+  }
+
+  test('T224 checkbox limits and numeric min/max/step block invalid sends; steppers use the keyboard', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url); await pick(page, 'market'); await lastAgentDone(page);
+    await say(page, 'adaptive controls: market'); await lastAgentDone(page);
+    const form = page.getByTestId('scenario-form');
+    const quantity = form.getByRole('spinbutton', { name: 'Amount *', exact: true });
+    const send = form.getByRole('button', { name: 'Continue', exact: true });
+    let submissions = 0;
+    page.on('request', request => { if (request.url().endsWith('/chat/stream') && request.postDataJSON()?.interaction) submissions++; });
+    await quantity.fill('1');
+    await send.click(); await expect(form.getByRole('alert')).toHaveText('Check conversation topics before continuing.');
+    const first = form.getByRole('checkbox', { name: 'Check ripeness', exact: true });
+    const second = form.getByRole('checkbox', { name: 'Ask the price', exact: true });
+    const third = form.getByRole('checkbox', { name: 'Bring my bag', exact: true });
+    await first.check(); await expect(form).toContainText('1 selected');
+    await send.click(); await expect(form.getByRole('alert')).toBeVisible();
+    await second.check(); await expect(form).toContainText('2 selected'); await expect(third).toBeDisabled();
+    await first.uncheck(); await expect(third).toBeEnabled();
+    await third.check(); await expect(first).toBeDisabled();
+    await expect(quantity).toHaveAttribute('min', '0.5');
+    await expect(quantity).toHaveAttribute('max', '3');
+    await expect(quantity).toHaveAttribute('step', '0.5');
+    await expect(quantity).toHaveAttribute('data-unit', 'kg');
+    await expect(quantity).toHaveAccessibleDescription(/Use the buttons or type a value within the range\./);
+    await expect(quantity).toHaveAccessibleDescription(/0\.5–3 kg.*steps of 0\.5/);
+    for (const [typed, canonical] of [['.5', '0.5'], ['01', '1'], ['1e0', '1']]) {
+      await quantity.fill(typed); await quantity.press('Tab');
+      await expect(quantity).toHaveValue(canonical);
+      expect(submissions).toBe(0);
+    }
+    for (const invalid of [
+      { value: '0.25', reason: 'rangeUnderflow' },
+      { value: '3.5', reason: 'rangeOverflow' },
+      { value: '1.25', reason: 'stepMismatch' },
+    ] as const) {
+      await quantity.fill(invalid.value);
+      expect(await quantity.evaluate((el, reason) => (el as HTMLInputElement).validity[reason], invalid.reason)).toBe(true);
+      await send.click();
+      expect(submissions).toBe(0);
+      await expect(form.getByRole('spinbutton')).toHaveValue(invalid.value);
+    }
+    await quantity.fill('0.5');
+    const increase = form.getByRole('button', { name: 'Increase Amount', exact: true });
+    const decrease = form.getByRole('button', { name: 'Decrease Amount', exact: true });
+    await expect(decrease).toBeDisabled();
+    await increase.focus(); await page.keyboard.press('Space'); await expect(quantity).toHaveValue('1');
+    await decrease.focus(); await page.keyboard.press('Enter'); await expect(quantity).toHaveValue('0.5');
+    await quantity.fill('3'); await expect(increase).toBeDisabled();
+    await decrease.focus(); await page.keyboard.press('Space'); await expect(quantity).toHaveValue('2.5');
+    await quantity.fill('1.5');
+    expect(submissions).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await form.screenshot({ path: 'test-results/adaptive-controls-mobile.png' });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await form.screenshot({ path: 'test-results/adaptive-controls-desktop.png' });
+    await send.click(); await lastAgentDone(page);
+    expect(submissions).toBe(1);
+    await expect(page.getByTestId('chat-error')).toHaveCount(0);
+  });
+
+  test('T224 Retry preserves arrays, decimal quantity and receipt without duplicate submissions', async ({ page }) => {
+    await page.goto(url); await pick(page, 'market'); await lastAgentDone(page);
+    await say(page, 'adaptive controls: market'); await lastAgentDone(page);
+    const form = page.getByTestId('scenario-form');
+    await form.getByRole('checkbox', { name: 'Check ripeness', exact: true }).check();
+    await form.getByRole('checkbox', { name: 'Ask the price', exact: true }).check();
+    await form.getByRole('spinbutton').fill('1.5');
+    const submissions: any[] = [];
+    page.on('request', request => {
+      if (request.url().endsWith('/chat/stream') && request.postDataJSON()?.interaction) submissions.push(request.postDataJSON());
+    });
+    await page.route('**/chat/stream', route => route.abort(), { times: 1 });
+    await form.evaluate(el => { (el as HTMLFormElement).requestSubmit(); (el as HTMLFormElement).requestSubmit(); });
+    await expect(page.getByTestId('chat-error')).toBeVisible();
+    expect(submissions).toHaveLength(1);
+    await expect(form).toContainText('Check ripeness, Ask the price · 1.5 kg');
+    await form.locator('summary').click();
+    await expect(form).toContainText('If the reply is interrupted, use Retry below.');
+    await page.getByTestId('chat-error').getByRole('button', { name: 'Retry' }).click(); await lastAgentDone(page);
+    expect(submissions).toHaveLength(2);
+    expect(submissions[1].interaction).toEqual(submissions[0].interaction);
+    expect(submissions[1].interaction.values).toEqual({ topics: ['Check ripeness', 'Ask the price'], quantity: '1.5' });
+    expect(submissions[1].requestId).not.toBe(submissions[0].requestId);
+    await expect(page.getByTestId('chat-error')).toHaveCount(0);
+    await expect(page.getByTestId('agent-text').last()).toHaveText('Mình bắt đầu từ những ý bạn vừa chọn.');
+    await expect(form.getByRole('button')).toHaveCount(0);
+  });
 });

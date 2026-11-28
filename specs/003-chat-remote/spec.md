@@ -69,3 +69,6 @@ Nâng cấp presentation của UI do AI sinh: choice dạng thẻ chọn, trư�
 T218 mở rộng: presentation comparison có 2–4 tiêu chí label/value trên mỗi lựa chọn, cùng nhãn/thứ tự để so sánh. Preview phản ánh lựa chọn đang sửa, chưa đồng nghĩa Agent đã nhận. Giữ lựa chọn native radio và tự do chat.
 WHAT: UI do model lựa chọn có thông tin để so sánh và xác nhận; hội thoại dài không mất UI âm thầm khi lỗi; lời thoại ngắn, tự nhiên theo vai; giao diện có minh họa phố Việt. UI không phải wizard, vẫn cho trả lời tự do. Không thay quy tắc xưng hô hay khẳng định văn hóa mới.
 AC: schema additive cho presentation cards/compact, optionDetails và summary có giới hạn; dữ liệu lạ bị từ chối. Form lỗi/truncated có Retry, không commit; text-only hợp lệ vẫn hoàn tất. Có minh họa gốc nội bộ, không URL ảnh do model cung cấp. Responsive/keyboard/reduced-motion pass.
+
+## T224
+UI do model sinh có thể chọn nhiều mục, nhập lượng có đơn vị và so sánh/chuẩn bị/luyện câu/xem lại theo ngữ cảnh. Không bắt buộc UI ở mỗi lượt. Purpose chỉ mô tả ý định tương tác, không chuyển trạng thái quy trình. Các controls vẫn trong registry đóng, có validation và bảo toàn Retry/receipt.

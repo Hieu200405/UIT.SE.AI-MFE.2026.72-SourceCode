@@ -84,7 +84,7 @@ const knownOptionNames = new Set();
   }
   if (!(await form.getByRole('button', { name: 'Submitted', exact: true }).count()) && await form.locator('button[type=submit]').isEnabled()) {
     const controls = await form.locator('select,input,textarea').count();
-    const radioNames = new Set();
+    const radioNames = new Set(); const checkboxCounts = new Map();
     for (let i = 0; i < controls; i++) {
       const field = form.locator('select,input,textarea').nth(i);
       const tag = await field.evaluate((el) => el.tagName);
@@ -95,6 +95,11 @@ const knownOptionNames = new Set();
       } else if (type === 'radio') {
         const name = await field.getAttribute('name');
         if (!radioNames.has(name)) { await field.check(); radioNames.add(name); }
+      } else if(type === 'checkbox') {
+        const name = await field.getAttribute('name'); const need = Math.max(1, Number(await field.locator('xpath=ancestor::fieldset[1]').getAttribute('data-min-selections') || 1));
+        const count = checkboxCounts.get(name) || 0; if(count < need) { await field.check(); checkboxCounts.set(name,count+1); }
+      } else if(type === 'number') {
+        const min=Number(await field.getAttribute('min') || 0); const step=Number(await field.getAttribute('step') || 1); await field.fill(String(min>0?min:min+step));
       } else await field.fill('For this practice: one serving, not spicy.');
     }
     await form.screenshot({ path: path.join(output, 'generated-ui.png') });
