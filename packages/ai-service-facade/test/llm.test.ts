@@ -359,7 +359,33 @@ test('generated UI bound to user and scenario; reject invalid/missing/unknown va
   assert.equal((await submit({ dish: 'Phở' })).status, 409);
 });
 
-test('malformed, unsupported, oversized, duplicate and truncated UI offer retry without committing or leaking JSON', async () => {
+test('T226: a repeated Vietnamese opener cannot leak the translation or card into speech', async () => {
+  const json = JSON.stringify(generated());
+  const raw = '<vi>Cháu muốn so sánh hai phòng ạ? <vi> <en>Would you like to compare rooms?</en> <ui>' + json + '</ui>';
+  const unclosed = raw.replace('<vi> <en>', '<en>').replace('</en>', '');
+  for (const output of [raw, unclosed]) {
+    for (let size = 1; size <= output.length; size++) {
+      const parser = new ReplyParser();
+      const pieces = [];
+      for (let offset = 0; offset < output.length; offset += size) pieces.push(...parser.push(output.slice(offset, offset + size)));
+      pieces.push(...parser.end());
+      const section = (name: string) => pieces.filter(piece => piece.section === name).map(piece => piece.text).join('').trim();
+      assert.equal(section('vi'), 'Cháu muốn so sánh hai phòng ạ?', `size ${size}`);
+      assert.equal(section('en'), 'Would you like to compare rooms?', `size ${size}`);
+      assert.equal(section('ui'), json, `size ${size}`);
+      assert.equal(parser.uiCompleted, 1);
+    }
+  }
+  const {client} = await start({engine: {fetchImpl: async () => new Response(
+    'data: ' + JSON.stringify({choices: [{delta: {content: raw}}]}) + '\n\ndata: [DONE]\n\n',
+  )}});
+  const result = await run(client, {...msg('Help me compare rooms'), interactive: true});
+  assert.equal(result.outcome, 'done');
+  assert.equal(viText(result.events).trim(), 'Cháu muốn so sánh hai phòng ạ?');
+  assert.equal(formFrom(result.events).title, generated().title);
+});
+
+test('T226: malformed, unsupported, oversized, duplicate and truncated UI preserve speech without exposing a card', async () => {
   reset(); const { client } = await start();
   const baseText = '<vi>Chọn món nhé.</vi><en>Choose a dish.</en>';
   const invalid = [
@@ -370,18 +396,32 @@ test('malformed, unsupported, oversized, duplicate and truncated UI offer retry 
     `<ui>${JSON.stringify(generated())}</ui><ui>null</ui>`,
     `<ui>${JSON.stringify({ ...generated(), description: 'x'.repeat(12_001) })}</ui>`,
   ];
-  for (const suffix of invalid) {
+  for (const [index, suffix] of invalid.entries()) {
     fake.chunkSize = 512;
     fake.reply = baseText + suffix;
     const r = await run(client, { ...msg('Ask me'), interactive: true });
-    assert.equal(r.outcome, 'error');
-    assert.ok(!r.events.some((e) => e.type === 'done'));
-    assert.equal((await client.getProgress()).totals.turns, 0);
+    assert.equal(r.outcome, 'done');
+    assert.ok(r.events.some((e) => e.type === 'done'));
+    assert.equal((await client.getProgress()).totals.turns, index + 1);
     assert.ok(!r.events.some((e) => e.type === 'ui_card' && e.card.type === 'scenario_form'));
     assert.ok(r.events.some((e) => e.type === 'text_delta' && e.partId === 'ui-fallback'));
     assert.ok(!JSON.stringify(r.events).includes('actionUrl'));
     assert.ok(!JSON.stringify(r.events).includes('submitLabel'));
   }
+});
+
+test('T226: a disconnected repair cannot publish or save even a complete JSON object', async () => {
+  let calls = 0;
+  const {client} = await start({engine: {fetchImpl: async () => {
+    const first = ++calls === 1;
+    const content = first ? '<vi>Chọn món nhé.</vi><ui>{broken}</ui>' : JSON.stringify(generated());
+    return new Response('data: ' + JSON.stringify({choices: [{delta: {content}}]}) + '\n\n' + (first ? 'data: [DONE]\n\n' : ''));
+  }}});
+  const result = await run(client, {...msg('Choose a dish.'), interactive: true});
+  assert.equal(result.outcome, 'done');
+  assert.equal(calls, 2);
+  assert.ok(result.events.some(event => event.type === 'text_delta' && event.partId === 'ui-fallback'));
+  assert.ok(!result.events.some(event => event.type === 'ui_card' && event.card.type === 'scenario_form'));
 });
 
 test('legacy client ignores LLM UI; web open can generate UI without counting a turn', async () => {
@@ -612,15 +652,18 @@ test('T217: provider 429 blocks other users without provider or budget calls; re
   assert.equal(calls, 2); assert.equal(reservations, 2);
 });
 
-test('T217: schema repair 429 also starts the shared cooldown', async () => {
+test('T226: schema repair 429 preserves speech and starts the shared cooldown', async () => {
   let calls = 0;
   const { client } = await start({ engine: { limiter: new RateLimiter(100), fetchImpl: async () => {
     if (++calls === 1) return new Response('data: {"choices":[{"delta":{"content":"<vi>Chọn nhé.</vi><ui>{broken}</ui>"}}]}\n\ndata: [DONE]\n\n');
     return new Response('', { status: 429, headers: { 'retry-after': '30' } });
   } } });
-  assert.equal((await run(client, { ...msg('Choose'), interactive: true })).outcome, 'error');
+  const first = await run(client, { ...msg('Choose'), interactive: true });
+  assert.equal(first.outcome, 'done');
+  assert.ok(first.events.some(event => event.type === 'text_delta' && event.partId === 'ui-fallback'));
+  assert.ok(!first.events.some(event => event.type === 'ui_card' && event.card.type === 'scenario_form'));
   assert.equal((await run(client, { ...msg('Try again'), interactive: true })).outcome, 'error');
-  assert.equal(calls, 2); assert.equal((await client.getProgress()).totals.turns, 0);
+  assert.equal(calls, 2); assert.equal((await client.getProgress()).totals.turns, 1);
 });
 
 test('T218: provider-generated comparison survives validation and selected option reaches the model', async () => {
@@ -725,16 +768,16 @@ test('T220: UI descriptions are repaired to English while preserving Vietnamese 
   assert.equal(formFrom(r.events).fields[0].options[0],form.fields[0].options[0]);
 });
 
-test('T220: still-mixed UI after repair is not displayed or committed', async () => {
+test('T226: still-mixed UI after repair is dropped and the spoken turn is committed', async () => {
   let calls=0; const form=generated('Choose your dish');form.description='Chọn món nhé';
   const {client}=await start({engine:{fetchImpl:async()=>{
     const content=++calls===1 ? uiReply(form) : JSON.stringify(form);
     return new Response(`data: ${JSON.stringify({choices:[{delta:{content}}]})}\n\ndata: [DONE]\n\n`);
   }}});
   const r=await run(client,{...msg('Compare dishes'),interactive:true});
-  assert.equal(r.outcome,'error'); assert.equal(calls,2);
+  assert.equal(r.outcome,'done'); assert.equal(calls,2);
   assert.ok(!r.events.some(e=>e.type==='ui_card' && e.card.type==='scenario_form'));
-  assert.equal((await client.getProgress()).totals.turns,0);
+  assert.equal((await client.getProgress()).totals.turns,1);
 });
 
 test('T220: old quotes survive recent-message truncation within the memory budget', () => {
@@ -1079,9 +1122,12 @@ test('T225: misplaced root helpText is rejected and repaired once into its field
   const examplePrefix = 'Valid one-field choice example: ';
   const example = system.split('\n').find(line => line.startsWith(examplePrefix))!.slice(examplePrefix.length);
   assert.equal(parseGeneratedForm(example)?.fields[0].kind, 'choice', 'the advertised JSON example itself validates');
-  assert.ok(system.includes('All six field kinds remain available: choice, select, multi_choice, number, text, textarea.'));
+  assert.ok(system.includes('choice, select, multi_choice, number, text, textarea, compose, sequence, or revise.'));
   const repair = requests[1].at(-1)!.content;
   assert.match(repair, /Detected issue: ui_schema/);
+  assert.equal(requests[1].length, 2, 'schema repair sends compact role and turn context');
+  assert.ok(requests[1].reduce((length, message) => length + message.content.length, 0) < requests[0][0].content.length);
+  assert.match(requests[1][0].content, /ROLE:/);
   assert.match(repair, /ROOT KEYS ONLY: title, description, submitLabel, fields, purpose, summary/);
   assert.match(repair, /Move useful root helpText into the relevant fields entry, or omit it/);
   assert.match(repair, /Never generate formId/);
@@ -1118,7 +1164,7 @@ test('T225: an unsupported banking fee is regenerated before display, without af
       assert.equal(viText(result.events), 'Bài tập chưa có biểu phí. Bạn thử hỏi phí mở tài khoản nhé.');
       assert.ok(!JSON.stringify(result.events).includes('10.000'));
       assert.match(requests[1].at(-1)!.content, /Previous issue: unsupported_banking_fee/);
-      assert.match(requests[1].at(-1)!.content, /Selecting a fee topic supplies no fee data/);
+      assert.match(requests[1].at(-1)!.content, /selecting a fee topic and earlier assistant quotes supply no fee data/);
     } else assert.equal(viText(result.events), 'Phí dịch vụ là 10.000 đồng.');
   }
 });
@@ -1198,7 +1244,7 @@ test('T225: banking paperwork checklist is repaired into practice questions', as
   const unsafe = { title: 'Select required documents', description: 'Choose the documents you have ready.', submitLabel: 'Continue',
     fields: [{ id: 'documents', label: 'Documents you can provide', kind: 'multi_choice', required: true, options: ['Passport', 'Residence certificate'] }] };
   const safe = { title: 'Practise asking about paperwork', description: 'Pick a question to ask staff.', submitLabel: 'Practise',
-    fields: [{ id: 'question', label: 'Practice question', kind: 'choice', required: true, options: ['What documents should I bring?', 'Where can I check the paperwork requirements?'] }] };
+    fields: [{ id: 'question', label: 'Practice question', kind: 'choice', required: true, options: ['Tôi cần mang giấy tờ gì?', 'Tôi có thể kiểm tra yêu cầu về hồ sơ ở đâu?'] }] };
   const requests: string[] = [];
   const { client } = await start({ engine: { fetchImpl: async (_url, init) => {
     requests.push(JSON.parse(String(init?.body)).messages.at(-1).content);
@@ -1211,6 +1257,53 @@ test('T225: banking paperwork checklist is repaired into practice questions', as
   assert.match(requests[1], /Detected issue: banking_document_checklist/);
   assert.equal(formFrom(result.events).title, safe.title);
   assert.ok(!JSON.stringify(result.events).includes('Residence certificate'));
+});
+
+for (const example of [
+  {name: 'accepts on-topic first-pass options', opening: 'on-topic', calls: 1, showsForm: true},
+  {name: 'repairs mixed first-pass options', opening: 'mixed', calls: 2, showsForm: true},
+  {name: 'drops a repair about a different service', opening: 'mixed', repair: 'different-service', calls: 2, showsForm: false},
+] as const) {
+  test('T225: account-opening paperwork ' + example.name, async () => {
+    const questions = ['Tôi cần chuẩn bị giấy tờ gì để mở tài khoản ạ?', 'Tôi có thể kiểm tra hồ sơ mở tài khoản ở đâu ạ?'];
+    const mixed = [questions[0], 'Phí mở tài khoản là bao nhiêu?', 'Tôi có thể mở tài khoản online không?'];
+    const other = ['Tôi cần giấy tờ gì để rút tiền?', 'Tôi có thể kiểm tra hồ sơ rút tiền ở đâu?'];
+    const card = (options: string[]) => JSON.stringify({
+      title: 'Choose a practice question', description: 'Pick a question about the required documents for opening an account.', submitLabel: 'Practise',
+      fields: [{id: 'question', label: 'Practice question', kind: 'choice', required: true, options}],
+    });
+    const requests: string[] = [];
+    const { client } = await start({ engine: { fetchImpl: async (_url, init) => {
+      requests.push(JSON.parse(String(init?.body)).messages.at(-1).content);
+      const content = requests.length === 1
+        ? '<vi>Bạn có thể tập hỏi về hồ sơ mở tài khoản.</vi><ui>' + card(example.opening === 'on-topic' ? questions : mixed) + '</ui>'
+        : card('repair' in example ? other : questions);
+      return new Response('data: ' + JSON.stringify({choices: [{delta: {content}}]}) + '\n\ndata: [DONE]\n\n');
+    } } });
+    const result = await run(client, { ...msg('Mình muốn tập hỏi nhân viên cần chuẩn bị gì để mở tài khoản. Cho mình chọn giữa vài câu hỏi tiếng Việt để luyện nhé.'), scenarioId: 'banking', interactive: true });
+    assert.equal(result.outcome, 'done');
+    assert.equal(requests.length, example.calls);
+    if (example.calls === 2) assert.match(requests[1], /Detected issue: banking_paperwork_options/);
+    if (example.showsForm) assert.deepEqual(formFrom(result.events).fields[0].options, questions);
+    else assert.ok(!result.events.some(event => event.type === 'error' || (event.type === 'ui_card' && event.card.type === 'scenario_form')));
+  });
+}
+
+test('T225: a spoken banking checklist is regenerated before reaching the learner', async () => {
+  const requests: string[] = [];
+  const { client } = await start({ engine: { fetchImpl: async (_url, init) => {
+    requests.push(JSON.parse(String(init?.body)).messages.at(-1).content);
+    const content = requests.length === 1
+      ? '<vi>Mình sẽ liệt kê các giấy tờ thường cần: CMND/CCCD, sổ hộ khẩu, và giấy tờ chứng minh thu nhập nếu có.</vi>'
+      : '<vi>Bạn có thể hỏi: Tôi cần chuẩn bị giấy tờ gì để mở tài khoản ạ?</vi>';
+    return new Response('data: ' + JSON.stringify({choices: [{delta: {content}}]}) + '\n\ndata: [DONE]\n\n');
+  } } });
+  const result = await run(client, { ...msg('Mình muốn biết giấy tờ cần chuẩn bị để mở tài khoản.'), scenarioId: 'banking', interactive: true });
+  assert.equal(result.outcome, 'done');
+  assert.equal(requests.length, 2);
+  assert.match(requests[1], /Previous issue: banking_document_checklist/);
+  assert.ok(!JSON.stringify(result.events).includes('hộ khẩu'));
+  assert.ok(JSON.stringify(result.events).includes('mở tài khoản'));
 });
 
 test('T225: optional UI repair timeout preserves speech and completes without Retry', async () => {

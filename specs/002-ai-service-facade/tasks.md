@@ -85,3 +85,6 @@ T213: parser preamble, bounded UI repair, heartbeat và lỗi phân biệt đã 
 - T225 tiếp tục xử lý checklist giấy tờ ngân hàng chưa đối chiếu trong phạm vi Files hiện có. UI có thể cho chọn câu hỏi về hồ sơ và không được yêu cầu khai giấy tờ đang có hoặc trình bày danh mục bắt buộc.
 
 - T225 tiếp tục xử lý timeout trong lượt sửa UI, trong Files hiện có. Checklist ngân hàng dùng yêu cầu sửa ngắn với ngân sách đầu ra riêng. Nếu sửa UI timeout sau khi đã có lời thoại hợp lệ, giữ lời thoại và mời tiếp tục bằng chat. Kiểm thử hồi quy và chạy Groq thật với Retry tự động tắt.
+- T225 tiếp tục trong Files hiện có: bám hồ sơ ngay lần sinh thẻ đầu, kiểm tra lại sau lần sửa duy nhất; kiểm thử thẻ hỗn hợp, thẻ đúng chủ đề và Edge → Host → Facade → Groq banking với Retry tự động tắt.
+- Bổ sung kiểm tra checklist trong lời thoại theo spec T225. `npm test` và 102/102 ca LLM, lint và typecheck pass. Edge → Host → Facade → Groq banking đạt với bốn phản hồi, một lần gửi thẻ và hai câu đúng về hồ sơ mở tài khoản. Bằng chứng tại `test-results/t225-paperwork-groq-topic` và `docs/acceptance/adaptive-agent-ui.md`.
+T226: Files và nghiệm thu tại specs/003-chat-remote/tasks.md. Áp dụng fallback cho lỗi chỉ ở UI sau khi stream chính hoàn tất.

@@ -57,4 +57,38 @@ Kiểm chứng bổ sung với Edge và Groq thật sau bản sửa. Ở lần k
 
 Bản sửa timeout T225 dùng yêu cầu sinh một thẻ câu hỏi gọn cho trường hợp checklist hồ sơ. Nếu lượt sửa timeout, Facade hoàn tất bằng lời thoại và hướng dẫn tiếp tục chat. Regression mô phỏng timeout thật qua AbortSignal. Kiểm chứng Edge + Groq tại test-results/t225-repair-no-retry ghi nhận Facade chặn checklist, sửa thành thẻ câu hỏi và web hoàn tất với Retry tự động tắt, nhưng các lựa chọn lệch khỏi chủ đề hồ sơ. Đã thu hẹp yêu cầu sửa để bám giấy tờ của cùng dịch vụ và bổ sung điều kiện kiểm tra chủ đề trong kịch bản browser.
 
+T225 bổ sung hướng dẫn ngay lần sinh đầu. Với yêu cầu luyện hỏi hồ sơ mở tài khoản, mỗi lựa chọn phải là một câu hỏi tiếng Việt về giấy tờ hoặc hồ sơ mở tài khoản. Facade kiểm thẻ lúc sinh và sau một lần sửa. Nếu vẫn lệch, lượt hoàn tất bằng lời thoại và cho phép tiếp tục bằng chat. Hồi quy dùng thẻ hỗn hợp hồ sơ, phí và mở online, thẻ đúng ngay lần đầu, và thẻ sửa chuyển sang rút tiền. Kiểm tra chủ đề dựa trên dấu hiệu ngôn ngữ và cụm dịch vụ.
+
+Lượt Edge → Host → Facade → Groq với `LIVE_SCENARIOS=banking`, `LIVE_ALL_SCENARIOS=1`, `LIVE_BANK_PAPERWORK=1` và `LIVE_RETRY_RATE_LIMIT=0` ghi nhận bốn phản hồi và một lần gửi thẻ ở `test-results/t225-paperwork-groq/report.json`. Web không bấm Retry. Facade ghi nhận một lỗi kết nối và gọi phục hồi trước lời thoại. Lượt này chưa đạt vì lời thoại sau khi gửi thẻ đã liệt kê giấy tờ chưa xác minh và lượt yêu cầu chọn câu hỏi chỉ hiện hướng dẫn tiếp tục bằng chat. Đã bổ sung kiểm tra danh sách trong lời thoại ngân hàng trước khi phát và hồi quy cho đúng lời thoại phát hiện ở lần chạy này.
+
+Lượt đạt ở `test-results/t225-paperwork-groq-topic/report.json` dùng Edge, Host local, Facade cổng 4012 ở chế độ LLM với fallback tắt và Groq `openai/gpt-oss-120b`. Kịch bản yêu cầu chọn chủ đề bằng nhãn ngắn trước khi yêu cầu thẻ câu hỏi. Có bốn phản hồi, một lần gửi lựa chọn “Mở tài khoản”, không có checklist trong lời thoại hoặc UI và không bấm Retry. Ảnh `banking-paperwork-questions.png` cho thấy hai câu về giấy tờ và nơi xem hướng dẫn hồ sơ mở tài khoản. Log ghi hai lần `UI repair: repeated_question`. Nội dung thẻ cuối khớp ví dụ của prompt sửa, còn thẻ lúc mở đã có hai lựa chọn đúng chủ đề với mô tả khác. Log chưa gắn mã lượt nên chỉ xác nhận nhánh sửa ở cấp lần chạy.
+
 Lần kiểm tra sau với điều kiện chủ đề chặt hơn, test-results/t225-repair-paperwork-final, hoàn tất bốn phản hồi với Retry tắt, không timeout và không hiện checklist. Thẻ cuối có một câu đúng chủ đề hồ sơ và hai câu về phí và mở online. Ca kiểm tra nội dung vì vậy chưa đạt điều kiện mọi lựa chọn đều hỏi về hồ sơ. Suite LLM cuối 98/98.
+## T226 — Luyện tương tác trên web
+
+Ba field mới trong registry đóng: `compose` dựng câu bằng các cụm từ, `sequence` sắp lại các mục, và `revise` áp dụng gợi ý rồi sửa câu trước khi gửi. Agent nhận kết quả theo đúng thứ tự thao tác hoặc chuỗi đã sửa. UI lỗi không được phát hoặc lưu. Sau stream chính hoàn tất, Facade thử sửa tối đa một lần rồi có thể hoàn tất bằng lời thoại và cho tiếp tục bằng chat. Lỗi stream chính vẫn dùng chính sách trước đó.
+
+Kiểm chứng build bốn MFE, lint, typecheck, `npm test` (LLM 103/103) và Edge E2E 39/39. Ca 390 px thao tác bàn phím, sắp xếp, áp dụng gợi ý, chỉnh câu và đối chiếu payload ở Facade. Hồi quy bao phủ schema sai, quá giới hạn, thẻ sau sửa còn sai ngôn ngữ, 429/cooldown và stream sửa ngắt giữa chừng.
+
+Groq thật trên Edge với Retry tắt đã sinh và nhận thao tác ghép câu tại quán phở (`test-results/t226-advanced-groq-recheck`) và sắp xếp ưu tiên thuê nhà (`test-results/t226-advanced-groq-confirm`). Hai thẻ hiển thị preview và model xác nhận kết quả đã gửi. Lượt chạy nhiều tình huống với nhịp ngắn gặp 429, sau đó luồng quán phở đạt khi chạy với nhịp dài hơn.
+
+Luồng sửa lời chào hàng xóm đạt trong lượt riêng ở `test-results/t226-groq-revise/report.json`. Groq sinh ô bản nháp và hai gợi ý. Edge áp dụng một gợi ý, gửi và nhận phản hồi có câu đã chọn. Các lần trước có lượt cần fallback do model trả schema sai. Kết quả xác nhận từng dạng qua các lượt riêng, không dùng để suy ra tỷ lệ thành công của mọi lần sinh UI.
+
+### T226 — Đo lại tám tình huống với Groq thật
+
+Edge chạy qua Host và Facade local, dev tắt, fallback tắt và `LIVE_RETRY_RATE_LIMIT=0`. Audit tùy chọn ở Facade (`--audit-ui`) ghi requestId và kết quả xác thực, không ghi lời thoại hay nội dung thẻ. Tỷ lệ lấy các lần có khối UI được parser nhận diện sau khi stream chính hoàn tất. Lượt chat thuần, lượt bị chặn trước đầu ra và UI bị parser nhầm vào lời thoại được báo riêng. Luồng đạt khi Edge gửi lựa chọn và nhận phản hồi.
+
+| Lượt | Hợp lệ lần đầu | Hợp lệ sau sửa | Luồng đạt |
+|---|---:|---:|---:|
+| `gpt-oss-120b` ban đầu | 3/3 | 3/3 | 1/8 |
+| `gpt-oss-20b` trước khi rút gọn yêu cầu sửa | 6/8 (75%) | 6/8 (75%) | 5/8 |
+| `gpt-oss-20b` sau khi rút gọn yêu cầu sửa | 7/9 (77,8%) | 8/9 (88,9%) | 6/8 |
+| `gpt-oss-20b` sau sửa parser, kiểm lại thuê nhà và gọi món | 2/2 | 2/2 | 2/2 |
+
+Ở lượt `120b`, Groq trả 429 và yêu cầu chờ 706 giây sau lúc bắt đầu đi chợ. Lượt `20b` đầu gặp hai thẻ sai schema ở thuê nhà và visa, với lần sửa bị ngắt và 429. Yêu cầu sửa rút gọn giới hạn ngữ cảnh và số token đầu ra, dùng cùng schema và chỉ sửa một lần. Lượt đo lại dùng nhịp 34 giây thay cho 22 giây, ghi nhận một thẻ sửa thành công và một thẻ vẫn bị loại. Đây là kết quả quan sát theo lượt, có thay đổi cả mã sửa lẫn nhịp gửi.
+
+Lượt đo lại phát hiện hai biến thể lỗi phân luồng: model lặp thẻ mở `<vi>` hoặc thiếu thẻ đóng trước bản dịch. Bộ parser giờ nhận các thẻ giao thức kế tiếp làm ranh giới của lời thoại/dịch, giữ khối JSON UI riêng và vẫn áp dụng schema đóng. Hồi quy mô phỏng cả hai biến thể ở mọi kích thước chunk.
+
+Thuê nhà và gọi món đều gửi thành công trên Edge sau bản sửa parser, không xuất hiện protocol trong lời thoại và không đi qua nhánh sửa UI ở hai lượt đó. Kết hợp với sáu tình huống hoàn tất ở lần đo trước, cả tám luồng đã được kiểm chứng qua hai báo cáo. `npm test` (LLM 104/104), lint và typecheck qua sau sửa parser.
+
+Báo cáo theo lượt trong `test-results/t226-groq-eight/{baseline,groq-20b,groq-20b-after,parser-recheck}/report.json`.

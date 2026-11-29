@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { validScenarioFieldValue } from '@app/shared-types';
+import { scenarioFieldUsesArray, validScenarioFieldValue } from '@app/shared-types';
 import type { FormInteraction, FormValue, ScenarioField, ScenarioFormData } from '@app/shared-types';
 import { Icon } from './Icons';
 
@@ -11,7 +11,7 @@ const purposeCopy = {
   review: { eyebrow: 'Check the details', icon: 'check', caption: 'Review what you want to send before continuing.' },
 };
 const filled = (value: FormValue) => Array.isArray(value) ? value.length > 0 : Boolean(value.trim());
-const display = (field: ScenarioField, value: FormValue) => Array.isArray(value) ? value.join(', ') : value + (value && field.kind === 'number' && field.unit ? ` ${field.unit}` : '');
+const display = (field: ScenarioField, value: FormValue) => Array.isArray(value) ? value.join(field.kind === 'compose' ? ' ' : field.kind === 'sequence' ? ' → ' : ', ') : value + (value && field.kind === 'number' && field.unit ? ` ${field.unit}` : '');
 // Native number inputs accept .5, leading zeros and exponents. Keep editing untouched,
 // then encode a finite value as a decimal string for the strict Facade contract.
 const canonicalNumber = (raw: string): string => {
@@ -28,7 +28,8 @@ export function ScenarioForm({ data, disabled, submitted, onSubmit }: {
   data: ScenarioFormData; disabled: boolean; submitted: boolean;
   onSubmit: (interaction: FormInteraction, summary: string) => void;
 }) {
-  const [values, setValues] = useState<Record<string, FormValue>>(() => Object.fromEntries(data.fields.map(f => [f.id, f.kind === 'multi_choice' ? [] : ''])));
+  const [values, setValues] = useState<Record<string, FormValue>>(() => Object.fromEntries(data.fields.map(f => [f.id,
+    f.kind === 'sequence' ? [...f.options!] : scenarioFieldUsesArray(f.kind) ? [] : f.draft ?? ''])));
   const sent = useRef(false);
   const [error, setError] = useState('');
   const change = (key: string, value: FormValue) => { setValues(v => ({ ...v, [key]: value })); setError(''); };
@@ -79,6 +80,41 @@ export function ScenarioForm({ data, disabled, submitted, onSubmit }: {
         const inputId = `${data.formId}-${field.id}`;
         const helpId = `${inputId}-help`;
         const invalid = Boolean(error && !validScenarioFieldValue(field, values[field.id]));
+        if (field.kind === 'compose' || field.kind === 'sequence') {
+          const sequence = field.kind === 'sequence';
+          const order = values[field.id] as string[];
+          const move = (index: number, offset: number) => {
+            const next = [...order];
+            [next[index], next[index + offset]] = [next[index + offset], next[index]];
+            change(field.id, next);
+          };
+          return <fieldset key={field.id} data-practice-kind={field.kind} className="chat:practice-field" aria-describedby={helpId} aria-invalid={invalid || undefined}>
+            <legend className="chat:field-label">{label}</legend>
+            <p id={helpId} className="chat:field-help">{field.helpText ?? (sequence ? 'Move items up or down to set their order.' : 'Add at least two phrases, then adjust their order.')}</p>
+            {!sequence && <div className="chat:phrase-bank">{field.options!.map(option =>
+              <button type="button" key={option} disabled={order.includes(option)} onClick={() => change(field.id, [...order, option])}>{option}</button>)}</div>}
+            {sequence && !field.required && <div className="chat:phrase-bank">
+              <button type="button" onClick={() => change(field.id, order.length ? [] : [...field.options!])}>{order.length ? 'Skip ordering' : 'Restore items'}</button>
+            </div>}
+            <ol className="chat:practice-order" aria-label={sequence ? 'Current order' : 'Your sentence fragments'}>
+              {order.map((option, index) => <li key={option}>
+                <span>{option}</span><div className="chat:practice-actions">
+                  <button type="button" aria-label={`Move ${option} earlier`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
+                  <button type="button" aria-label={`Move ${option} later`} disabled={index === order.length - 1} onClick={() => move(index, 1)}>↓</button>
+                  {!sequence && <button type="button" aria-label={`Remove ${option}`} onClick={() => change(field.id, order.filter(item => item !== option))}>×</button>}
+                </div>
+              </li>)}
+            </ol>
+          </fieldset>;
+        }
+        if (field.kind === 'revise') return <div key={field.id} data-practice-kind="revise" className="chat:practice-field">
+          <label htmlFor={inputId} className="chat:field-label">{label}</label>
+          <p id={helpId} className="chat:field-help">{field.helpText ?? 'Edit the draft or apply a suggestion and make it your own.'}</p>
+          <textarea id={inputId} className="chat:field-input" rows={3} maxLength={300} required={field.required} value={values[field.id] as string}
+            aria-describedby={helpId} aria-invalid={invalid || undefined} onChange={e => change(field.id, e.target.value)} />
+          <div className="chat:phrase-bank" aria-label="Suggested revisions">{field.suggestions!.map(suggestion =>
+            <button type="button" key={suggestion} onClick={() => change(field.id, suggestion)}>{suggestion}</button>)}</div>
+        </div>;
         if (field.kind === 'choice' || field.kind === 'multi_choice') {
           const multiple = field.kind === 'multi_choice';
           const selected = multiple ? values[field.id] as string[] : [values[field.id] as string];

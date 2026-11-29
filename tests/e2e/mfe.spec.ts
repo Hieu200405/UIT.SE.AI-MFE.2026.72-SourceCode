@@ -384,7 +384,7 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     await expect(page.getByTestId('scenario-form')).toHaveCount(0);
     await say(page, 'invalid ui'); await lastAgentDone(page);
     await expect(page.getByTestId('agent-text').filter({ hasText: 'interactive question could not be displayed' })).toBeVisible();
-    await expect(page.getByTestId('chat-error').getByRole('button', { name: 'Retry' })).toBeVisible();
+    await expect(page.getByTestId('chat-error')).toHaveCount(0);
     await expect(page.getByTestId('scenario-form')).toHaveCount(0);
     await say(page, 'noodles'); await lastAgentDone(page);
     const option = page.getByRole('radio', { name: 'Phở', exact: true });
@@ -393,6 +393,26 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     await expect(page.getByTestId('scenario-form').last()).toContainText('How spicy?');
   });
 
+
+  test('T226: compose, sequence and revise send edited answers at 390px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(url); await pick(page, 'street_food'); await lastAgentDone(page);
+    await say(page, 'practice workshop'); await lastAgentDone(page);
+    const form = page.locator('form[data-testid="scenario-form"]');
+    await form.getByRole('button', {name: 'một bát phở', exact: true}).press('Space');
+    await form.getByRole('button', {name: 'Continue'}).click();
+    await expect(form.getByRole('alert')).toContainText('build a sentence');
+    await form.getByRole('button', {name: 'Cho tôi', exact: true}).press('Space');
+    await form.getByRole('button', {name: 'Move Cho tôi earlier'}).press('Enter');
+    await form.getByRole('button', {name: 'Move Ask about the dish earlier'}).press('Enter');
+    await form.getByRole('button', {name: 'Cho tôi một bát phở ạ.'}).click();
+    await expect(form.getByRole('textbox', {name: /Edit your sentence/})).toHaveValue('Cho tôi một bát phở ạ.');
+    await form.getByRole('textbox', {name: /Edit your sentence/}).fill('Cho mình một bát phở nhé.');
+    await expect(form.getByTestId('selection-preview')).toContainText('Ask about the dish → Find a seat');
+    expect(await form.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await form.getByRole('button', {name: 'Continue'}).click(); await lastAgentDone(page);
+    await expect(page.getByTestId('agent-text').last()).toContainText('Mình nhận được câu bạn vừa sửa.');
+  });
 
   test('replaced questions collapse honestly; receipts expand; reduced motion and narrow layout', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });

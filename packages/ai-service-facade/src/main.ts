@@ -17,7 +17,7 @@ const server = createFacade({
   scenarios, rules: loadRules(),
   delayScale: Number(env.FACADE_DELAY_SCALE ?? 1), dev: env.FACADE_DEV === '1', corsOrigin: env.CORS_ORIGIN || '*',
   store: env.FACADE_DB ? new SqliteStore(env.FACADE_DB) : undefined,
-  engine: { llm, fallback: env.LLM_FALLBACK === 'mock' ? 'mock' : 'error',
+  engine: { llm, uiAudit: process.argv.includes('--audit-ui'), fallback: env.LLM_FALLBACK === 'mock' ? 'mock' : 'error',
     limiter: new RateLimiter(Number(env.LLM_MAX_RPM ?? 20)),            // dưới hạn mức 30 RPM của free tier
     budget: new DailyBudget(Number(env.LLM_DAILY_TOKEN_BUDGET ?? 0)) }, // 0 = không giới hạn
 });

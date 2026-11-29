@@ -32,3 +32,6 @@ HOW: mở rộng scenario_form tương thích ngược bằng metadata được 
 
 ## T224
 Contract additive: purpose enum clarify/compare/prepare/practice/review; helpText tùy chọn; multi_choice trả string[] được đối chiếu options và giới hạn lựa chọn; number trả numeric string được kiểm tra min/max/step/unit. Renderer generic, native controls và CSS prefix chat; không biết scenarioId. Không dependency mới, mobile không opt-in nhưng kiểm tra typecheck tương thích.
+## T226
+
+Thêm ba loại field đóng trong scenario_form. Ghép câu và thứ tự gửi mảng theo thứ tự thao tác; sửa câu gửi chuỗi. Dùng nút có nhãn, điều khiển bàn phím và preview hiện có.

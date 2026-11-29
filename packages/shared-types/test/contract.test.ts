@@ -2,6 +2,26 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseStreamEvent, validateUICard } from '../src/index.ts';
 
+test('T226: practice fields enforce kinds, ordered answers, and bounded drafts', () => {
+  const base = {id: 'practice', label: 'Practice', required: true};
+  const options = ['Cho tôi', 'một bát phở', 'ạ'];
+  const compose = {...base, kind: 'compose' as const, options};
+  const sequence = {...base, kind: 'sequence' as const, options};
+  const revise = {...base, kind: 'revise' as const, draft: 'Tôi muốn ăn phở.', suggestions: ['Cho tôi một bát phở ạ.']};
+  for (const field of [compose, sequence, revise]) assert.ok(validateScenarioForm({...structuredForm, fields: [field]}));
+  for (const field of [{...revise, options}, {...revise, suggestions: [revise.draft]}, {...revise, draft: 'x'.repeat(301)}, {...compose, draft: 'Not allowed'}, {...sequence, options: ['Same', 'Same']}]) {
+    assert.equal(validateScenarioForm({...structuredForm, fields: [field]}), false);
+  }
+  assert.ok(validScenarioFieldValue(compose, [options[1], options[0]]));
+  assert.equal(validScenarioFieldValue(compose, [options[0]]), false);
+  assert.equal(validScenarioFieldValue(compose, [options[0], options[0]]), false);
+  assert.ok(validScenarioFieldValue(sequence, [...options].reverse()));
+  assert.equal(validScenarioFieldValue(sequence, [options[0], options[1]]), false);
+  assert.equal(validScenarioFieldValue(sequence, [options[0], options[1], 'Forged']), false);
+  assert.ok(validScenarioFieldValue(revise, 'Cho mình một bát phở nhé.'));
+  assert.equal(validScenarioFieldValue(revise, options), false);
+});
+
 test('text_delta có translation hợp lệ', () => {
   const e = parseStreamEvent({ type: 'text_delta', requestId: 'r1', partId: 'p1', text: 'Chào cháu', translation: 'Hello' });
   assert.equal(e?.type, 'text_delta');

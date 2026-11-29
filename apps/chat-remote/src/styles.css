@@ -177,3 +177,16 @@
 .chat\:number-range { grid-column: 1 / -1; color: #75806d; font-size: 11px; text-align: center; }
 @media (max-width: 480px) { .chat\:number-control { gap: 6px; padding: 12px; } }
 @media (prefers-reduced-motion: reduce) { .chat\:number-step { transition: none; } }
+
+.chat\:practice-field { min-width: 0; padding: 14px; border: 1px solid #ded6c7; border-radius: 16px; background: #fffdfa; }
+.chat\:practice-field > .chat\:field-input { width: 100%; margin-top: 10px; }
+.chat\:phrase-bank { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chat\:phrase-bank button, .chat\:practice-actions button { min-height: 44px; padding: 6px 10px; border: 1px solid #bdcbbb; border-radius: 10px; background: #eef4ea; color: #30482f; cursor: pointer; overflow-wrap: anywhere; }
+.chat\:phrase-bank button { max-width: 100%; text-align: left; }
+.chat\:phrase-bank button:disabled, .chat\:practice-actions button:disabled { opacity: .48; cursor: default; }
+.chat\:phrase-bank button:focus-visible, .chat\:practice-actions button:focus-visible { outline: 3px solid #347b66; outline-offset: 2px; }
+.chat\:practice-order { display: grid; gap: 6px; margin: 12px 0 0; padding-inline-start: 1.5em; list-style: decimal; }
+.chat\:practice-order:empty { display: none; }
+.chat\:practice-order > li { padding: 6px; border-bottom: 1px solid #e8decf; overflow-wrap: anywhere; }
+.chat\:practice-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.chat\:practice-actions button { min-width: 44px; }
