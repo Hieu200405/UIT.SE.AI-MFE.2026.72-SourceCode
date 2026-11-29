@@ -7,6 +7,7 @@ import { VietnamScene } from './VietnamScene';
 import { ICON } from './Sidebar';
 
 const GROUPS: Array<[ScenarioGroup, string]> = [['administrative', 'Administrative'], ['daily_life', 'Daily life'], ['social', 'Social']];
+const groupLabel = Object.fromEntries(GROUPS);
 
 function Badge({ status }: { status: ScenarioStatus }) {
   if (status === 'done') return <span data-testid="badge" className="chat:inline-flex chat:items-center chat:gap-1 chat:rounded-full chat:border chat:border-stone-300 chat:bg-white chat:px-2 chat:text-xs chat:font-semibold"><Icon name="check" size={12} />Done</span>;
@@ -45,31 +46,42 @@ export function PracticeScreen({ client, onPick }: { client: FacadeClient; onPic
       <div data-testid="practice-empty" className="chat:rounded-2xl chat:border chat:border-stone-200 chat:bg-white chat:p-10 chat:text-center"><strong>No scenarios here yet</strong>
         <p className="chat:text-stone-600">Try another group.</p><button onClick={() => setFilter(new Set())} className="chat:mt-3 chat:rounded-lg chat:border chat:border-teal-700 chat:px-4 chat:py-2 chat:font-semibold chat:text-teal-800">Clear filter</button></div>
     ) : (
-      <div className="chat:grid chat:gap-4 chat:sm:grid-cols-2 chat:lg:grid-cols-4">
+      <div className="chat:scenario-grid">
         {shown.map((s) => (
-          <button key={s.id} data-testid={`scenario-${s.id}`} data-recommended={rec.has(s.id)} onClick={() => onPick(s)}
-            className={'chat:scenario-tile chat:flex chat:flex-col chat:gap-2 chat:rounded-2xl chat:bg-white chat:p-4 chat:text-left chat:hover:shadow-md ' + (rec.has(s.id) ? 'chat:border-2 chat:border-teal-700' : 'chat:border chat:border-stone-200')}>
-            {rec.has(s.id) && <span className="chat:text-xs chat:font-semibold chat:text-teal-800">Recommended for you</span>}
-            <span className="chat:flex chat:w-full chat:items-start chat:justify-between">
-              <span className="chat:flex chat:h-9 chat:w-9 chat:items-center chat:justify-center chat:rounded-lg chat:bg-teal-50 chat:text-teal-700"><Icon name={ICON[s.icon] ?? 'speech'} /></span>
-              {data.progress && <Badge status={status[s.id] ?? 'new'} />}
+          <button key={s.id} data-testid={`scenario-${s.id}`} data-recommended={rec.has(s.id)}
+            data-scenario-group={s.group} aria-labelledby={`practice-name-${s.id}`} aria-describedby={`practice-summary-${s.id}`}
+            onClick={() => onPick(s)} className="chat:scenario-tile">
+            <span className="chat:scenario-card-top">
+              <span className="chat:scenario-icon"><Icon name={ICON[s.icon] ?? 'speech'} /></span>
+              <span>{groupLabel[s.group]}</span>
+              <span className="chat:scenario-arrow" aria-hidden="true">{'↗︎'}</span>
             </span>
-            <span className="chat:font-bold">{s.title}</span>
-            <span className="chat:text-sm chat:text-stone-600">{s.summary}</span>
+            <span className="chat:scenario-card-main">
+              <span id={`practice-name-${s.id}`} className="chat:scenario-name">{s.title}</span>
+              <span id={`practice-summary-${s.id}`} className="chat:scenario-summary">{s.summary}</span>
+              {(data.progress || rec.has(s.id)) && <span className="chat:scenario-status">
+                {data.progress && <Badge status={status[s.id] ?? 'new'} />}
+                {rec.has(s.id) && <span className="chat:scenario-recommended">Recommended for you</span>}
+              </span>}
+            </span>
           </button>))}
       </div>);
   }
   return (
-    <div data-testid="practice-screen" className="chat:practice-vietnam chat:flex chat:flex-col chat:gap-4 chat:p-4">
+    <div data-testid="practice-screen" className="chat:practice-vietnam">
       <div className="chat:vietnam-hero">
-        <div className="chat:hero-copy"><span className="chat:local-eyebrow">TIẾNG VIỆT · EVERYDAY CONNECTIONS</span><div className="chat:hero-greeting">Xin chào,<br />Việt Nam.</div><p>From a bowl of phở to a chat with your neighbours. Find your words in everyday life.</p><span className="chat:hero-stamp">Nói một chút. Gần nhau hơn.</span></div>
-        <div className="chat:hero-art"><VietnamScene /></div>
+        <div className="chat:hero-copy">
+          <span className="chat:local-eyebrow">VIETNAMESE FOR REAL LIFE</span>
+          <h1 lang="vi" className="chat:hero-greeting"><span>Xin chào,</span><span>Việt Nam.</span></h1>
+          <p>Order a bowl of phở, shop for fruit, or get to know a neighbour. Practise the Vietnamese you’ll use in everyday life.</p>
+        </div>
+        <div className="chat:hero-art"><VietnamScene hero /></div>
       </div>
-      <div className="chat:practice-intro"><span className="chat:local-eyebrow">CHUYỆN HẰNG NGÀY / EVERYDAY STORIES</span><h2 className="chat:text-3xl chat:font-bold">What do you want to practice today?</h2><p className="chat:text-stone-600">Pick a situation. Your conversation decides what comes next.</p></div>
-      <div className="chat:flex chat:flex-wrap chat:gap-2" role="group" aria-label="Filter by group">
+      <div className="chat:practice-intro"><h2>What do you want to practice today?</h2></div>
+      <div className="chat:scene-filters" role="group" aria-label="Filter by group">
         {GROUPS.map(([g, label]) => (
-          <button key={g} aria-pressed={filter.has(g)} onClick={() => toggle(g)}
-            className={'chat:rounded-full chat:border chat:border-teal-700 chat:px-4 chat:py-1 chat:font-semibold ' + (filter.has(g) ? 'chat:bg-teal-700 chat:text-white' : 'chat:bg-teal-50 chat:text-teal-800')}>{label}</button>))}
+          <button key={g} data-scenario-group={g} aria-pressed={filter.has(g)} onClick={() => toggle(g)}
+            className="chat:scene-filter">{label}</button>))}
       </div>
       {body}
     </div>

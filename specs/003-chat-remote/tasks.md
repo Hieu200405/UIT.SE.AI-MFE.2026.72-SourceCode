@@ -79,3 +79,15 @@ T213: triển khai và kiểm thử code hoàn tất; build/lint/web+mobile type
 - Bổ sung Files `packages/ai-service-facade/src/main.ts` cho cấu hình audit theo tiến trình; rút gọn lần sửa lỗi schema theo kết quả chạy live.
 - Bổ sung Files `packages/ai-service-facade/src/reply-parser.ts` sau khi Groq phát thẻ mở lặp trong lời thoại. Kiểm tra hồi quy mọi cách chia chunk và giữ JSON UI trong khối riêng.
 - Đo lại `20b` sau khi rút gọn sửa schema: 7/9 hợp lệ lần đầu, 8/9 hợp lệ sau sửa và 6/8 luồng hoàn tất. Sau sửa parser, thuê nhà và gọi món đạt 2/2 luồng với thẻ hợp lệ ngay lần đầu. Ghi riêng ảnh hưởng 429 và nhịp chạy trong tài liệu nghiệm thu.
+
+## T227 — Bản sắc Việt cho Practice và Chat web
+
+- Files: specs/003-chat-remote/{spec,plan,tasks}.md; apps/chat-remote/src/ui/{PracticeScreen,Sidebar,ChatScreen,VietnamScene}.tsx; apps/chat-remote/src/styles.css; apps/chat-remote/src/assets/{vietnam-street,vietnam-neighbours,vietnam-townhouse}.jpg; tests/e2e/mfe.spec.ts.
+- AC: ba ảnh nội bộ và nhóm tình huống phân biệt được, không thêm khẳng định văn hóa; build, lint, test, Edge desktop và 390px; chức năng chọn tình huống, bộ lọc và UI động tiếp tục hoạt động.
+- Kết quả: build bốn MFE, lint, typecheck và npm test qua. Edge E2E 39/39 qua, ba ca Practice/Chat liên quan chạy lại và đạt sau chỉnh tỷ lệ ảnh và kiểu chữ. Đã xem ảnh desktop và 390 px.
+
+Ảnh dùng ImageGen tích hợp. Prompt đã dùng:
+
+- `vietnam-street.jpg` — Wide landscape editorial lifestyle photograph for a Vietnamese language practice website, 3:2 crop-safe. Everyday Vietnamese neighborhood at early morning: low-rise urban tube houses with weathered cream plaster and painted teal shutters, a sidewalk phở stall with brushed steel noodle pot and low red stools, baskets of green mangoes and dragon fruit at a neighboring produce stand, a parked bicycle, tropical foliage, one or two natural candid distant customers. Layered depth, comfortable visual contrast, warm terracotta, deep green, saffron and late morning light. Pleasant, contemporary, lived-in Vietnam. Main details in center of frame. No overlaid text, no legible signage, no logos, no watermarks, no infographic.
+- `vietnam-neighbours.jpg` — Landscape candid editorial photo for a Vietnamese practice website, an intimate everyday conversation between two Vietnamese neighbours at a green-painted doorway of a modest yellow-plaster Vietnamese townhouse in a leafy alley, bougainvillea above, patterned cement tile step, warm dusk daylight, lived-in and relaxed, natural skin tones, terracotta and deep green, no text, logos or watermarks. Compose for a short panoramic card crop with people faces near eye-level center.
+- `vietnam-townhouse.jpg` — Landscape editorial photograph for a Vietnamese practice website, a quiet contemporary Vietnamese neighborhood street with a narrow yellow-plaster townhouse, blue-green louvered shutters and a teal metal gate, textured patterned cement tiles, potted kumquat near the door, a parked scooter, soft morning light. An everyday setting for conversations about renting and local services, no people needed, no flags, text, logos or watermarks. Center key details for a short panoramic crop.

@@ -76,6 +76,10 @@ test('lỗi render trong Chat ("/crash") → Error Boundary cô lập; Retry kh�
 test('Practice: 8 tình huống, lọc theo nhóm, Recommended (Renting + Meeting neighbors), badge New', async ({ page }) => {
   await page.goto('/chat');
   await expect(page.locator('[data-testid^="scenario-"]')).toHaveCount(8);
+  const street = page.getByRole('img', { name: 'A Vietnamese sidewalk phở stall and fruit stand' });
+  await expect.poll(() => street.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.getByTestId('scenario-neighbors')).toHaveAttribute('data-scenario-group', 'social');
+  await page.screenshot({ path: test.info().outputPath('vietnam-practice-desktop.png'), fullPage: true });
   await expect(page.getByTestId('scenario-renting')).toHaveAttribute('data-recommended', 'true');
   await expect(page.getByTestId('scenario-neighbors')).toHaveAttribute('data-recommended', 'true');
   await expect(page.locator('[data-recommended="true"]')).toHaveCount(2);
@@ -95,6 +99,8 @@ test('Practice: Facade tắt → thông báo lỗi + Retry (Host và nav không 
 test('hội thoại Renting theo wireframe: nhân vật, ngữ cảnh, thẻ Address, bản dịch, ghi chú văn hóa "Sample", Mark as done', async ({ page }) => {
   await page.goto('/chat');
   await pick(page, 'renting');
+  const townhouse = page.getByRole('img', { name: 'A Vietnamese townhouse with painted shutters and a patterned tile doorstep' });
+  await expect.poll(() => townhouse.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByTestId('character')).toHaveText('Landlord, male, ~60');
   await expect(page.getByTestId('ctx-age')).toHaveText('You: 28');
   await expect(page.getByTestId('ctx-rel')).toHaveText('Relationship: landlord');
@@ -418,7 +424,10 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(url);
-    await expect(page.getByRole('img', { name: 'Illustrated Vietnamese street with tiled roofs, a phở stall, a café and a bicycle' })).toBeVisible();
+    const street = page.getByRole('img', { name: 'A Vietnamese sidewalk phở stall and fruit stand' });
+    await expect(street).toBeVisible();
+    await expect.poll(() => street.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    expect(await page.getByTestId('practice-screen').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await page.screenshot({ path: 'test-results/vietnam-practice.png', fullPage: true });
     await pick(page, 'street_food'); await lastAgentDone(page);
     await say(page, 'noodles'); await lastAgentDone(page);

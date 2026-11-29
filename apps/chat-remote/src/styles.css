@@ -78,28 +78,86 @@
   .chat\:conversation .chat\:animate-pulse { animation: none; }
 }
 
-/* T213: an original illustrated street, paper, terracotta and deep foliage. */
-.chat\:vietnam-scene { display: block; width: 100%; height: auto; }
-.chat\:vietnam-hero { display: grid; grid-template-columns: .9fr 1.25fr; overflow: hidden; border: 1px solid #e1d4b9; border-radius: 24px; background: #f1e6cf; }
-.chat\:hero-copy { padding: 32px 12px 30px 30px; color: #334b3c; }
-.chat\:local-eyebrow { display: block; font-size: 10px; font-weight: 700; letter-spacing: .14em; color: #986041; line-height: 1.8; }
-.chat\:hero-greeting { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(36px, 4vw, 58px); line-height: 1.06; letter-spacing: -.045em; margin: 14px 0; color: #2e5141; }
-.chat\:hero-copy p { font-size: 14px; line-height: 1.8; max-width: 360px; color: #6e715c; }
-.chat\:hero-stamp { display: inline-block; margin-top: 22px; padding: 6px 10px; border: 1px solid #b96c4b; color: #9f553a; font-size: 11px; transform: rotate(-2deg); }
-.chat\:hero-art { display: flex; align-items: flex-end; background: #eee3cc; }
-.chat\:hero-art .chat\:vietnam-scene { height: 100%; object-fit: cover; }
-.chat\:practice-vietnam { background: #fcfaf5; }
-.chat\:practice-intro { padding: 16px 0 6px; }
-.chat\:practice-intro h2 { font-size: 24px; font-weight: 600; letter-spacing: -.025em; color: #344b3a; margin: 4px 0 8px; }
-.chat\:scenario-tile { position: relative; border-radius: 16px; border-color: #e1d9c8; box-shadow: 0 3px 9px #82603b06; transition: transform 180ms, box-shadow 180ms; }
-.chat\:scenario-tile:hover { transform: translateY(-3px); box-shadow: 0 8px 20px #82603b12; }
-.chat\:vietnam-sidebar { background: #f6f1e6; border-color: #e9dfcd; }
-.chat\:sidebar-art { overflow: hidden; border-radius: 12px; border: 1px solid #ddc9a7; background: #eee3cc; }
-.chat\:scene-compact { min-height: 110px; }
-.chat\:sidebar-caption { display: block; text-align: center; color: #7e5d3e; font-family: Georgia, serif; font-size: 13px; padding: 7px; border-top: 1px solid #ddc9a7; }
-.chat\:workspace { background: #fffdf8; }
-.chat\:workspace-label { color: #a36c4a; }
-.chat\:workspace-title { font-family: Georgia, 'Times New Roman', serif; color: #3c513e; font-size: 25px; font-weight: 400; }
+/* T227: shutters, terracotta and patterned cement tile. */
+.chat\:vietnam-scene { display: block; width: 100%; height: 100%; object-fit: cover; }
+.chat\:practice-vietnam {
+  display: grid; gap: 16px; padding: clamp(14px, 3vw, 34px);
+  background: #fbf6e9;
+}
+.chat\:vietnam-hero {
+  display: grid; grid-template-columns: 42% minmax(0, 1fr);
+  overflow: hidden; border-radius: 18px; background: #173b34;
+  box-shadow: 0 14px 34px #35291026;
+}
+.chat\:hero-copy {
+  position: relative; align-content: center; min-width: 0; padding: clamp(24px, 4vw, 58px); color: #fff6e0;
+  padding-bottom: clamp(41px, 5vw, 72px);
+}
+.chat\:hero-copy::after {
+  position: absolute; content: ''; inset: auto 0 0; height: 19px;
+  background-color: #22463d;
+  background-image: repeating-conic-gradient(from 45deg, #e4b260 0% 12.5%, transparent 0% 50%);
+  background-size: 19px 19px;
+}
+.chat\:local-eyebrow {
+  display: block; color: #f1c879; font-size: 11px; font-weight: 750; letter-spacing: .14em; line-height: 1.65;
+}
+.chat\:hero-greeting {
+  margin: 12px 0 18px; color: #fff5da; font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(39px, 5.1vw, 68px); font-weight: 400; line-height: 1.06; letter-spacing: -.055em;
+}
+.chat\:hero-greeting span { display: block; }
+.chat\:hero-copy p { color: #f0e6cc; max-width: 34ch; font-size: clamp(14px, 1.5vw, 17px); line-height: 1.65; }
+.chat\:hero-art { min-width: 0; min-height: 348px; position: relative; background: #d1a96a; }
+.chat\:hero-art .chat\:vietnam-scene { position: absolute; inset: 0; object-position: 57% center; }
+.chat\:practice-intro { margin-top: 13px; }
+.chat\:practice-intro h2 {
+  margin: 0; color: #233e31; font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(24px, 3vw, 40px); font-weight: 400; line-height: 1.2; letter-spacing: -.03em;
+}
+.chat\:scenario-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 14px; }
+.chat\:scene-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.chat\:scenario-tile,
+.chat\:scene-filter,
+.chat\:scenario-mobile-header { --chat-scene-ink: #0e5447; --chat-scene-wash: #e5f0e7; }
+.chat\:scenario-tile[data-scenario-group="daily_life"],
+.chat\:scene-filter[data-scenario-group="daily_life"],
+.chat\:scenario-mobile-header[data-scenario-group="daily_life"] { --chat-scene-ink: #8b361f; --chat-scene-wash: #f9e4d6; }
+.chat\:scenario-tile[data-scenario-group="social"],
+.chat\:scene-filter[data-scenario-group="social"],
+.chat\:scenario-mobile-header[data-scenario-group="social"] { --chat-scene-ink: #705117; --chat-scene-wash: #f5ebce; }
+.chat\:scene-filter {
+  min-height: 42px; padding: 6px 15px; border: 1px solid var(--chat-scene-ink); border-radius: 8px;
+  color: var(--chat-scene-ink); background: var(--chat-scene-wash); font-size: 13px; font-weight: 650; cursor: pointer;
+}
+.chat\:scene-filter[aria-pressed="true"] { color: #fffdf2; background: var(--chat-scene-ink); }
+.chat\:scenario-tile {
+  display: flex; flex-direction: column; overflow: hidden; text-align: left; border: 1px solid #e3d7c0;
+  border-radius: 12px; background: #fffdf6; box-shadow: 0 3px 8px #6140210d; cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.chat\:scenario-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px #61402126; }
+.chat\:scenario-tile[data-recommended="true"] { border-color: var(--chat-scene-ink); }
+.chat\:scenario-tile:focus-visible, .chat\:scene-filter:focus-visible { outline: 3px solid #156451; outline-offset: 3px; }
+.chat\:scenario-card-top {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 14px;
+  color: var(--chat-scene-ink); background: var(--chat-scene-wash); font-size: 12px; font-weight: 700;
+}
+.chat\:scenario-icon { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 7px; background: #fffdf4; }
+.chat\:scenario-icon svg { width: 18px; height: 18px; }
+.chat\:scenario-arrow { margin-left: auto; font-family: 'Segoe UI Symbol', sans-serif; font-size: 19px; line-height: 1; }
+.chat\:scenario-card-main { display: grid; align-content: start; gap: 5px; padding: 13px 14px 15px; }
+.chat\:scenario-name { color: #243d32; font-weight: 750; font-size: 17px; }
+.chat\:scenario-summary { color: #514e42; font-size: 13px; line-height: 1.55; }
+.chat\:scenario-status { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.chat\:scenario-recommended { color: var(--chat-scene-ink); font-size: 11px; font-weight: 700; }
+.chat\:vietnam-sidebar { background: #f7edd9; border-color: #ddceae; }
+.chat\:sidebar-art { height: 125px; overflow: hidden; border-radius: 10px; border-bottom: 4px solid #b96541; background: #dec89d; }
+.chat\:scenario-mobile-header { padding-block: 10px; background: var(--chat-scene-wash); border-bottom-color: var(--chat-scene-ink); color: var(--chat-scene-ink); }
+.chat\:workspace { background: linear-gradient(#fcf1da, #fffdf8 155px); }
+.chat\:workspace-header { border-bottom: 1px solid #ddccaa; padding-bottom: 13px; }
+.chat\:workspace-label { color: #935036; font-size: 13px; font-weight: 700; }
+.chat\:workspace-title { font-family: Georgia, 'Times New Roman', serif; color: #234439; font-size: 27px; font-weight: 400; }
 .chat\:agent-form { background: #fffefa; border-color: #dfd5c1; box-shadow: 0 8px 28px #7152320b; }
 .chat\:form-mark { background: #f5e7d7; color: #985439; border-color: #e8ceb3; }
 .chat\:form-eyebrow { color: #9c694a; }
@@ -127,11 +185,11 @@
 .chat\:composer-shell { background: #fffefa; border-color: #ddd4c2; }
 @media (max-width: 767px) {
   .chat\:vietnam-hero { grid-template-columns: 1fr; }
-  .chat\:hero-copy { padding: 24px; }
-  .chat\:hero-greeting { font-size: 44px; }
-  .chat\:hero-art { max-height: 190px; overflow: hidden; }
-  .chat\:hero-art .chat\:vietnam-scene { height: auto; }
-  .chat\:workspace-title { font-size: 21px; }
+  .chat\:hero-copy { padding: 23px 22px 25px; }
+  .chat\:hero-copy::after { inset: auto 0 -7px; z-index: 1; height: 8px; }
+  .chat\:hero-greeting { font-size: clamp(40px, 12vw, 58px); margin: 8px 0 10px; }
+  .chat\:hero-art { min-height: clamp(155px, 47vw, 260px); }
+  .chat\:workspace-title { font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .chat\:scenario-tile { transition: none; transform: none; }

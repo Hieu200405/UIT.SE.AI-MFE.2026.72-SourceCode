@@ -35,3 +35,7 @@ Contract additive: purpose enum clarify/compare/prepare/practice/review; helpTex
 ## T226
 
 Thêm ba loại field đóng trong scenario_form. Ghép câu và thứ tự gửi mảng theo thứ tự thao tác; sửa câu gửi chuỗi. Dùng nút có nhãn, điều khiển bàn phím và preview hiện có.
+
+## T227
+
+Ảnh minh họa raster nội bộ, tham chiếu theo ba nhóm scenario. Dùng cùng hệ màu và họa tiết gạch cho Practice và Chat. Phần nhìn nằm trong CSS scoped của Chat Remote, giữ registry và dữ liệu văn hóa hiện có.
