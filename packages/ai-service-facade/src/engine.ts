@@ -1,12 +1,11 @@
 import type { ChatRequest, StreamEvent } from '@app/shared-types';
 import { LlmError, streamCompletion } from './llm.ts';
 import type { DailyBudget, LlmConfig, RateLimiter } from './llm.ts';
-import { addressCardStep, analyzeMessage, planTurn, scriptedReplySteps } from './mock-llm.ts';
+import { addressCardStep, analyzeMessage, culturalNoteStep, planTurn, scriptedReplySteps } from './mock-llm.ts';
 import type { PlanStep, TurnContext } from './mock-llm.ts';
 import { buildMessages } from './prompt.ts';
 import type { HistoryItem } from './prompt.ts';
 import { ReplyParser } from './reply-parser.ts';
-import { pickCulturalNote } from './scripts.ts';
 import { MAX_UI_CHARS, parseGeneratedForm } from './interactive.ts';
 import { dialogueIssue, uiConversationIssue } from './dialogue-quality.ts';
 import { changedQuote, uiNeedsEnglish, marketIssue, bankingFeeIssue, bankingFormFeeIssue, bankingDocumentIssue, bankingSpokenDocumentIssue, bankingPaperworkPractice, bankingPaperworkOptions } from './response-quality.ts';
@@ -118,8 +117,8 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
     }
     if (signal?.aborted) return;
     if (!vi.trim()) throw new LlmError('empty', true);
-    const note = pickCulturalNote(ctx.scenario.id, [req.interaction ? '' : msg, vi], ctx.notesShown);
-    if (note) { ctx.notesShown.add(note.id); yield step({ type: 'ui_card', requestId: rid, card: { type: 'cultural_note', data: { ...note.note, verified: false } } }, 60); }
+    const note = culturalNoteStep(req, ctx);
+    if (note) yield note;
     if (interactive && parser.uiStarted > 0) {
       const paperworkPractice = ctx.scenario.id === 'banking' && !req.interaction && bankingPaperworkPractice(msg);
       const paperworkIssue = (candidate: NonNullable<ReturnType<typeof parseGeneratedForm>>) => {
@@ -209,7 +208,7 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
     console.error(`[facade] LLM lỗi: ${e.code}`);
     if (!started && opts.fallback === 'mock') {
       if (interactive) yield step({ type: 'text_delta', requestId: rid, partId: 'fallback-mode', text: 'The AI service is unavailable. This is a sample scripted reply; interactive questions are unavailable for this turn.' });
-      yield* scriptedReplySteps(rid, ctx); return;
+      yield* scriptedReplySteps(req, ctx); return;
     }
     yield step({ type: 'error', requestId: rid, error: { message: e.publicMessage(), retryable: e.retryable } });
   }

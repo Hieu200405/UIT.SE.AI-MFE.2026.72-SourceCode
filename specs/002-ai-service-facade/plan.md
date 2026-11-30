@@ -60,3 +60,7 @@ T225: kiểm lời thoại ngân hàng trước khi phát để nhận diện da
 Tái dùng schema đóng, xác thực cả thẻ ban đầu và thẻ đã sửa. Lỗi riêng của repair hoàn tất bằng chat; vẫn tôn trọng hủy, ngân sách, giới hạn kích thước và cooldown 429.
 
 Chế độ đo nghiệm thu ghi kết quả xác thực của từng thẻ theo requestId. Tỷ lệ dùng các lượt đã hoàn tất stream chính và có thử phát thẻ; không đếm lượt model chọn chat hoặc bị chặn trước khi có đầu ra. Báo riêng độ phủ tình huống và số lần gửi thẻ thành công.
+
+## T228
+
+Chạy tuần tự cùng model thật và một Facade local, giữ thời gian giãn yêu cầu để tránh dồn quota. Dùng log audit đối chiếu thẻ ban đầu và thẻ hợp lệ sau sửa với báo cáo Edge. Sửa lỗi tái hiện được rồi chạy lại đủ tám nếu lượt đầu chưa đạt.

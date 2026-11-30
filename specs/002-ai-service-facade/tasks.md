@@ -88,3 +88,9 @@ T213: parser preamble, bounded UI repair, heartbeat và lỗi phân biệt đã 
 - T225 tiếp tục trong Files hiện có: bám hồ sơ ngay lần sinh thẻ đầu, kiểm tra lại sau lần sửa duy nhất; kiểm thử thẻ hỗn hợp, thẻ đúng chủ đề và Edge → Host → Facade → Groq banking với Retry tự động tắt.
 - Bổ sung kiểm tra checklist trong lời thoại theo spec T225. `npm test` và 102/102 ca LLM, lint và typecheck pass. Edge → Host → Facade → Groq banking đạt với bốn phản hồi, một lần gửi thẻ và hai câu đúng về hồ sơ mở tài khoản. Bằng chứng tại `test-results/t225-paperwork-groq-topic` và `docs/acceptance/adaptive-agent-ui.md`.
 T226: Files và nghiệm thu tại specs/003-chat-remote/tasks.md. Áp dụng fallback cho lỗi chỉ ở UI sau khi stream chính hoàn tất.
+
+## T228 — Cả tám tình huống trong một lần chạy Groq
+
+- Files: specs/002-ai-service-facade/{spec,plan,tasks}.md; packages/ai-service-facade/src/{engine,prompt,reply-parser,dialogue-quality,response-quality,interactive}.ts; packages/ai-service-facade/test/llm.test.ts; scripts/verify-live-scenarios.cjs; docs/acceptance/adaptive-agent-ui.md.
+- AC: báo cáo duy nhất trạng thái passed cho tám tình huống, mỗi tình huống ít nhất một lần gửi thẻ, Retry web tắt, audit xác nhận model sinh UI; ghi lỗi/quota và sửa theo bằng chứng; build, lint, test nếu có thay đổi mã. Mobile để sau.
+- Kết quả: một lần chạy Groq `openai/gpt-oss-20b` đạt 8/8 tình huống trên Edge, 24 phản hồi, 8 lần gửi thẻ và 0 Retry web. Audit: 7/9 khối UI hợp lệ ngay lần đầu, 8/9 sau sửa. Facade phục hồi một thẻ gọi món và bỏ một thẻ bổ sung ở đi chợ sau sửa sai schema, giữ lời thoại. Không gặp 429. Lint, typecheck, npm test qua. Báo cáo tại `test-results/t228-groq/full/report.json`.

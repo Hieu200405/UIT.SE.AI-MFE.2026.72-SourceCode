@@ -23,3 +23,7 @@ Các mục này không ngăn sửa lỗi kỹ thuật đã xác định trong T2
 ## Đang chờ duyệt sau đối chiếu nguồn
 
 T207: quyết định D1–D4 tại docs/acceptance/content-sources.md. Các nguồn hỗ trợ nguyên tắc, không xác nhận toàn bộ ngưỡng tuổi/predicate của engine. Cần người dùng chấp nhận/chỉnh bản thảo và ghi người đối chiếu; không tự đánh dấu 18 rule là verified. Kết quả Android thực tế ghi theo AND-01…08, không suy ra từ bundle.
+
+T229: cần duyệt bối cảnh cụ thể được phép dùng ở D1, hai hướng chỉnh ở D2, câu giải thích và cách hỏi lại ở D3, cùng nội dung và trigger cho từng thẻ C1–C3 và thẻ nhận quà riêng ở D4. Mục D4 cần ghi rõ cách phân biệt nhận quà với quà cưới và đám giỗ, và phân biệt lời từ chối với lời chào hỏi ở CUL-03.
+
+Người dùng giao Codex duyệt biên tập D1–D4 theo tiêu chí nói tự nhiên trong đúng vai và ngữ cảnh. Đã ghi bản chốt, mẫu lời thoại và giới hạn từng thẻ tại docs/acceptance/content-sources.md. Ca dương CUL-02 và việc áp dụng bản chốt vào runtime thuộc bước triển khai tiếp theo.

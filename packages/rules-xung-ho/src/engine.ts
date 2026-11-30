@@ -1,7 +1,8 @@
 import type { AddressContext, AddressRule, AddressingResult, AgeRange } from './types.ts';
 
 const REGIONAL = 'Usage may vary by region/family.';
-const FALLBACK_QUESTION = 'Người đó khoảng tuổi nào so với bạn và hai người đang ở trong tình huống nào?';
+const FALLBACK_QUESTION = 'Bạn đang nói chuyện với ai? Nếu biết, họ muốn được gọi thế nào và khoảng bao nhiêu tuổi so với bạn?';
+const ASK_PREFERENCE = 'Xin phép hỏi, tôi nên xưng hô thế nào cho tiện ạ?';
 
 // ĐỀ XUẤT (chưa kiểm chứng): ước lượng tuổi giữa của khoảng và ngưỡng chênh lệch.
 const RANGE_MID: Record<AgeRange, number> = { under20: 17, '20-35': 28, '35-50': 43, over50: 60 };
@@ -20,6 +21,7 @@ function matches(rule: AddressRule, ctx: AddressContext, relativeAge: string): b
   const w = rule.when;
   if (w.relationship && !w.relationship.includes(ctx.relationship ?? 'unknown')) return false;
   if (w.counterpartGender && !w.counterpartGender.includes(ctx.counterpart.gender ?? 'unknown')) return false;
+  if (w.requireExplicitRelativeAge && (!ctx.counterpart.relativeAge || ctx.counterpart.relativeAge === 'unknown')) return false;
   if (w.relativeAge && !w.relativeAge.includes(relativeAge)) return false;
   return true;
 }
@@ -27,8 +29,10 @@ function matches(rule: AddressRule, ctx: AddressContext, relativeAge: string): b
 /** Hàm thuần, tất định, không gọi LLM. Rule đầu tiên khớp thắng. */
 export function resolveAddressTerms(ctx: AddressContext, rules: AddressRule[]): AddressingResult {
   let relativeAge = ctx.counterpart.relativeAge ?? 'unknown';
+  let inferredAge = false;
   if (relativeAge === 'unknown' && ctx.learner.age !== undefined && ctx.counterpart.ageRange) {
     relativeAge = deriveRelativeAge(ctx.learner.age, ctx.counterpart.ageRange);
+    inferredAge = true;
   }
   const rule = rules.find((r) => matches(r, ctx, relativeAge));
   if (!rule) {
@@ -36,11 +40,15 @@ export function resolveAddressTerms(ctx: AddressContext, rules: AddressRule[]): 
       mode: 'clarify', callTerm: null, selfTerm: null, alternatives: [],
       clarifyQuestion: FALLBACK_QUESTION,
       reason: 'Not enough information to choose address terms.',
+      openingExample: ASK_PREFERENCE,
       assumptions: [], regionalNote: REGIONAL, ruleId: 'FALLBACK-CLARIFY', sourceStatus: 'verified',
     };
   }
   const r = rule.result;
   const assumptions: string[] = [];
+  if (inferredAge && rule.when.relativeAge) {
+    assumptions.push('Relative age is an estimate for this practice scene. Follow how the person introduces themselves if available.');
+  }
   let selfTerm: string | null = r.selfTerm ?? null;
   let alternatives = [...(r.alternatives ?? [])];
 

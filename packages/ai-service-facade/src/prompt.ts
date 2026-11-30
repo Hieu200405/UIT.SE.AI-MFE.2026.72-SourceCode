@@ -72,6 +72,8 @@ export function buildMessages(a: { scenario: Scenario; profile: Profile; result:
     `ROLE: ${c.roleLabel} (${c.gender}, about ${c.ageApprox} years old). SCENARIO: ${a.scenario.title} – ${a.scenario.summary}`,
     `The learner is ${a.profile.age ? `about ${a.profile.age} years old` : 'an adult'}.`,
     `ADDRESS TERMS (decided by the app; do not change them): refer to yourself as "${t.self}" and call the learner "${t.learner}".`,
+    ...(a.result.assumptions.length ? ['Apply address terms as suggestions for this scene. Omit uncertain forms of address naturally. Treat estimated relative age as a practice assumption, never a cultural rule with numerical thresholds.'] : []),
+    ...(a.result.openingExample ? [`If the learner asks for an example, this is a possible line for the learner’s role: ${a.result.openingExample}`] : []),
     `The learner is practising: ${a.scenario.objectives.join('; ')}. Help them get there naturally.`,
     ...(scene ? [`CURRENT ROLE GUIDANCE: ${scene.speech}`] : []),
     'RULES:',

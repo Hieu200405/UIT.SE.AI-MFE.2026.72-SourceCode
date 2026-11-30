@@ -96,7 +96,7 @@ test('Practice: Facade tắt → thông báo lỗi + Retry (Host và nav không 
 });
 
 // ---------------------------------------------------------------- Chat theo wireframe
-test('hội thoại Renting theo wireframe: nhân vật, ngữ cảnh, thẻ Address, bản dịch, ghi chú văn hóa "Sample", Mark as done', async ({ page }) => {
+test('hội thoại Renting theo wireframe: xưng hô, giả định tuổi, ngữ cảnh đưa tiền, Mark as done', async ({ page }) => {
   await page.goto('/chat');
   await pick(page, 'renting');
   const townhouse = page.getByRole('img', { name: 'A Vietnamese townhouse with painted shutters and a patterned tile doorstep' });
@@ -112,11 +112,15 @@ test('hội thoại Renting theo wireframe: nhân vật, ngữ cảnh, thẻ Add
   await expect(page.getByTestId('user-translation')).toHaveText('Hey, how much is the electricity?');   // Facade dịch tin của người học
   await expect(page.getByTestId('address-suggested')).toHaveText('Bác ơi, tiền điện bao nhiêu ạ?');
   await expect(page.getByTestId('card-address')).toContainText('Usage may vary by region/family.');
-  await expect(page.getByTestId('card-address')).toContainText('use bác and refer to yourself as cháu');
+  await expect(page.getByTestId('card-address')).toContainText('cháu–bác is one way');
+  await expect(page.getByTestId('card-address')).toContainText('Relative age is an estimate');
   await expect(page.getByTestId('agent-text').nth(1)).toHaveText('Điện ba nghìn rưỡi một số. Cháu đặt cọc một tháng nhé?');
   await expect(page.getByTestId('agent-translation').nth(1)).toContainText('3,500 VND per unit');
+  await expect(page.getByTestId('card-cultural')).toHaveCount(0);
+  await lastAgentDone(page);
+  await say(page, 'Cháu gửi bác tiền cọc đây ạ.');
   await expect(page.getByTestId('card-cultural')).toContainText('Handing over money');
-  await expect(page.getByTestId('sample-badge')).toBeVisible();
+  await expect(page.getByTestId('sample-badge')).toHaveCount(0);
   await lastAgentDone(page);
 
   await expect(page.getByTestId('mark-done')).toBeEnabled();      // sau ≥ 1 lượt hoàn tất
@@ -125,6 +129,21 @@ test('hội thoại Renting theo wireframe: nhân vật, ngữ cảnh, thẻ Add
   await page.getByRole('button', { name: 'Change scenario' }).click();
   await expect(page.getByTestId('scenario-renting').getByTestId('badge')).toHaveText('Done');
   await expect(page.getByTestId('scenario-renting')).toHaveAttribute('data-recommended', 'false'); // Done thì không gợi ý nữa
+});
+
+test('T230: hàng xóm có thẻ riêng khi từ chối lời mời và nhận quà', async ({ page }) => {
+  await page.goto('/chat');
+  await pick(page, 'neighbors'); await lastAgentDone(page);
+  await say(page, 'Dạ, cháu mới chuyển đến ạ.'); await lastAgentDone(page);
+  await say(page, 'Cháu ở tầng ba ạ.'); await lastAgentDone(page);
+  await expect(page.getByTestId('agent-text').last()).toContainText('Qua nhà cô ăn cơm nhé.');
+  await expect(page.getByTestId('card-cultural')).toHaveCount(0);
+  await say(page, 'Dạ, cháu cảm ơn cô. Tối nay cháu bận mất rồi ạ.'); await lastAgentDone(page);
+  await expect(page.getByTestId('card-cultural').last()).toContainText('Declining an invitation');
+  await say(page, 'Dạ, cháu xin nhận món quà này. Cháu cảm ơn cô ạ.'); await lastAgentDone(page);
+  await expect(page.getByTestId('card-cultural').last()).toContainText('Receiving a gift');
+  await expect(page.getByTestId('sample-badge')).toHaveCount(0);
+  await expect(page.getByLabel('Your reply')).toBeEnabled();
 });
 
 test('"Need a hint?" → 2 gợi ý; chọn một → điền vào ô nhập, KHÔNG gửi', async ({ page }) => {
@@ -144,7 +163,8 @@ test('thiếu ngữ cảnh (TC-XH-15) → thẻ hỏi làm rõ; chọn chip → 
   await pick(page, 'renting'); await lastAgentDone(page);
   await say(page, 'Tôi muốn hỏi người đó nên gọi thế nào');
   const card = page.getByTestId('card-clarify');
-  await expect(card).toContainText('Người đó khoảng tuổi nào so với bạn và hai người đang ở trong tình huống nào?');
+  await expect(card).toContainText('Bạn đang nói chuyện với ai? Nếu biết, họ muốn được gọi thế nào và khoảng bao nhiêu tuổi so với bạn?');
+  await expect(card).toContainText('Xin phép hỏi, tôi nên xưng hô thế nào cho tiện ạ?');
   await expect(page.getByLabel('Your reply')).toBeEnabled();
   await card.getByRole('button', { name: 'Older than me' }).click();
   await expect(page.getByTestId('msg-user').last()).toHaveText('Older than me');

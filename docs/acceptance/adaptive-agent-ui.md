@@ -92,3 +92,11 @@ Lượt đo lại phát hiện hai biến thể lỗi phân luồng: model lặp
 Thuê nhà và gọi món đều gửi thành công trên Edge sau bản sửa parser, không xuất hiện protocol trong lời thoại và không đi qua nhánh sửa UI ở hai lượt đó. Kết hợp với sáu tình huống hoàn tất ở lần đo trước, cả tám luồng đã được kiểm chứng qua hai báo cáo. `npm test` (LLM 104/104), lint và typecheck qua sau sửa parser.
 
 Báo cáo theo lượt trong `test-results/t226-groq-eight/{baseline,groq-20b,groq-20b-after,parser-recheck}/report.json`.
+
+### T228 — Một đợt đủ tám tình huống
+
+Một tiến trình kịch bản chạy tuần tự trên Edge qua Host và Facade local cổng 4018 với Groq `openai/gpt-oss-20b`. Facade báo `mode=llm`, `dev=false` và dùng `LLM_FALLBACK=error`. Chạy `LIVE_ALL_SCENARIOS=1`, `LIVE_RETRY_RATE_LIMIT=0` và giãn 32 giây giữa các yêu cầu. Tất cả tám tình huống đạt trong cùng một báo cáo, mỗi tình huống có ba phản hồi và một lần gửi thẻ thành công. Có 24 phản hồi, 8 lần gửi thẻ và 0 lần Retry trên web. Không có 429.
+
+Trong 9 khối UI được Facade nhận diện, 7 hợp lệ ngay lần đầu (77,8%) và 8 hợp lệ sau sửa (88,9%). Thẻ gọi món qua một lần sửa schema rồi gửi được. Ở đi chợ, thẻ đã được gửi thành công trước khi Agent thử sinh thẻ bổ sung. Thẻ bổ sung sai schema sau một lần sửa và bị loại; lời thoại được giữ, nên luồng vẫn đạt. Kết quả này kiểm chứng cơ chế phục hồi hiện tại, với mẫu số gồm toàn bộ lần thử sinh thẻ trong lần chạy, kể cả thẻ bổ sung.
+
+Báo cáo và tám ảnh thẻ ở `test-results/t228-groq/full`. Log đối chiếu audit ở `test-results/t228-groq/facade.log`. `npm test` (104/104 ca LLM), lint và typecheck qua.

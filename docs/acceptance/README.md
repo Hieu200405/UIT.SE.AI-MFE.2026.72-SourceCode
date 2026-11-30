@@ -42,7 +42,7 @@ E2E lần đầu không chạy vì thiếu Chromium của Playwright; đã dùng
 
 | Cổng | Bằng chứng còn thiếu | Trạng thái |
 |---|---|---|
-| Chất lượng nội dung Core 1.3–1.5 | 18 rule unverified, 8 scenario draft, 3 tip sample; người duyệt; ca CUL-02/03 độc lập | T207 có 7 nguồn và bản đối chiếu D1–D4; đang chờ duyệt, chưa sửa runtime |
+| Chất lượng nội dung Core 1.3–1.5 | 20 rule tổng quát còn unverified và 8 scenario còn draft | T230 áp dụng các mẫu D1–D3 và bốn thẻ D4 trong ngữ cảnh đã duyệt. |
 | Chạy Mobile thật | Thiết bị/OS, SSE/Hermes, bàn phím/cuộn, mạng LAN/release | Người dùng chọn Android thật/Expo Go; có hướng dẫn T208, chưa có kết quả thiết bị |
 | Demo online | URL Host/Remote/Facade và quyết định hạ tầng | Người dùng xác nhận hiện chỉ local, chưa có hosting |
 | CI + Docker thật | Run URL cho commit chứa các file mới, jobs verify/docker/mobile pass | Chưa chạy cho working tree hiện tại; Docker không có trong PATH |

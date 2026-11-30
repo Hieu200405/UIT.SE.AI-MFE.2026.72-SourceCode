@@ -28,7 +28,27 @@ Nguồn code: `packages/ai-service-facade/src/scripts.ts` (SCRIPTS và CULTURAL_
 | Polite invitations: “Ăn cơm chưa?” có thể là lời chào; từ chối bằng lời cảm ơn | Hàng xóm | Phân biệt lời chào với lời mời thực; diễn đạt tùy hoàn cảnh |
 | Wedding gifts: tiền trong thiệp/phong bì thay quà gói | Đám cưới | Khác biệt vùng miền/gia đình và loại sự kiện |
 
-CUL-02 (nhận quà) và CUL-03 (từ chối lời mời) trong Test Strategy chưa có bộ ca độc lập đủ bằng chứng. Không mở rộng nội dung văn hóa khi chưa có nguồn được duyệt.
+### T229 — Ca kiểm thử độc lập
+
+| Ca | Tiêu chí trong Test Strategy & Test Design | Bằng chứng và giới hạn |
+|---|---|---|
+| CUL-02 | Nhận quà, thẻ có title và explanation, đúng ngữ cảnh. | Ca SSE âm xác nhận hỏi nơi mua quà vẫn hoàn tất hội thoại và không hiển thị tip nhận quà. Ca dương đã viết và đánh dấu TODO vì chưa có tip nhận quà được duyệt. Trong runtime, từ “quà” ở scenario gộp đám cưới/đám giỗ vẫn có thể kích hoạt tip quà cưới; cần duyệt giới hạn của C3 và tách ngữ cảnh trước nghiệm thu. |
+| CUL-03 | Người học từ chối lời mời, thẻ giải thích ngắn, hội thoại tiếp tục. | Ca SSE kiểm lời chào không hiện thẻ, lời từ chối có lời cảm ơn hiện đúng một tip `verified=false`, có lời thoại và `done`; lượt sau vẫn tiếp tục và không lặp tip. Quy tắc runtime vẫn khớp từ khóa “mời”, “ăn cơm” hoặc “qua nhà”, nên kết quả chưa chứng minh nhận diện từ chối tự do. |
+
+Cả hai ca dùng provider mô phỏng tất định qua Facade thật. Cờ `verified` và dữ liệu nội dung runtime giữ nguyên. [Đối chiếu nguồn và phiếu duyệt D1–D4](content-sources.md#t229--bản-rà-để-duyệt-demo)
+
+## T230 — Trạng thái hiện hành
+
+Đã áp dụng mẫu sinh viên–giảng viên, mẫu chào mẹ của bạn theo bối cảnh, lời chào khách trung tính và câu hỏi về cách người đối diện muốn được gọi. Engine chỉ dùng nhánh gọi em trai của bạn là `em` khi có tuổi tương đối rõ so với người học. Thẻ xưng hô hiện giả định khi dùng khoảng tuổi ước lượng. Hai rule theo ngữ cảnh được bổ sung, toàn bộ 20 rule vẫn `unverified` ở mức predicate tổng quát.
+
+| Ca | Hành vi T230 |
+|---|---|
+| CUL-01 | Hiện gợi ý khi người học đang đưa tiền. Hỏi giá hoặc chỉ chọn tiền mặt đi tiếp bằng hội thoại. |
+| CUL-02 | Có thẻ **Receiving a gift** với câu mẫu. Ca hỏi nơi mua quà không hiện thẻ. |
+| CUL-03 | Chỉ hiện **Declining an invitation** khi ngay trước đó có lời mời, sau đó người học từ chối. “Ăn cơm chưa?” đứng riêng không đủ. |
+| CUL-04 | Chỉ hiện **Wedding gifts** khi đang nói về quà mừng đám cưới. Đám giỗ và việc người học nhận phong bì không kích hoạt thẻ này. |
+
+Mock và LLM dùng chung bộ chọn thẻ. Nội dung bốn thẻ lấy từ catalog có nguồn của dự án. Điều kiện hiện thẻ kiểm tra các mẫu câu và lượt hội thoại đã định nghĩa, nên có thể bỏ qua cách diễn đạt khác.
 
 ## Danh mục tình huống
 

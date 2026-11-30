@@ -127,12 +127,19 @@ test('RateLimiter: tối đa N/phút, mở lại sau 60 giây; DailyBudget reset
   let now = Date.UTC(2026, 9, 26, 10); const b = new DailyBudget(100, () => now);
   assert.ok(b.tryReserve(240)); assert.equal(b.tryReserve(120), false); now += 86_400_000; assert.ok(b.tryReserve(120)); assert.ok(new DailyBudget(0).tryReserve(1e9));
 });
-test('pickCulturalNote: chỉ chọn từ danh sách có kiểm soát, theo từ khóa + tình huống, mỗi ghi chú một lần', () => {
-  const shown = new Set<string>();
-  assert.equal(pickCulturalNote('renting', ['Cháu đặt cọc một tháng nhé'], shown)?.id, 'money');
-  assert.equal(pickCulturalNote('renting', ['đặt cọc'], new Set(['money'])), null);
-  assert.equal(pickCulturalNote('doctor', ['tiền thuốc'], shown), null);
-  assert.equal(pickCulturalNote('renting', ['xin chào'], shown), null);
+test('CUL-01 and CUL-04: show sourced notes only for the matching action and scenario', () => {
+  const note = (scenario: string, learner: string, previousReply = '', shown = new Set<string>()) =>
+    pickCulturalNote(scenario, {learner, previousReply}, shown);
+  assert.equal(note('renting', 'Cháu gửi bác tiền cọc đây ạ.')?.id, 'cash-handover');
+  assert.equal(note('renting', 'Bác ơi, tiền cọc là bao nhiêu?'), null);
+  assert.equal(note('renting', 'Mai cháu sẽ gửi bác tiền cọc ạ.'), null);
+  assert.equal(note('renting', 'Cháu trả tiền mặt ạ.'), null);
+  assert.equal(note('renting', 'Cháu gửi bác tiền cọc đây ạ.', '', new Set(['cash-handover'])), null);
+  assert.equal(note('doctor', 'Cháu gửi tiền mặt đây ạ.'), null);
+  assert.equal(note('weddings', 'Cháu gửi phong bì mừng cưới ạ.')?.id, 'wedding-envelope');
+  assert.equal(note('weddings', 'Cháu có cần mang phong bì đi đám giỗ không ạ?'), null);
+  assert.equal(note('weddings', 'Cháu đang tìm chỗ mua quà.'), null);
+  assert.equal(note('weddings', 'Cháu xin nhận phong bì mừng cưới ạ.'), null);
 });
 
 // ------------------------------------------------------------------ LLM giả (chuẩn OpenAI)
@@ -181,14 +188,69 @@ test('LLM thật (giả lập): thẻ xưng hô trước, dịch tin người h�
   assert.equal((events.find((e) => e.type === 'user_translation') as any).translation, 'Hey, how much?');
   assert.equal(viText(events), 'Điện ba nghìn rưỡi một số.');
   assert.equal(events.map((e: any) => (e.type === 'text_delta' ? e.translation ?? '' : '')).join(''), '3,500 per unit.');   // bản dịch được stream thành nhiều mảnh
-  const note = events.find((e) => e.type === 'ui_card' && e.card.type === 'cultural_note') as any;
-  assert.equal(note.card.data.title, 'Handing over money'); assert.equal(note.card.data.verified, false);
+  assert.ok(!types(events).includes('card:cultural_note'), 'asking the electricity price is not a cash handover');
   assert.equal(types(events).at(-1), 'done');
   assert.equal(fake.requests.length, 1);                                           // 'open' không gọi LLM
   const rq = fake.requests[0];
   assert.equal(rq.auth, 'Bearer test-key-123'); assert.equal(rq.body.model, 'fake-model'); assert.equal(rq.body.stream, true);
   assert.ok(rq.body.messages[0].content.includes('call the learner "cháu"'));
 });
+test('CUL-02: asking where to buy a gift does not emit a gift receipt tip', async () => {
+  const { client } = await start({engine: {fetchImpl: async () => new Response(
+    'data: {"choices":[{"delta":{"content":"<vi>Có một cửa hàng ở đầu ngõ cháu nhé.</vi><en>There is a shop at the end of the alley.</en>"}}]}\n\ndata: [DONE]\n\n',
+  )}});
+  const result = await run(client, {...msg('Cô ơi, gần đây có chỗ nào bán quà sinh nhật không ạ?'), scenarioId: 'neighbors', interactive: true});
+  assert.equal(result.outcome, 'done');
+  assert.equal(viText(result.events), 'Có một cửa hàng ở đầu ngõ cháu nhé.');
+  assert.ok(!types(result.events).includes('card:cultural_note'));
+});
+
+test('CUL-02: show a dedicated tip with title and explanation when receiving a gift', async () => {
+  const { client } = await start({engine: {fetchImpl: async () => new Response(
+    'data: {"choices":[{"delta":{"content":"<vi>Cháu cứ tự nhiên nhé.</vi><en>You’re welcome.</en>"}}]}\n\ndata: [DONE]\n\n',
+  )}});
+  const result = await run(client, {...msg('Dạ, cháu xin nhận món quà này. Cháu cảm ơn cô ạ.'), scenarioId: 'neighbors', interactive: true});
+  assert.equal(result.outcome, 'done');
+  const notes = result.events.flatMap(event => event.type === 'ui_card' && event.card.type === 'cultural_note' ? [event.card.data] : []);
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].title, 'Receiving a gift');
+  assert.match(notes[0].explanation, /Dạ, cháu xin ạ\. Cháu cảm ơn cô!/);
+  assert.equal(notes[0].verified, true);
+  const shortReply = {learner: 'Dạ, cháu xin ạ. Cháu cảm ơn cô!', previousReply: 'Cô tặng cháu món quà này.'};
+  assert.equal(pickCulturalNote('neighbors', shortReply, new Set())?.id, 'receiving-gift');
+  assert.equal(pickCulturalNote('neighbors', {...shortReply, previousReply: 'Cô chưa tặng cháu món quà này.'}, new Set()), null);
+});
+
+test('CUL-03: a real invitation followed by a refusal gets one sourced note', async () => {
+  const { client } = await start({engine: {fetchImpl: async (_url, init) => {
+    const message = JSON.parse(String(init?.body)).messages.at(-1).content;
+    const text = message === 'Cháu mới chuyển tới.' ? '<vi>Cô mời cháu qua nhà ăn cơm tối nay nhé.</vi>'
+      : '<vi>Không sao đâu cháu.</vi><en>That’s all right.</en>';
+    return new Response('data: ' + JSON.stringify({choices: [{delta: {content: text}}]}) + '\n\ndata: [DONE]\n\n');
+  }}});
+  const refusal = 'Cháu cảm ơn cô đã mời ăn cơm. Tối nay cháu bận nên không qua được ạ.';
+  const unrelated = await run(client, {...msg(refusal), scenarioId: 'neighbors', interactive: true});
+  assert.equal(unrelated.outcome, 'done');
+  assert.ok(!types(unrelated.events).includes('card:cultural_note'));
+  assert.equal(pickCulturalNote('neighbors', {learner:refusal, previousReply:'Cháu ăn cơm chưa?'}, new Set()), null);
+  assert.equal(pickCulturalNote('neighbors', {learner:refusal, previousReply:'Hôm nay cô không mời cháu qua ăn cơm được.'}, new Set()), null);
+  const invitation = await run(client, {...msg('Cháu mới chuyển tới.'), scenarioId: 'neighbors', interactive: true});
+  assert.equal(invitation.outcome, 'done');
+  assert.ok(!types(invitation.events).includes('card:cultural_note'));
+  const result = await run(client, {...msg(refusal), scenarioId: 'neighbors', interactive: true});
+  assert.equal(result.outcome, 'done');
+  assert.equal(viText(result.events), 'Không sao đâu cháu.');
+  const notes = result.events.flatMap(event => event.type === 'ui_card' && event.card.type === 'cultural_note' ? [event.card.data] : []);
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].title, 'Declining an invitation');
+  assert.match(notes[0].explanation, /thank the host/);
+  assert.equal(notes[0].verified, true);
+  assert.equal(types(result.events).at(-1), 'done');
+  const next = await run(client, {...msg('Lần sau cháu sẽ qua nhà cô ạ.'), scenarioId: 'neighbors', interactive: true});
+  assert.equal(next.outcome, 'done');
+  assert.ok(!types(next.events).includes('card:cultural_note'));
+});
+
 test('lịch sử hội thoại đi theo từng lượt; vào lại tình huống thì đặt lại; hint/clarify/open không gọi LLM', async () => {
   reset(); const { client } = await start();
   await run(client, { requestId: 'o1', scenarioId: 'renting', kind: 'open' });

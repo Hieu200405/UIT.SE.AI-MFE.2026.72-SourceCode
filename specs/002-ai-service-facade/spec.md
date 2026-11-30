@@ -112,3 +112,7 @@ T225: chọn chủ đề hồ sơ là chọn nội dung luyện hỏi nhân viê
 ## T226
 
 Khi lời thoại đã hợp lệ và stream chính hoàn tất, lỗi chỉ ở UI cho phép tiếp tục bằng chat sau tối đa một lần sửa. Lỗi của stream chính giữ chính sách hiện hành.
+
+## T228 — Nghiệm thu Agent web trong một đợt
+
+Một lần chạy Edge → Host → Facade → Groq phải mở, hiển thị và gửi được thẻ do Agent sinh ở cả tám tình huống, rồi nhận phản hồi tiếp theo. Retry trên web tắt trong cả lần chạy.

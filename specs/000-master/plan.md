@@ -13,3 +13,6 @@ Nguồn chuẩn hiện tại: 001-host-shell, 002-ai-service-facade, 003-chat-re
 Kết quả và giới hạn ghi tại docs/acceptance/. Không tự đổi trạng thái nội dung thành verified, không merge/publish khi chưa có đủ bằng chứng và nơi triển khai.
 
 Tiếp tục T207/T208: người dùng giao tìm nguồn/soạn đối chiếu để duyệt, xác nhận hiện chỉ local và sẽ thử Android với Expo Go. Ưu tiên tài liệu giảng dạy đại học, nghiên cứu gốc và nguồn tổ chức; trích đúng phần hỗ trợ, không lấy ngưỡng tuổi trong code làm quy tắc ngôn ngữ. Hướng dẫn Android dùng SDK từ package hiện tại đối chiếu tài liệu Expo; không tự nâng SDK, cài dependency, mở firewall hoặc phát hành.
+
+T229: đọc tiêu chí CUL-02/03 từ Test Strategy, đối chiếu nguồn và code, kiểm bằng Facade/SSE với provider tất định. Ghi kết quả và các ca cần duyệt trong hồ sơ; dữ liệu runtime giữ trạng thái hiện hành.
+T230: dùng dữ liệu rule để gợi ý, giữ ngưỡng tuổi dưới dạng giả định kỹ thuật. Facade dùng chung catalog thẻ có nguồn và kiểm ngữ cảnh theo lượt trong mock và LLM. Kiểm các trường hợp dương, âm và không hiện lặp.
