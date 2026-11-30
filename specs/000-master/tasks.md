@@ -26,3 +26,13 @@ Nội dung văn hóa chưa kiểm chứng, demo online, CI Docker thật và ch�
 - AC: ví dụ đúng vai, hai sửa D2, giải thích và câu hỏi làm rõ theo D3; bốn thẻ theo ngữ cảnh D4 trên Facade, nguồn và câu mẫu đã duyệt; CUL-01…04, 15 ca xưng hô, build/lint/test/Edge. Mobile ngoài phạm vi.
 - Bổ sung Files `packages/rules-xung-ho/schema/rule.schema.json` để đồng bộ điều kiện tuổi tương đối đã được cung cấp.
 - Kết quả: build, lint, typecheck, npm test và Edge E2E 40/40 đạt. Bộ xưng hô 22 ca gồm 15 TC-XH bắt buộc. Suite LLM mô phỏng 107/107, gồm CUL-01…04 và CUL-02 dương. Mobile để sau.
+
+## T231 — Nghiệm thu web sau D1–D4
+
+- Files: specs/000-master/{spec,plan,tasks}.md; docs/acceptance/{content-review,adaptive-agent-ui}.md; scripts/verify-live-culture.cjs.
+- AC: kiểm CUL-01…04 trên Edge với Groq thật và chạy đủ tám tình huống, Retry web tắt, mỗi luồng gửi thẻ do Agent sinh. Ghi lại kết quả thực tế theo đợt.
+
+## T232 — Nghiệm thu Android trước CI/Docker
+
+- Files: specs/000-master/{spec,plan,tasks}.md; specs/006-mobile-companion/{spec,plan,tasks}.md; docs/acceptance/{android-local,demo-runbook,README,traceability}.md.
+- AC: chuẩn bị Metro/Expo Go và Facade LAN, kiểm test/typecheck/export, ghi kết quả trên điện thoại theo AND-01…08. Chỉ chốt Android sau bằng chứng trên thiết bị.

@@ -16,3 +16,5 @@ Tiếp tục T207/T208: người dùng giao tìm nguồn/soạn đối chiếu �
 
 T229: đọc tiêu chí CUL-02/03 từ Test Strategy, đối chiếu nguồn và code, kiểm bằng Facade/SSE với provider tất định. Ghi kết quả và các ca cần duyệt trong hồ sơ; dữ liệu runtime giữ trạng thái hiện hành.
 T230: dùng dữ liệu rule để gợi ý, giữ ngưỡng tuổi dưới dạng giả định kỹ thuật. Facade dùng chung catalog thẻ có nguồn và kiểm ngữ cảnh theo lượt trong mock và LLM. Kiểm các trường hợp dương, âm và không hiện lặp.
+
+T231/T232: dùng Facade Groq riêng cho Edge và Facade mock riêng cho Expo Go. Chuẩn bị kiểm thử Mobile local trong khi chạy web; nghiệm thu thiết bị dựa trên AND-01…08. CI/Docker sau Mobile.

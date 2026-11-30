@@ -12,5 +12,7 @@ Phương án A (CR-001): sản phẩm tối thiểu Giai đoạn II = 4 màn wir
 ## Kiểm chứng
 29 test jest-expo + tsc + `expo export` Android/iOS (xem README mobile). **Chưa chạy trên thiết bị/giả lập.**
 
+T232 kiểm bốn màn trên Android bằng Expo Go trước CI/Docker.
+
 ## Chưa làm
 4.1 thông báo theo bối cảnh (expo-notifications), 4.2 tra cứu nhanh xưng hô, 4.3 ôn tập ngắt quãng, 4.4 OCR, 4.5 widget; cấu hình Facade trong ứng dụng (hiện qua biến EXPO_PUBLIC_FACADE_URL); build bản phát hành (EAS) và cleartext HTTP trên Android.

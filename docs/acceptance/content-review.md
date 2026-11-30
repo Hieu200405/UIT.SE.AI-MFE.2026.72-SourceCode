@@ -50,6 +50,12 @@ Cả hai ca dùng provider mô phỏng tất định qua Facade thật. Cờ `ve
 
 Mock và LLM dùng chung bộ chọn thẻ. Nội dung bốn thẻ lấy từ catalog có nguồn của dự án. Điều kiện hiện thẻ kiểm tra các mẫu câu và lượt hội thoại đã định nghĩa, nên có thể bỏ qua cách diễn đạt khác.
 
+### T231 — Bằng chứng trên Edge với Groq thật
+
+Các ca đưa tiền và quà cưới đạt ở `test-results/t231-web/culture/report.json`. Hỏi giá điện và hỏi phong bì khi đi đám giỗ đều không kích hoạt thẻ. Ca hàng xóm ban đầu không hiện thẻ từ chối với cách mời diễn đạt khác của model. Lượt riêng ở `test-results/t231-web/culture-neighbors-recheck/report.json` cho thấy hỏi chỗ mua quà không hiện thẻ, lời mời rõ rồi từ chối hiện đúng thẻ, sau đó nhận quà hiện thẻ riêng. Cả hai lần đều không bấm Retry.
+
+Kết quả trên kiểm được điều kiện hiện thẻ và cuộc trò chuyện tiếp tục. Lời thoại Groq còn câu gượng trong lượt nhận quà và có lúc tự nêu địa chỉ hoặc giờ mở cửa khi luyện hỏi chỗ mua quà.
+
 ## Danh mục tình huống
 
 8 tình huống còn `status: draft`. Tuổi nhân vật, mục tiêu, giá tiền, thủ tục và lời thoại là dữ liệu đóng vai. Các ví dụ về bệnh viện, visa, ngân hàng không được trình bày như hướng dẫn y tế/pháp lý/tài chính thật. Mock trả lời theo lượt, không hiểu mọi câu tự do; adapter LLM là lựa chọn riêng qua Facade.

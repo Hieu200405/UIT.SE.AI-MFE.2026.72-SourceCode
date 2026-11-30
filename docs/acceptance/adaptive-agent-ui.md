@@ -100,3 +100,9 @@ Một tiến trình kịch bản chạy tuần tự trên Edge qua Host và Faca
 Trong 9 khối UI được Facade nhận diện, 7 hợp lệ ngay lần đầu (77,8%) và 8 hợp lệ sau sửa (88,9%). Thẻ gọi món qua một lần sửa schema rồi gửi được. Ở đi chợ, thẻ đã được gửi thành công trước khi Agent thử sinh thẻ bổ sung. Thẻ bổ sung sai schema sau một lần sửa và bị loại; lời thoại được giữ, nên luồng vẫn đạt. Kết quả này kiểm chứng cơ chế phục hồi hiện tại, với mẫu số gồm toàn bộ lần thử sinh thẻ trong lần chạy, kể cả thẻ bổ sung.
 
 Báo cáo và tám ảnh thẻ ở `test-results/t228-groq/full`. Log đối chiếu audit ở `test-results/t228-groq/facade.log`. `npm test` (104/104 ca LLM), lint và typecheck qua.
+
+### T231 — Kiểm lại web sau T230
+
+Đợt Edge trên Groq `openai/gpt-oss-20b`, Retry web tắt, hoàn tất 7/8 tình huống. Luồng gọi món gặp `interrupted` ở stream chính. Có 9/11 lần thử sinh UI hợp lệ sau xử lý. Hai lần phục hồi kết nối trước lời thoại do Facade thực hiện, không bấm Retry trên Edge. Báo cáo tại `test-results/t231-web/full/report.json`.
+
+Lần kiểm riêng gọi món đạt trên Edge với Groq thật và Retry web tắt. Thẻ hợp lệ ngay lần sinh đầu (1/1). Báo cáo tại test-results/t231-web/street-food-recheck/report.json. Tám tình huống đã đạt qua hai đợt. Tiêu chí đạt cả tám trong cùng một đợt vẫn mở.

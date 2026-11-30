@@ -42,3 +42,5 @@ Liên kết wireframe ↔ module ↔ tính năng ↔ kiểm thử. Wireframe: do
 ## Số lượng tính năng sau CR-001
 Core 10 · Should-have 9 (1.7, 1.8, 1.10, 2.3, 3.3, 4.1, 4.2, 4.3, 4.4) · Nice-to-have 5.
 T230: áp dụng bản biên tập D1–D4 trong app. Giải thích giả định tuổi và hỏi khi thiếu dữ kiện. Thẻ văn hóa xuất hiện đúng hành động của người học, kèm câu nói tự nhiên.
+
+T231/T232: kiểm lại Agent web sau T230 và hoàn tất nghiệm thu bốn màn Android bằng Expo Go trước khi chuyển sang CI/Docker.
