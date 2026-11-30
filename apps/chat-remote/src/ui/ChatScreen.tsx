@@ -53,8 +53,8 @@ export function ChatScreen({ client, scenario, flags, idleTimeoutMs, onBack, onC
   const cur = state.current;
 
   return (
-    <div data-testid="chat-screen" className="chat:flex chat:min-h-[32rem] chat:flex-col chat:md:flex-row">
-      <header className="chat:flex chat:items-center chat:gap-2 chat:border-b chat:border-stone-200 chat:bg-white chat:px-3 chat:py-2 chat:md:hidden">
+    <div data-testid="chat-screen" data-scenario-group={scenario.group} className="chat:flex chat:min-h-[32rem] chat:flex-col chat:md:flex-row">
+      <header data-scenario-group={scenario.group} className="chat:scenario-mobile-header chat:flex chat:items-center chat:gap-2 chat:border-b chat:border-stone-200 chat:px-3 chat:py-2 chat:md:hidden">
         <button aria-label="Back" onClick={onBack}><Icon name="back" /></button>
         <div className="chat:flex-1"><div className="chat:font-bold">{scenario.title}</div><div className="chat:text-xs chat:text-stone-500">{scenario.character.roleLabel}, {scenario.character.gender}, ~{scenario.character.ageApprox}{profile?.age != null ? ` · You: ${profile.age}` : ''}</div></div>
         <button onClick={onBack} className="chat:font-semibold chat:text-teal-800">Change</button>
@@ -63,7 +63,7 @@ export function ChatScreen({ client, scenario, flags, idleTimeoutMs, onBack, onC
       <section className="chat:workspace chat:flex chat:min-w-0 chat:flex-1 chat:flex-col chat:gap-3 chat:p-3 chat:md:p-8">
         <div className="chat:mx-auto chat:flex chat:w-full chat:max-w-2xl chat:flex-1 chat:flex-col chat:gap-3">
           <div className="chat:workspace-header">
-            <div><div className="chat:workspace-label">CHUYỆN TRÒ · LET’S TALK</div><h2 className="chat:workspace-title">A small conversation. A little closer.</h2></div>
+            <div><div lang="vi" className="chat:workspace-label">Chuyện trò</div><h2 className="chat:workspace-title">Practice conversation</h2></div>
             <p data-testid="agent-mode" className="chat:mode-pill">
               {mode === 'mock' ? 'Sample conversation · AI-generated questions unavailable' : mode === 'llm' ? 'Interactive practice · Guided by your conversation' : 'Your conversation, your pace'}
             </p>

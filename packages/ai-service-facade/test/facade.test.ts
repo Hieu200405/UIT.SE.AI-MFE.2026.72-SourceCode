@@ -31,8 +31,9 @@ test('GET /scenarios trả 8 tình huống; thiếu anonymous id → 400', async
   assert.equal((await user().getScenarios()).length, 8);
   assert.equal((await fetch(base + '/scenarios')).status, 400);
 });
-test('wireframe: "Bạn ơi, tiền điện bao nhiêu?" → thẻ Address, trả lời có bản dịch, ghi chú văn hóa "Sample", done', async () => {
-  const { events, outcome } = await run(user(), msg('Bạn ơi, tiền điện bao nhiêu?'));
+test('wireframe: hỏi giá có thẻ Address, đưa tiền mới có thẻ văn hóa', async () => {
+  const c = user();
+  const { events, outcome } = await run(c, msg('Bạn ơi, tiền điện bao nhiêu?'));
   assert.equal(outcome, 'done');
   const card = events.find((e) => e.type === 'ui_card' && e.card.type === 'address') as any;
   assert.equal(card.card.data.suggestedText, 'Bác ơi, tiền điện bao nhiêu ạ?');
@@ -40,10 +41,13 @@ test('wireframe: "Bạn ơi, tiền điện bao nhiêu?" → thẻ Address, tr�
   const text = events.filter((e) => e.type === 'text_delta').map((e: any) => e.text).join('');
   assert.equal(text, 'Điện ba nghìn rưỡi một số. Cháu đặt cọc một tháng nhé?');
   assert.ok(events.some((e: any) => e.type === 'text_delta' && e.translation?.includes('3,500')));
-  const note = events.find((e) => e.type === 'ui_card' && e.card.type === 'cultural_note') as any;
-  assert.equal(note.card.data.verified, false);
+  assert.ok(!events.some(e => e.type === 'ui_card' && e.card.type === 'cultural_note'));
   assert.equal(events.at(-1)?.type, 'done');
   assert.ok(events.every((e) => e.requestId === events[0].requestId));
+  const paid = await run(c, msg('Cháu gửi bác tiền cọc đây ạ.'));
+  assert.equal(paid.outcome, 'done');
+  const notes = paid.events.flatMap(e => e.type === 'ui_card' && e.card.type === 'cultural_note' ? [e.card.data] : []);
+  assert.deepEqual(notes, [{title: 'Handing over money', explanation: 'When handing over cash, you can use both hands as a polite gesture.', verified: true}]);
 });
 test('đã dùng đúng "Bác ơi…" → không có thẻ sửa lỗi', async () => {
   const { events } = await run(user(), msg('Bác ơi, tiền điện bao nhiêu ạ?'));
@@ -64,7 +68,7 @@ test('thiếu hoàn toàn ngữ cảnh (TC-XH-15) → needs_clarification, khôn
   assert.equal(outcome, 'clarifying');
   const e = events[0] as any;
   assert.equal(e.type, 'needs_clarification');
-  assert.equal(e.question, 'Người đó khoảng tuổi nào so với bạn và hai người đang ở trong tình huống nào?');
+  assert.equal(e.question, 'Bạn đang nói chuyện với ai? Nếu biết, họ muốn được gọi thế nào và khoảng bao nhiêu tuổi so với bạn? You can ask: “Xin phép hỏi, tôi nên xưng hô thế nào cho tiện ạ?”');
   assert.equal((await c.getProgress()).totals.turns, 0);
 });
 test('ngoài chế độ dev, "/error" và "/timeout" chỉ là tin nhắn bình thường', async () => {

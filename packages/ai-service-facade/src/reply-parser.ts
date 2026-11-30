@@ -3,6 +3,8 @@ export interface Piece { section: Section; text: string }
 
 const OPEN = /^<(user_en|vi|en|ui)>/;
 const OPENERS = ['<user_en>', '<vi>', '<en>', '<ui>'];
+const SPOKEN_BOUNDARY = /<\/?(?:user_en|vi|en|ui)>/;
+const SPOKEN_TAGS = [...OPENERS, ...OPENERS.map(tag => '</' + tag.slice(1))];
 const partialOpener = (s: string) => OPENERS.some((o) => o.startsWith(s));
 /** Độ dài hậu tố dài nhất của `s` là tiền tố của `closing` (để không cắt giữa thẻ đóng). */
 function holdBack(s: string, closing: string): number {
@@ -43,9 +45,21 @@ export class ReplyParser {
 
       }
       const closing = `</${this.section}>`;
-      const i = this.buf.indexOf(closing);
-      if (i >= 0) { this.emit(out, this.section, this.buf.slice(0, i)); if (this.section === 'ui') this.uiCompleted++; if (this.section === 'vi') this.viCompleted++; this.buf = this.buf.slice(i + closing.length); this.section = null; continue; }
-      const keep = holdBack(this.buf, closing);
+      const spokenBoundary = this.section === 'ui' ? null : this.buf.match(SPOKEN_BOUNDARY);
+      const index = this.section === 'ui' ? this.buf.indexOf(closing) : spokenBoundary?.index ?? -1;
+      if (index >= 0) {
+        this.emit(out, this.section, this.buf.slice(0, index));
+        if (this.section === 'ui') this.uiCompleted++;
+        if (this.section === 'vi') this.viCompleted++;
+        // An opener following unclosed dialogue starts its own section.
+        // Inside UI, only the matching closer is a boundary.
+        const boundary = spokenBoundary?.[0] ?? closing;
+        this.buf = this.buf.slice(index + (boundary.startsWith('</') ? boundary.length : 0));
+        this.section = null;
+        continue;
+      }
+      const keep = this.section === 'ui' ? holdBack(this.buf, closing) :
+        Math.max(...SPOKEN_TAGS.map(tag => holdBack(this.buf, tag)));
       this.emit(out, this.section, this.buf.slice(0, this.buf.length - keep)); this.buf = this.buf.slice(this.buf.length - keep);
       return out;
     }

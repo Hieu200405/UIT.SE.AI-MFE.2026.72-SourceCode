@@ -104,3 +104,15 @@ Cả8 tình huống dùng cùng pipeline UI tự sinh. Model biết những lo�
 
 T225 nghiệm thu banking: chọn chủ đề hỏi phí không phải cung cấp biểu phí. Số phí VND mới do model tự thêm trong speech/UI phải được yêu cầu sửa trước hiển thị; chỉ lặp số đã có trong dữ liệu thực hành của người học. Không lấy lời AI trước đó làm nguồn. Đây là kiểm tra hẹp, chưa nhận dạng mọi điều kiện, phần trăm hay số viết bằng chữ.
 T225 banking: chọn chủ đề mở tài khoản có thể dẫn tới chọn câu hỏi về hồ sơ. UI không trình bày checklist giấy tờ bắt buộc chưa được xác minh hoặc yêu cầu người học khai giấy tờ đang sở hữu.
+
+T225: nếu lượt sửa UI timeout, hoàn tất lượt bằng lời thoại đã qua kiểm tra và cho phép trả lời bằng chat. Không phát hoặc lưu form chưa hợp lệ.
+
+T225: khi người học yêu cầu luyện chọn câu hỏi về hồ sơ ngân hàng, thẻ được phát phải có ít nhất hai câu hỏi tiếng Việt hoàn chỉnh về hồ sơ của cùng dịch vụ. Không trộn lựa chọn hỏi phí, mở online hoặc dịch vụ khác. Các lượt khác giữ quyết định sinh UI theo ngữ cảnh.
+T225: chọn chủ đề hồ sơ là chọn nội dung luyện hỏi nhân viên. Lời thoại không đọc danh sách giấy tờ chưa xác minh.
+## T226
+
+Khi lời thoại đã hợp lệ và stream chính hoàn tất, lỗi chỉ ở UI cho phép tiếp tục bằng chat sau tối đa một lần sửa. Lỗi của stream chính giữ chính sách hiện hành.
+
+## T228 — Nghiệm thu Agent web trong một đợt
+
+Một lần chạy Edge → Host → Facade → Groq phải mở, hiển thị và gửi được thẻ do Agent sinh ở cả tám tình huống, rồi nhận phản hồi tiếp theo. Retry trên web tắt trong cả lần chạy.

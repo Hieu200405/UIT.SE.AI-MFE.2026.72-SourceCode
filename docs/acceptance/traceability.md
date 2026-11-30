@@ -8,7 +8,7 @@ Baseline do người dùng xác nhận 2026-11-11: 10 Core web và 4 màn Mobile
 | 1.2 Hội thoại đóng vai | mock-llm, engine, scripts; ChatScreen | test:facade/test:llm; E2E Renting; mobile chat; mock giới hạn theo kịch bản |
 | 1.3 Trợ lý xưng hô | rules-xung-ho engine; Facade analyzeMessage | TC-XH-01…15, biến thể gender unknown; nội dung chưa được người duyệt |
 | 1.4 Phát hiện/giải thích lỗi | addressCardStep; UI address | E2E Bạn ơi → Bác ơi; test:facade; mobile card; không tuyên bố phát hiện mọi câu tiếng Việt |
-| 1.5 Văn hóa theo ngữ cảnh | SCRIPTS/CULTURAL_NOTES; UI cultural_note | test:llm pickCulturalNote; E2E/mobile Sample; **chưa đạt duyệt nội dung, CUL-02/03 chưa đủ ca độc lập** |
+| 1.5 Văn hóa theo ngữ cảnh | Catalog có nguồn dùng chung trong Facade; UI cultural_note | T230 áp dụng bốn thẻ đã duyệt, kiểm CUL-01…04 qua Facade và các tình huống mẫu trên Edge. |
 | 1.6 Streaming có định dạng | shared-types, facade-client, chat-state | Contract, UTF-8, reducer; E2E Stop/error/timeout/Retry; mobile Stop/late event |
 | 2.1 Bản đồ tình huống | Facade progress/store; ProgressApp | test:scenarios/test:facade; E2E Mark as done/event bus; mobile progress |
 | 2.2 Biểu đồ lỗi theo buổi | chart-geometry; sessions trong Facade | test:chart; E2E 8 buổi; mobile progress; dữ liệu demo không phải số liệu người học thật |

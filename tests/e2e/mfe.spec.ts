@@ -76,6 +76,10 @@ test('lỗi render trong Chat ("/crash") → Error Boundary cô lập; Retry kh�
 test('Practice: 8 tình huống, lọc theo nhóm, Recommended (Renting + Meeting neighbors), badge New', async ({ page }) => {
   await page.goto('/chat');
   await expect(page.locator('[data-testid^="scenario-"]')).toHaveCount(8);
+  const street = page.getByRole('img', { name: 'A Vietnamese sidewalk phở stall and fruit stand' });
+  await expect.poll(() => street.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.getByTestId('scenario-neighbors')).toHaveAttribute('data-scenario-group', 'social');
+  await page.screenshot({ path: test.info().outputPath('vietnam-practice-desktop.png'), fullPage: true });
   await expect(page.getByTestId('scenario-renting')).toHaveAttribute('data-recommended', 'true');
   await expect(page.getByTestId('scenario-neighbors')).toHaveAttribute('data-recommended', 'true');
   await expect(page.locator('[data-recommended="true"]')).toHaveCount(2);
@@ -92,9 +96,11 @@ test('Practice: Facade tắt → thông báo lỗi + Retry (Host và nav không 
 });
 
 // ---------------------------------------------------------------- Chat theo wireframe
-test('hội thoại Renting theo wireframe: nhân vật, ngữ cảnh, thẻ Address, bản dịch, ghi chú văn hóa "Sample", Mark as done', async ({ page }) => {
+test('hội thoại Renting theo wireframe: xưng hô, giả định tuổi, ngữ cảnh đưa tiền, Mark as done', async ({ page }) => {
   await page.goto('/chat');
   await pick(page, 'renting');
+  const townhouse = page.getByRole('img', { name: 'A Vietnamese townhouse with painted shutters and a patterned tile doorstep' });
+  await expect.poll(() => townhouse.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByTestId('character')).toHaveText('Landlord, male, ~60');
   await expect(page.getByTestId('ctx-age')).toHaveText('You: 28');
   await expect(page.getByTestId('ctx-rel')).toHaveText('Relationship: landlord');
@@ -106,11 +112,15 @@ test('hội thoại Renting theo wireframe: nhân vật, ngữ cảnh, thẻ Add
   await expect(page.getByTestId('user-translation')).toHaveText('Hey, how much is the electricity?');   // Facade dịch tin của người học
   await expect(page.getByTestId('address-suggested')).toHaveText('Bác ơi, tiền điện bao nhiêu ạ?');
   await expect(page.getByTestId('card-address')).toContainText('Usage may vary by region/family.');
-  await expect(page.getByTestId('card-address')).toContainText('use bác and refer to yourself as cháu');
+  await expect(page.getByTestId('card-address')).toContainText('cháu–bác is one way');
+  await expect(page.getByTestId('card-address')).toContainText('Relative age is an estimate');
   await expect(page.getByTestId('agent-text').nth(1)).toHaveText('Điện ba nghìn rưỡi một số. Cháu đặt cọc một tháng nhé?');
   await expect(page.getByTestId('agent-translation').nth(1)).toContainText('3,500 VND per unit');
+  await expect(page.getByTestId('card-cultural')).toHaveCount(0);
+  await lastAgentDone(page);
+  await say(page, 'Cháu gửi bác tiền cọc đây ạ.');
   await expect(page.getByTestId('card-cultural')).toContainText('Handing over money');
-  await expect(page.getByTestId('sample-badge')).toBeVisible();
+  await expect(page.getByTestId('sample-badge')).toHaveCount(0);
   await lastAgentDone(page);
 
   await expect(page.getByTestId('mark-done')).toBeEnabled();      // sau ≥ 1 lượt hoàn tất
@@ -119,6 +129,21 @@ test('hội thoại Renting theo wireframe: nhân vật, ngữ cảnh, thẻ Add
   await page.getByRole('button', { name: 'Change scenario' }).click();
   await expect(page.getByTestId('scenario-renting').getByTestId('badge')).toHaveText('Done');
   await expect(page.getByTestId('scenario-renting')).toHaveAttribute('data-recommended', 'false'); // Done thì không gợi ý nữa
+});
+
+test('T230: hàng xóm có thẻ riêng khi từ chối lời mời và nhận quà', async ({ page }) => {
+  await page.goto('/chat');
+  await pick(page, 'neighbors'); await lastAgentDone(page);
+  await say(page, 'Dạ, cháu mới chuyển đến ạ.'); await lastAgentDone(page);
+  await say(page, 'Cháu ở tầng ba ạ.'); await lastAgentDone(page);
+  await expect(page.getByTestId('agent-text').last()).toContainText('Qua nhà cô ăn cơm nhé.');
+  await expect(page.getByTestId('card-cultural')).toHaveCount(0);
+  await say(page, 'Dạ, cháu cảm ơn cô. Tối nay cháu bận mất rồi ạ.'); await lastAgentDone(page);
+  await expect(page.getByTestId('card-cultural').last()).toContainText('Declining an invitation');
+  await say(page, 'Dạ, cháu xin nhận món quà này. Cháu cảm ơn cô ạ.'); await lastAgentDone(page);
+  await expect(page.getByTestId('card-cultural').last()).toContainText('Receiving a gift');
+  await expect(page.getByTestId('sample-badge')).toHaveCount(0);
+  await expect(page.getByLabel('Your reply')).toBeEnabled();
 });
 
 test('"Need a hint?" → 2 gợi ý; chọn một → điền vào ô nhập, KHÔNG gửi', async ({ page }) => {
@@ -138,7 +163,8 @@ test('thiếu ngữ cảnh (TC-XH-15) → thẻ hỏi làm rõ; chọn chip → 
   await pick(page, 'renting'); await lastAgentDone(page);
   await say(page, 'Tôi muốn hỏi người đó nên gọi thế nào');
   const card = page.getByTestId('card-clarify');
-  await expect(card).toContainText('Người đó khoảng tuổi nào so với bạn và hai người đang ở trong tình huống nào?');
+  await expect(card).toContainText('Bạn đang nói chuyện với ai? Nếu biết, họ muốn được gọi thế nào và khoảng bao nhiêu tuổi so với bạn?');
+  await expect(card).toContainText('Xin phép hỏi, tôi nên xưng hô thế nào cho tiện ạ?');
   await expect(page.getByLabel('Your reply')).toBeEnabled();
   await card.getByRole('button', { name: 'Older than me' }).click();
   await expect(page.getByTestId('msg-user').last()).toHaveText('Older than me');
@@ -384,7 +410,7 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     await expect(page.getByTestId('scenario-form')).toHaveCount(0);
     await say(page, 'invalid ui'); await lastAgentDone(page);
     await expect(page.getByTestId('agent-text').filter({ hasText: 'interactive question could not be displayed' })).toBeVisible();
-    await expect(page.getByTestId('chat-error').getByRole('button', { name: 'Retry' })).toBeVisible();
+    await expect(page.getByTestId('chat-error')).toHaveCount(0);
     await expect(page.getByTestId('scenario-form')).toHaveCount(0);
     await say(page, 'noodles'); await lastAgentDone(page);
     const option = page.getByRole('radio', { name: 'Phở', exact: true });
@@ -394,11 +420,34 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
   });
 
 
+  test('T226: compose, sequence and revise send edited answers at 390px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(url); await pick(page, 'street_food'); await lastAgentDone(page);
+    await say(page, 'practice workshop'); await lastAgentDone(page);
+    const form = page.locator('form[data-testid="scenario-form"]');
+    await form.getByRole('button', {name: 'một bát phở', exact: true}).press('Space');
+    await form.getByRole('button', {name: 'Continue'}).click();
+    await expect(form.getByRole('alert')).toContainText('build a sentence');
+    await form.getByRole('button', {name: 'Cho tôi', exact: true}).press('Space');
+    await form.getByRole('button', {name: 'Move Cho tôi earlier'}).press('Enter');
+    await form.getByRole('button', {name: 'Move Ask about the dish earlier'}).press('Enter');
+    await form.getByRole('button', {name: 'Cho tôi một bát phở ạ.'}).click();
+    await expect(form.getByRole('textbox', {name: /Edit your sentence/})).toHaveValue('Cho tôi một bát phở ạ.');
+    await form.getByRole('textbox', {name: /Edit your sentence/}).fill('Cho mình một bát phở nhé.');
+    await expect(form.getByTestId('selection-preview')).toContainText('Ask about the dish → Find a seat');
+    expect(await form.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await form.getByRole('button', {name: 'Continue'}).click(); await lastAgentDone(page);
+    await expect(page.getByTestId('agent-text').last()).toContainText('Mình nhận được câu bạn vừa sửa.');
+  });
+
   test('replaced questions collapse honestly; receipts expand; reduced motion and narrow layout', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(url);
-    await expect(page.getByRole('img', { name: 'Illustrated Vietnamese street with tiled roofs, a phở stall, a café and a bicycle' })).toBeVisible();
+    const street = page.getByRole('img', { name: 'A Vietnamese sidewalk phở stall and fruit stand' });
+    await expect(street).toBeVisible();
+    await expect.poll(() => street.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    expect(await page.getByTestId('practice-screen').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await page.screenshot({ path: 'test-results/vietnam-practice.png', fullPage: true });
     await pick(page, 'street_food'); await lastAgentDone(page);
     await say(page, 'noodles'); await lastAgentDone(page);

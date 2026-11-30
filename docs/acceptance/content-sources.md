@@ -87,3 +87,37 @@ Căn cứ: S5 mô tả quà tiền/phong bì. Câu hỏi sở thích gia đình 
 - D4: chấp nhận hoặc chỉnh ba bản thảo C1–C3 và giới hạn ngữ cảnh.
 
 Mẫu trả lời: “D1…D4: đồng ý / sửa mục …; người đối chiếu: …; ngày: …”. Duyệt hướng sửa không đồng nghĩa mọi rule hiện có đã verified. Sau khi có phản hồi, tạo task thực thi theo từng mục và chạy lại bộ TC-XH/contract/Facade/UI liên quan.
+
+## T229 — Bản rà để duyệt demo
+
+| Mục | Đủ căn cứ để chuẩn bị demo | Cần người duyệt chốt |
+|---|---|---|
+| D1 | Có thể minh họa `thầy/cô` trong ví dụ sinh viên–giảng viên cụ thể, hoặc `bác` trong ví dụ sinh viên gọi cha mẹ bạn. NIU Lesson 1 B1 và Lesson 8 đưa ví dụ tương ứng. | Chọn người học và nhân vật cụ thể cho demo. Tuổi đại diện 17/28/43/60 và ngưỡng chênh tuổi trong engine chưa có nguồn xác nhận. |
+| D2 | Có thể trình bày hai lỗi tái hiện trong hồ sơ kỹ thuật. `R-FRIEND-YOUNGER-SIB` chỉ khớp quan hệ với bạn, còn `R-CUSTOMER-UNK` trả `callTerm=null` nhưng ví dụ dùng “bạn”. | Chốt cách xử lý khi em trai của bạn bằng tuổi hoặc lớn tuổi hơn người học, và duyệt mẫu “Xin chào, tôi có thể hỗ trợ gì ạ?”. D2 là thay đổi dữ liệu/logic riêng. |
+| D3 | Nguồn hỗ trợ giải thích xưng hô theo quan hệ, bối cảnh và mức thân mật. NIU nêu `mình` thân mật và nghiên cứu Sidnell–Shohet mô tả nhiều cách gọi ở người ngang hàng. | Duyệt câu giải thích cuối, cách hỏi lại và từng lựa chọn vùng miền. Một ví dụ cụ thể không xác nhận toàn bộ rule tương ứng. |
+| D4 – C1 | Hướng dẫn Vietnam Tourism đề cập dùng tay phải hoặc hai tay khi trao một vật. | Cần duyệt suy luận sang đưa tiền và chỉ hiển thị khi đang trao tiền. Bỏ chi tiết tay trái đỡ tay phải khỏi bản để duyệt. |
+| D4 – C2 / CUL-03 | Có căn cứ cho ví dụ lời hỏi về bữa ăn có thể là lời chào ở bối cảnh nghiên cứu Mekong và cho phản hồi cảm ơn khi từ chối một lời mời cụ thể. | Duyệt câu tiếng Anh và phạm vi từng trigger. Lời hỏi “Ăn cơm chưa?” và lời mời thật cần được xử lý theo ngữ cảnh. |
+| D4 – C3 | Việt Nam News mô tả phong bì tiền mừng ở đám cưới trong bài trải nghiệm của tác giả. | Duyệt cách diễn đạt như một tập quán có thể gặp ở đám cưới. Tách khỏi đám giỗ, nhận quà nói chung và quy định số tiền. |
+| D4 – CUL-02 | Có thêm nguồn cho ví dụ thể hiện lời cảm ơn bằng cách nói nhận quà, như dạng “Cho … xin” trong bối cảnh phù hợp. | Duyệt một thẻ nhận quà riêng, với vai/người nhận cụ thể. Cần chốt câu mẫu và trigger nhận quà. |
+
+Nguồn bổ sung cho C2: Vương Thị Hải Yến (2022), §4.2.1, tr. 121, về từ chối lời mời ăn tối ở quan hệ ngang hàng. Dữ liệu là bảng hỏi tình huống, có nhiều cách đáp gồm cảm ơn, tiếc nuối và nêu lý do. [Bài nghiên cứu](https://vjol.info.vn/index.php/nnvh/article/download/74373/63253/)
+
+Nguồn bổ sung cho CUL-02: Đặng Thị Thu Hương và Bùi Thị Kiều Giang, *Communication Contexts in Vietnamese Culture*, tr. 192, mục *Thanking on receiving gifts*. Nguồn mô tả cách cảm ơn gián tiếp trong ngữ cảnh nhận quà. Đề xuất mẫu luyện tập, chờ duyệt: “When accepting a gift, you can acknowledge the giver warmly. Choose wording that fits your relationship.” Ví dụ tập theo vai hàng xóm: “Dạ, cháu xin nhận ạ. Cháu cảm ơn cô.” [Bài nghiên cứu](https://scholar.dlu.edu.vn/thuvienso/bitstream/DLU123456789/224130/1/CTv178V152S7-12016189.pdf)
+
+Các ví dụ có căn cứ ở trên sẵn để chuẩn bị kịch bản và trình bày kèm nguồn. Với thẻ văn hóa trong giao diện demo nghiệm thu, phải có tên người duyệt, nội dung cuối, ngữ cảnh và ngày duyệt. T229 chưa đưa bản thảo vào runtime.
+
+## T229 — Kết luận duyệt biên tập D1–D4
+
+Người rà biên tập: Codex, theo yêu cầu của người dùng. Tiêu chí là lời nói tự nhiên trong đúng vai và tình huống. Phạm vi duyệt là các mẫu và giới hạn dưới đây. Xác nhận nghiệm thu của người đối chiếu và thay đổi runtime được ghi riêng.
+
+| Mục | Quyết định |
+|---|---|
+| D1 | Duyệt demo sinh viên gọi giảng viên là **thầy/cô** trong bối cảnh đã biết vai. Mẫu “Dạ thầy ơi, cho em hỏi một chút ạ.” Duyệt **bác** cho ví dụ cụ thể gọi cha mẹ của bạn. Mẫu “Cháu chào bác ạ.” Loại việc dùng các ngưỡng chênh tuổi như quy tắc văn hóa. |
+| D2 | Duyệt hướng sửa cả hai rule. “Em trai của bạn” chỉ cho biết vai trong gia đình bạn. Chỉ gợi ý **em** khi người đó thực sự nhỏ tuổi hơn người học và ngữ cảnh phù hợp. Nếu tuổi hoặc cách gọi còn chưa rõ, dùng lời mở đầu trung tính hay hỏi người bạn trước. Duyệt câu chào khách “Xin chào, tôi có thể hỗ trợ gì ạ?”. |
+| D3 | Duyệt lời giải thích có điều kiện, ví dụ “In this scene, cháu–bác is one way a younger person can speak to an older adult. Follow how the person introduces themselves or ask when you are unsure.” Câu hỏi làm rõ từ app có thể là “How would this person like to be addressed?”. Nếu người học cần câu tiếng Việt để hỏi trực tiếp, dùng “Xin phép hỏi, tôi nên xưng hô thế nào cho tiện ạ?”. Các lựa chọn vùng miền thiếu nguồn tiếp tục để ngoài demo. |
+| D4 – C1 | Duyệt thẻ **Handing over money** như một gợi ý mềm. “When handing over cash, you can use both hands as a polite gesture.” Chỉ hiện khi thực sự trao tiền trong hội thoại. Cách dùng hai tay cho tiền là ứng dụng biên tập từ hướng dẫn trao vật ở S3. Bỏ chi tiết tay trái đỡ tay phải. |
+| D4 – C2 / CUL-03 | Duyệt thẻ **Declining an invitation**. “If you can’t make it, thank the host and say you can’t come. You can give a brief reason if you like.” Mẫu hàng xóm “Dạ, cháu cảm ơn cô. Tối nay cháu bận mất rồi ạ.” Chỉ hiện khi có lời mời thật và người học đang từ chối. Tách nội dung “Ăn cơm chưa?” như lời hỏi thăm tùy bối cảnh, ngoài trigger CUL-03. |
+| D4 – C3 | Duyệt thẻ **Wedding gifts**. “At many weddings, guests give money in an envelope. If you’re unsure, ask someone close to the couple.” Mẫu khách nói với chủ tiệc “Dạ, cháu gửi chút quà mừng ạ.” Chỉ hiện khi đang nói cụ thể về quà mừng đám cưới. Loại các suy rộng sang đám giỗ, số tiền, màu phong bì và yêu cầu mọi người phải mừng tiền. |
+| D4 – CUL-02 | Duyệt thẻ riêng **Receiving a gift**. “When you accept a gift, a short, warm response is enough. Choose words that fit your relationship with the giver.” Mẫu hàng xóm nhận quà “Dạ, cháu xin ạ. Cháu cảm ơn cô!”. Chỉ hiện lúc nhận quà, ngoài trường hợp hỏi nơi mua quà, tặng quà hoặc chỉ nói tới phong bì cưới. |
+
+T230 đưa bản duyệt trên vào catalog của Facade. Nguồn ghi riêng theo thẻ và cờ xác minh áp dụng cho đúng nội dung biên tập đã duyệt. Các rule xưng hô vẫn giữ cờ `unverified` cho predicate tổng quát, dù các câu ví dụ D1–D3 đã được áp dụng.

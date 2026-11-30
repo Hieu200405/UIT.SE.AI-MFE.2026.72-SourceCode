@@ -21,6 +21,11 @@ const comparison = form('Compare your options', 'Two practice dishes, with the s
 const room = form('What matters in your room?', 'Tell me what you need before we practice asking the landlord.', [
   { id: 'priority', label: 'Your priority', kind: 'choice', required: true, options: ['Quiet', 'Near transport'], presentation: 'compact' },
 ]);
+const workshop = form('Practise an order', 'Build a sentence, set your priorities, and revise a draft.', [
+  { id: 'phrase', label: 'Build a sentence', kind: 'compose', required: true, options: ['Cho tôi', 'một bát phở', 'ạ'] },
+  { id: 'plan', label: 'Order your priorities', kind: 'sequence', required: true, options: ['Find a seat', 'Ask about the dish'] },
+  { id: 'rewrite', label: 'Edit your sentence', kind: 'revise', required: true, draft: 'Tôi muốn ăn phở.', suggestions: ['Cho tôi một bát phở ạ.'] },
+]);
 // Capability fixtures, NOT evidence of a real model choosing UI. This catalog is test-only.
 const adaptiveTopics: Record<string, string[]> = {
   renting: ['Quiet street', 'Natural light', 'Near transport'],
@@ -58,6 +63,7 @@ const server = createFacade({ scenarios, rules: loadRules(), delayScale: 0, engi
       const meal = response.answers.find((a: any) => a.field === 'meal')?.value;
       const topics = response.answers.find((a: any) => a.field === 'topics');
       const quantity = response.answers.find((a: any) => a.field === 'quantity');
+      const practice = response.answers.find((a: any) => a.kind === 'compose');
       output = meal ? text(`Bạn chọn ${meal}. Bạn muốn ăn cay không?`, `You chose ${meal}. Would you like it spicy?`, spice)
         : text('Được rồi, mình tiếp tục nhé.', 'All right, let’s continue.');
       if (topics) {
@@ -65,7 +71,14 @@ const server = createFacade({ scenarios, rules: loadRules(), delayScale: 0, engi
         if (!Array.isArray(topics.value) || topics.value.length !== 2 || typeof quantity?.value !== 'string' || !quantity.unit) throw new Error('Adaptive fixture received an invalid answer shape');
         output = text('Mình bắt đầu từ những ý bạn vừa chọn.', `Received ${topics.value.join(', ')}; ${quantity.value} ${quantity.unit}.`);
       }
+      if (practice) {
+        const actual = response.answers.map((a: any) => [a.kind, a.value]);
+        const expected = [['compose', ['Cho tôi', 'một bát phở']], ['sequence', ['Ask about the dish', 'Find a seat']], ['revise', 'Cho mình một bát phở nhé.']];
+        if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error('Practice fixture received unexpected answers');
+        output = text('Mình nhận được câu bạn vừa sửa.', 'Received the sentence, order, and revision.');
+      }
     } else if (latest.startsWith('adaptive controls: ') && adaptiveTopics[latest.slice('adaptive controls: '.length)]) output = text('Mình chọn vài ý để luyện trước nhé.', 'Choose what you would like to practise.', adaptive(latest.slice('adaptive controls: '.length)));
+    else if (latest === 'practice workshop') output = text('Bạn thử luyện một câu gọi món nhé.', 'Try practising an order.', workshop);
     else if (latest.toLowerCase().includes('compare')) output = text('Phở có nước dùng nóng, bún ăn kèm rau. Bạn thích món nào?', 'Pho comes in warm broth; bun is served with herbs. Which do you prefer?', comparison);
     else if (latest.toLowerCase().includes('noodles')) output = text('Bạn muốn ăn món nào?', 'Which dish would you like?', dish);
     else if (latest.toLowerCase().includes('room')) output = text('Bạn cần phòng như thế nào?', 'What kind of room do you need?', room);

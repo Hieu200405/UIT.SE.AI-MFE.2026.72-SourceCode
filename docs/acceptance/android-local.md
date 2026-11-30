@@ -6,6 +6,8 @@ T208 — người dùng xác nhận có điện thoại Android, dự án hiện
 
 Repo khai báo Expo `~57.0.28` (SDK 57). Ngày tra cứu 2026-11-11, [trang Expo Go](https://expo.dev/go) hiển thị SDK 58 là mới nhất. Chọn **SDK 57 → Android** trên trang chính thức để lấy bản tương thích. Nếu không còn lựa chọn phù hợp, báo lỗi/phiên bản đang thấy; không tự sửa dependency hoặc chạy `expo install --fix`.
 
+Kiểm lại 2026-11-30 cho T232: Expo hiện cung cấp **Expo Go 57.0.9** cho Android thật. [Trang tải chính thức cho đúng SDK](https://expo.dev/go?device=true&platform=android&sdkVersion=57)
+
 Theo [hướng dẫn Expo về phiên bản SDK](https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/), Expo Go mới nhất chỉ hỗ trợ SDK mới nhất, và Android có thể cài phiên bản Expo Go cụ thể. README cũ nói SDK 58 chưa được Expo Go hỗ trợ là nhận định theo thời điểm cũ, không dùng làm hướng dẫn hiện tại.
 
 ## 2. Kết nối mạng
@@ -82,3 +84,7 @@ Mẫu gửi lại: `Thiết bị … / Android … / Expo Go …; health: pass/f
 ## 6. Ranh giới nghiệm thu
 
 Chạy thành công hướng dẫn này chỉ đóng bằng chứng Android local. Chưa có URL công khai, Docker thật, CI cho commit cuối hoặc bản Android phát hành. Chưa thay đổi lựa chọn hosting; cần task triển khai riêng sau khi nội dung và cấu hình phát hành sẵn sàng.
+
+### T232 — Kết quả chuẩn bị trên máy tính
+
+Typecheck Mobile đạt, Jest tuần tự đạt 29/29 và Expo export Android tạo bundle Hermes thành công. Facade mock cổng 4010 trả `ok=true`, `mode=mock`, `dev=false` khi kiểm qua địa chỉ Wi-Fi từ máy tính. Auto-review chặn lệnh bật Metro LAN từ Codex với lý do `blocked by policy`. AND-01…08 chờ kiểm trên điện thoại.

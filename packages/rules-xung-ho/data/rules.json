@@ -15,11 +15,11 @@
     "mode": "direct",
     "callTerm": "thầy",
     "selfTerm": "em",
-    "openingExample": "Thưa thầy, em muốn hỏi…"
+    "openingExample": "Dạ thầy ơi, cho em hỏi một chút ạ."
    },
-   "reason": "A teacher is a clear role relationship: call him thầy and yourself em.",
+   "reason": "In this student–teacher scene, thầy and em are one natural option.",
    "source": {
-    "ref": "Bộ 15 ca xưng hô TC-XH-06",
+    "ref": "NIU SEAsite Lesson 1 B1 and Lesson 8 kin terms; TC-XH-06",
     "status": "unverified"
    }
   },
@@ -37,11 +37,11 @@
     "mode": "direct",
     "callTerm": "cô",
     "selfTerm": "em",
-    "openingExample": "Thưa cô, em muốn hỏi…"
+    "openingExample": "Dạ cô ơi, cho em hỏi một chút ạ."
    },
-   "reason": "A teacher is a clear role relationship: call her cô and yourself em.",
+   "reason": "In this student–teacher scene, cô and em are one natural option.",
    "source": {
-    "ref": "Bộ 15 ca xưng hô TC-XH-07",
+    "ref": "NIU SEAsite Lesson 1 B1 and Lesson 8 kin terms; TC-XH-07",
     "status": "unverified"
    }
   },
@@ -57,9 +57,9 @@
    },
    "result": {
     "mode": "clarify",
-    "clarifyQuestion": "Giảng viên là nam hay nữ?"
+    "clarifyQuestion": "Bạn có biết giảng viên muốn được gọi thế nào không?"
    },
-   "reason": "Thầy/cô depends on the teacher's gender.",
+   "reason": "Start with how the teacher introduces themselves or ask how they prefer to be addressed.",
    "source": {
     "ref": "Bộ 15 ca xưng hô (suy ra từ TC-XH-06/07)",
     "status": "unverified"
@@ -81,7 +81,7 @@
     ],
     "openingExample": "Bác sĩ cho tôi hỏi…"
    },
-   "reason": "Use the professional title; tôi is a safe self-term.",
+   "reason": "Bác sĩ is the professional title. Tôi is one possible way to refer to yourself in this scene.",
    "source": {
     "ref": "Bộ 15 ca xưng hô TC-XH-12",
     "status": "unverified"
@@ -108,9 +108,28 @@
     "selfTerm": "cháu",
     "openingExample": "Cháu chào bác ạ."
    },
-   "reason": "He is much older — use bác and refer to yourself as cháu.",
+   "reason": "In this scene, cháu–bác is one way a younger person can speak to an older adult. Follow how the person introduces themselves or ask when you are unsure.",
    "source": {
     "ref": "Bộ 15 ca xưng hô TC-XH-10 và wireframe Renting a place",
+    "status": "unverified"
+   }
+  },
+  {
+   "id": "R-FRIEND-MOTHER-OLDER",
+   "when": {
+    "relationship": ["friend_mother"],
+    "relativeAge": ["older_than_learner_parents"],
+    "requireExplicitRelativeAge": true
+   },
+   "result": {
+    "mode": "conditional",
+    "callTerm": "bác",
+    "selfTerm": "cháu",
+    "openingExample": "Cháu chào bác ạ."
+   },
+   "reason": "In this visit, cháu–bác is one option. Follow how your friend introduces their mother.",
+   "source": {
+    "ref": "NIU SEAsite Lesson 8, Note on kin terms and personal reference; D1 editorial review",
     "status": "unverified"
    }
   },
@@ -140,16 +159,34 @@
    "when": {
     "relationship": [
      "friend_younger_brother"
-    ]
+    ],
+    "relativeAge": ["younger", "much_younger"],
+    "requireExplicitRelativeAge": true
    },
    "result": {
     "mode": "conditional",
     "callTerm": "em",
     "selfTerm": "@byLearnerGender"
    },
-   "reason": "He is much younger: call him em. Your own self-term depends on your gender.",
+   "reason": "Em is an option when he is younger than you and the situation fits. Choose your own term only when known.",
    "source": {
-    "ref": "Bộ 15 ca xưng hô TC-XH-09",
+    "ref": "NIU SEAsite Lesson 8, Note on kin terms and personal reference; D2 editorial review; TC-XH-09",
+    "status": "unverified"
+   }
+  },
+  {
+   "id": "R-FRIEND-YOUNGER-SIB-NEUTRAL",
+   "when": {
+    "relationship": ["friend_younger_brother"]
+   },
+   "result": {
+    "mode": "neutral",
+    "callTerm": null,
+    "openingExample": "Chào, rất vui được gặp."
+   },
+   "reason": "Younger brother describes his relationship to your friend. Start with a neutral greeting or ask your friend how he likes to be addressed.",
+   "source": {
+    "ref": "NIU SEAsite Lesson 8, Note on kin terms and personal reference; D2 editorial review",
     "status": "unverified"
    }
   },
@@ -200,9 +237,9 @@
     "alternatives": [
      "anh/chị (khi phù hợp)"
     ],
-    "openingExample": "Xin chào, tôi có thể hỗ trợ gì cho bạn?"
+    "openingExample": "Xin chào, tôi có thể hỗ trợ gì ạ?"
    },
-   "reason": "Age and gender are unknown, so use a polite sentence without a pronoun.",
+   "reason": "A greeting can be polite without choosing a term for the customer.",
    "source": {
     "ref": "Bộ 15 ca xưng hô TC-XH-14",
     "status": "unverified"
@@ -221,12 +258,9 @@
    "result": {
     "mode": "conditional",
     "callTerm": "bạn",
-    "selfTerm": "mình",
-    "alternatives": [
-     "tớ – cậu"
-    ]
+    "selfTerm": "mình"
    },
-   "reason": "Same-age peers: bạn/mình is polite; tớ/cậu if the setting is close.",
+   "reason": "Bạn–mình is one option among friendly classmates. Follow what they use in conversation.",
    "source": {
     "ref": "Bộ 15 ca xưng hô TC-XH-05",
     "status": "unverified"

@@ -50,3 +50,17 @@ Scenario guidance chỉ là mô tả capabilities và cách nói theo vai, khôn
 
 T225 banking guard: chỉ số VND rõ trong ngữ cảnh phí được đối chiếu với learner values (text/array/numeric+unit), không lấy assistant làm nguồn. Kiểm speech trước emit và partial flush; kiểm UI theo label/row/option/fact để giữ ngữ cảnh phí. Dùng cùng một quality recovery/UI repair bounded. Chưa kiểm số bằng chữ, phần trăm hoặc mọi điều kiện ngân hàng. UI repeat gate cho phép người học chủ động yêu cầu xem/chọn lại, vẫn giữ payment và answered-topic gate trước ngoại lệ này. Schema repair nhắc root allowlist và vị trí helpText/optionDetails; không nới validator.
 T225 giới hạn UI ngân hàng ở lựa chọn chủ đề/câu hỏi luyện nói. Cổng kiểm tra nhận diện hẹp các nhãn checklist giấy tờ bắt buộc hoặc giấy tờ người học đang có. Chỉ dẫn sửa UI yêu cầu chuyển sang câu hỏi luyện tập và dùng giới hạn sửa hiện có.
+
+T225: dùng yêu cầu sửa nhỏ cho checklist ngân hàng và một lần gọi qua limiter/budget hiện có. Khi repair timeout, hoàn tất text-only. Hủy lượt và các lỗi khác giữ xử lý hiện có.
+
+T225: bổ sung chỉ dẫn cho lần sinh đầu. Áp dụng cổng kiểm tra hẹp theo yêu cầu luyện hồ sơ ngân hàng cho cả thẻ ban đầu và thẻ được sửa. Dùng lượt sửa ngắn hiện có cho lựa chọn lệch chủ đề.
+T225: kiểm lời thoại ngân hàng trước khi phát để nhận diện danh sách giấy tờ được khẳng định. Dùng lượt phục hồi chất lượng có sẵn để model chuyển sang hướng dẫn luyện hỏi.
+## T226
+
+Tái dùng schema đóng, xác thực cả thẻ ban đầu và thẻ đã sửa. Lỗi riêng của repair hoàn tất bằng chat; vẫn tôn trọng hủy, ngân sách, giới hạn kích thước và cooldown 429.
+
+Chế độ đo nghiệm thu ghi kết quả xác thực của từng thẻ theo requestId. Tỷ lệ dùng các lượt đã hoàn tất stream chính và có thử phát thẻ; không đếm lượt model chọn chat hoặc bị chặn trước khi có đầu ra. Báo riêng độ phủ tình huống và số lần gửi thẻ thành công.
+
+## T228
+
+Chạy tuần tự cùng model thật và một Facade local, giữ thời gian giãn yêu cầu để tránh dồn quota. Dùng log audit đối chiếu thẻ ban đầu và thẻ hợp lệ sau sửa với báo cáo Edge. Sửa lỗi tái hiện được rồi chạy lại đủ tám nếu lượt đầu chưa đạt.

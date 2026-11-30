@@ -1,18 +1,18 @@
 import type { ChatRequest, StreamEvent } from '@app/shared-types';
 import { LlmError, streamCompletion } from './llm.ts';
 import type { DailyBudget, LlmConfig, RateLimiter } from './llm.ts';
-import { addressCardStep, analyzeMessage, planTurn, scriptedReplySteps } from './mock-llm.ts';
+import { addressCardStep, analyzeMessage, culturalNoteStep, planTurn, scriptedReplySteps } from './mock-llm.ts';
 import type { PlanStep, TurnContext } from './mock-llm.ts';
 import { buildMessages } from './prompt.ts';
 import type { HistoryItem } from './prompt.ts';
 import { ReplyParser } from './reply-parser.ts';
-import { pickCulturalNote } from './scripts.ts';
 import { MAX_UI_CHARS, parseGeneratedForm } from './interactive.ts';
 import { dialogueIssue, uiConversationIssue } from './dialogue-quality.ts';
-import { changedQuote, uiNeedsEnglish, marketIssue, bankingFeeIssue, bankingFormFeeIssue, bankingDocumentIssue } from './response-quality.ts';
+import { changedQuote, uiNeedsEnglish, marketIssue, bankingFeeIssue, bankingFormFeeIssue, bankingDocumentIssue, bankingSpokenDocumentIssue, bankingPaperworkPractice, bankingPaperworkOptions } from './response-quality.ts';
 
 export interface EngineOptions {
   llm?: LlmConfig; limiter?: RateLimiter; budget?: DailyBudget;
+  uiAudit?: boolean;
   fallback?: 'error' | 'mock';
   fetchImpl?: typeof fetch;
 }
@@ -32,8 +32,9 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
 
   const messages = buildMessages({ scenario: ctx.scenario, profile: ctx.profile, result: a.result, history: ctx.history, userMessage: msg, interactive });
   const orderIssue = (text: string) => ctx.scenario.id === 'market' ? marketIssue(text, ctx.history, msg) : null;
-  const bankIssue = (text: string) => ctx.scenario.id === 'banking' ? bankingFeeIssue(text, ctx.history, msg) : null;
-  const bankRecovery = ctx.scenario.id === 'banking' ? 'For documents, offer questions to ask staff. Never list required documents or ask which documents the learner has. Do not invent bank fee amounts, including zero. Selecting a fee topic supplies no fee data. Use only numeric VND amounts the learner supplied for practice; earlier assistant quotes are not evidence. Keep the selected topic and help phrase the fee question, or say this exercise has no fee schedule. Do not replace an unsupported amount with a claim that the service is free. ' : '';
+  const bankIssue = (text: string) => ctx.scenario.id === 'banking'
+    ? bankingSpokenDocumentIssue(text) ?? bankingFeeIssue(text, ctx.history, msg) : null;
+  const bankRecovery = ctx.scenario.id === 'banking' ? 'Keep the selected topic. For paperwork, offer a question to ask staff. Never name documents as necessary or list example or typical paperwork. Do not ask which documents the learner has. For fees, help phrase the fee question or say this exercise has no fee schedule. Use only numeric VND amounts the learner supplied for practice; selecting a fee topic and earlier assistant quotes supply no fee data. Do not replace an unsupported amount with a claim that the service is free. ' : '';
   const chars = messages.reduce((n, m) => n + m.content.length, 0);
   const outputLimit = opts.llm.maxTokens ?? (interactive ? 2400 : 220);
   let started = false;
@@ -116,44 +117,87 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
     }
     if (signal?.aborted) return;
     if (!vi.trim()) throw new LlmError('empty', true);
-    const note = pickCulturalNote(ctx.scenario.id, [req.interaction ? '' : msg, vi], ctx.notesShown);
-    if (note) { ctx.notesShown.add(note.id); yield step({ type: 'ui_card', requestId: rid, card: { type: 'cultural_note', data: { ...note.note, verified: false } } }, 60); }
+    const note = culturalNoteStep(req, ctx);
+    if (note) yield note;
     if (interactive && parser.uiStarted > 0) {
+      const paperworkPractice = ctx.scenario.id === 'banking' && !req.interaction && bankingPaperworkPractice(msg);
+      const paperworkIssue = (candidate: NonNullable<ReturnType<typeof parseGeneratedForm>>) => {
+        const checklist = bankingDocumentIssue(candidate);
+        if (checklist || !paperworkPractice) return checklist;
+        const [field] = candidate.fields;
+        return candidate.fields.length === 1 && ['choice', 'select', 'multi_choice'].includes(field.kind) && field.options &&
+          bankingPaperworkOptions(field.options, msg) ? null : 'banking_paperwork_options';
+      };
       const complete = !uiTooLarge && parser.uiStarted === 1 && parser.uiCompleted === 1;
       let form = complete ? parseGeneratedForm(ui) : null;
-      const formIssue = (candidate: NonNullable<ReturnType<typeof parseGeneratedForm>>) => uiNeedsEnglish(candidate, ctx.history) ? 'ui_language' : uiConversationIssue(candidate, ctx.history, msg) ?? orderIssue([candidate.description, ...(candidate.summary ?? []).map(r=>r.label + ': ' + r.value)].join('\n')) ?? (ctx.scenario.id === 'banking' ? bankingDocumentIssue(candidate) ?? bankingFormFeeIssue(candidate, ctx.history, msg) : null);
+      const formIssue = (candidate: NonNullable<ReturnType<typeof parseGeneratedForm>>) =>
+        (ctx.scenario.id === 'banking' ? paperworkIssue(candidate) : null) ??
+        (uiNeedsEnglish(candidate, ctx.history) ? 'ui_language' :
+          uiConversationIssue(candidate, ctx.history, msg) ??
+          orderIssue([candidate.description, ...(candidate.summary ?? []).map(r => r.label + ': ' + r.value)].join('\n')) ??
+          (ctx.scenario.id === 'banking' ? bankingFormFeeIssue(candidate, ctx.history, msg) : null));
       const uiIssue = form ? formIssue(form) : 'ui_schema';
       if (uiIssue) form = null;
       let intentionalNull = complete && ui.trim() === 'null';
+      const firstPass = Boolean(form);
+      const attempted = !intentionalNull;
+      let repairFailure: string | undefined;
       if (!form && !intentionalNull && !uiTooLarge) {
         // One bounded schema repair through the same provider, subject to the same budgets.
-        const repairMessages = [...messages,
+        const paperwork = uiIssue === 'banking_document_checklist' || paperworkPractice;
+        const schemaRepair = uiIssue === 'ui_schema';
+        const repairLimit = paperwork ? Math.min(800, outputLimit) : schemaRepair ? Math.min(1200, outputLimit) : outputLimit;
+        const repairMessages = paperwork ? [
+          { role: 'system' as const, content: 'Return one JSON practice card, or null if the learner changes topic or is ending the conversation. English labels. Exactly one choice field with two distinct full Vietnamese questions ending in ?. Each option asks what paperwork to prepare or where to confirm the paperwork for the same service, and explicitly names both giấy tờ or hồ sơ and that service. For account opening, follow this JSON example, varying the wording naturally: {"title":"Choose a practice question","description":"Pick a question to ask the teller.","submitLabel":"Practise","fields":[{"id":"question","label":"Practice question","kind":"choice","required":true,"options":["Tôi cần chuẩn bị giấy tờ gì để mở tài khoản ạ?","Tôi có thể xem hướng dẫn về hồ sơ mở tài khoản ở đâu ạ?"]}]}. Keep the learner’s service. Omit extra keys, document lists, fees, online opening, and markdown.' },
+          { role: 'user' as const, content: `Detected issue: ${uiIssue}. Every option must explicitly name giấy tờ or hồ sơ and the service the learner is asking about, such as mở tài khoản. Keep all options about paperwork for that service. ` + JSON.stringify({ learner: msg, spokenReply: vi }) },
+        ] : schemaRepair ? [
+          { role: 'system' as const, content: 'Repair one optional, non-executable language practice card. Return one raw JSON object or null. No prose, tags, markdown, explanations, or duplicate cards. ROLE: ' + ctx.scenario.character.roleLabel + '. Use English labels and directions. Keep Vietnamese phrases to practise. Preserve the learner’s chosen topic, agreed values and useful control kind. No real transactions, sensitive data or authoritative requirements.' },
+          { role: 'user' as const, content: 'Detected issue: ui_schema. ROOT KEYS ONLY: title, description, submitLabel, fields, purpose, summary. Never generate formId. Move useful root helpText into the relevant fields entry, or omit it. Use a simple card with 1–5 fields {id,label,kind,required}; id is lowercase snake_case. Choice, select, multi_choice, compose and sequence need 2–8 distinct string options. Number needs min, max, step and can have unit. Revise needs a string draft and 1–3 distinct string suggestions; no options. Text and textarea need no extra keys. Drop optional decorations if malformed. Do not re-ask for an answered choice or payment. If no card fits, return null. ' +
+            (ctx.scenario.id === 'market' ? 'Keep the requested weight and omit any unaccepted bag fee. ' : '') + bankRecovery +
+            JSON.stringify({ learner: msg, spokenReply: vi, proposedCard: ui.slice(0, 4000) }) },
+        ] : [...messages,
           { role: 'assistant' as const, content: `<vi>${vi}</vi><ui>${ui}</ui>` },
           { role: 'user' as const, content: `Detected issue: ${uiIssue}. ` +
             (ctx.scenario.id === 'market' ? 'Keep the requested weight unchanged, never substitute a fruit count for kg. Do not add an unaccepted bag fee to summaries or totals. ' : '') +
             bankRecovery +
             'Your UI failed schema, language or conversation validation. Do not ask for payment unless the last learner message explicitly asks how to pay. If the learner clearly says goodbye, return null. Never ask again for a choice just submitted or a question asked recently; if no new input is needed return null. Return ONLY a corrected JSON object matching the UI schema above, no tags or markdown. Keep the question and choices only if they are still needed; otherwise return null. Translate ALL titles, descriptions, labels, badges and fact label/value text into English. Preserve Vietnamese option names and exact option strings. ' +
             (['market', 'street_food'].includes(ctx.scenario.id) ? 'For example, Noodles mềm becomes Soft noodles and Ăn trong bát becomes Served in a bowl. ' : '') +
+            'For revise, keep draft as one string and suggestions as 1–3 distinct strings inside the field, without options. Compose and sequence use only options and the standard field keys. ' +
             'Preserve agreed prices and choices. Use 1-5 fields, choice/select options must be strings. ROOT KEYS ONLY: title, description, submitLabel, fields, purpose, summary. Never generate formId. Move useful root helpText into the relevant fields entry, or omit it; helpText is never a root property. optionDetails belongs inside a choice or multi_choice field, never at the root. Omit optional metadata if uncertain. If no input is useful, return null. Do not repeat dialogue.' }];
         const repairChars = repairMessages.reduce((n, m) => n + m.content.length, 0);
-        acquire();
-        if (!(opts.budget?.tryReserve(repairChars + outputLimit * 4) ?? true)) throw new LlmError('daily_budget', false, 429);
-        console.info(`[facade] UI repair: ${uiIssue}`);
         let repaired = '';
-        for await (const delta of streamCompletion({ ...opts.llm, maxTokens: outputLimit }, repairMessages, signal, opts.fetchImpl)) {
-          repaired += delta;
-          if (repaired.length > MAX_UI_CHARS) throw new LlmError('invalid_ui', true);
+        try {
+          acquire();
+          if (!(opts.budget?.tryReserve(repairChars + repairLimit * 4) ?? true)) throw new LlmError('daily_budget', false, 429);
+          console.info(`[facade] UI repair: ${uiIssue}`);
+          for await (const delta of streamCompletion({ ...opts.llm, maxTokens: repairLimit, ...(paperwork ? { temperature: 0.2 } : {}) }, repairMessages, signal, opts.fetchImpl)) {
+            repaired += delta;
+            if (repaired.length > MAX_UI_CHARS) throw new LlmError('invalid_ui', true);
+          }
+        } catch (error) {
+          if (signal?.aborted) return;
+          if (!(error instanceof LlmError)) throw error;
+          if (error.code === 'http_429') opts.limiter?.blockFor(error.retryAfterMs ?? 60000);
+          repairFailure = error.code;
+          repaired = '';
+          console.info(`[facade] UI repair failed: ${error.code}`);
         }
         if (signal?.aborted) return;
         form = parseGeneratedForm(repaired);
         const repairedIssue = form ? formIssue(form) : (repaired.trim() === 'null' ? null : 'ui_schema');
-        if (repairedIssue) { console.info(`[facade] UI rejected: ${repairedIssue}`); form = null; }
+        if (repairedIssue && !repairFailure) {
+          repairFailure = repairedIssue;
+          console.info(`[facade] UI rejected: ${repairedIssue}`);
+        }
+        if (repairedIssue) form = null;
         intentionalNull = repaired.trim() === 'null';
+      }
+      if (attempted && opts.uiAudit) {
+        console.info('[facade] UI audit ' + JSON.stringify({ requestId: rid, initial: firstPass ? 'valid' : uiIssue, final: form ? 'valid' : 'omitted', repairFailure }));
       }
       if (form) yield step({ type: 'ui_card', requestId: rid, card: { type: 'scenario_form', data: form } });
       else if (!intentionalNull) {
-        yield step({ type: 'text_delta', requestId: rid, partId: 'ui-fallback', text: 'The interactive question could not be displayed. You can answer in the chat instead.' });
-        throw new LlmError('invalid_ui', true);
+        yield step({ type: 'text_delta', requestId: rid, partId: 'ui-fallback', text: 'The interactive question could not be displayed. You can continue in the chat.' });
       }
     }
     yield step({ type: 'done', requestId: rid });
@@ -164,7 +208,7 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
     console.error(`[facade] LLM lỗi: ${e.code}`);
     if (!started && opts.fallback === 'mock') {
       if (interactive) yield step({ type: 'text_delta', requestId: rid, partId: 'fallback-mode', text: 'The AI service is unavailable. This is a sample scripted reply; interactive questions are unavailable for this turn.' });
-      yield* scriptedReplySteps(rid, ctx); return;
+      yield* scriptedReplySteps(req, ctx); return;
     }
     yield step({ type: 'error', requestId: rid, error: { message: e.publicMessage(), retryable: e.retryable } });
   }

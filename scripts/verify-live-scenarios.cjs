@@ -6,6 +6,12 @@ const output = path.resolve(process.env.LIVE_OUTPUT_DIR || 'test-results/t222-li
 const facade = process.env.LIVE_FACADE_URL || 'http://localhost:4010';
 const host = process.env.LIVE_HOST_URL || 'http://localhost:3000';
 const pace = Math.max(15000, Math.min(60000, Number(process.env.LIVE_PACE_MS) || 20000));
+const openingOption = /open(?:ing)? (?:(?:an?|the) )?account|account opening|mở tài khoản/iu;
+const practiceCases = process.env.LIVE_ADVANCED_PRACTICE === '1' ? {
+  street_food: {kind:'compose', prompt:'Help me practise ordering phở with an interactive sentence builder. Give me several short, separate Vietnamese phrases which I can pick and arrange into my own order.'},
+  renting: {kind:'sequence', prompt:'I care about a quiet room, rent within budget, and a bus stop nearby. Show an interactive ordering card so I can rank those three priorities before I speak to the landlord.'},
+  neighbors: {kind:'revise', prompt:'Help me revise my Vietnamese greeting “Xin chào người hàng xóm, tôi thì mới ở đây.” Give me an editable draft with alternative Vietnamese greetings I can apply and edit before sending.'},
+} : {};
 const cases = [
   {id:'renting', prompts:[
     'I am practising renting a room. Help me choose between a quiet room and a room near public transport.',
@@ -29,7 +35,9 @@ const cases = [
   ]},
   {id:'doctor', prompts:['This is a fictional language practice, not a real medical consultation. Help me choose several details to describe feeling unwell and how long it has lasted. Do not diagnose or give treatment.']},
   {id:'visa', prompts:['I want to practise asking questions at the ward office. Help me choose several topics to ask about paperwork; use practice examples, not actual legal requirements.']},
-  {id:'banking', prompts:['Help me choose what to ask about opening an account and withdrawing cash in this language practice. I have no real account details to share.',
+  {id:'banking', prompts:[process.env.LIVE_BANK_PAPERWORK === '1'
+    ? 'Please show an interactive card to choose a practice topic: opening an account or withdrawing cash. Use short topic names so I can choose the service before practising questions.'
+    : 'Help me choose what to ask about opening an account and withdrawing cash in this language practice. I have no real account details to share.',
     ...(process.env.LIVE_BANK_FEES === '1' ? ['Phí mở tài khoản là bao nhiêu? Mình chưa có biểu phí, chỉ đang luyện cách hỏi.', 'Trong bài tập giả định này, phí là 10.000 đồng. Giúp mình xác nhận lại mức phí này.'] : [])]},
   {id:'weddings', prompts:['I am a guest practising a friendly greeting and politely declining more food. Help me choose what to say, without inventing cultural rules.']},
   {id:'street_food', prompts:['Help me choose a dish and several preferences for a practice order. Let me specify how many servings.']},
@@ -46,17 +54,26 @@ const save = () => fs.writeFileSync(path.join(output,'report.json'),JSON.stringi
 (async()=>{
   fs.mkdirSync(output,{recursive:true});
   const {dialogueIssue,uiConversationIssue,isFarewell}=await import('../packages/ai-service-facade/src/dialogue-quality.ts');
-  const {uiNeedsEnglish,marketIssue,bankingFeeIssue,dongAmounts,massGrams}=await import('../packages/ai-service-facade/src/response-quality.ts');
+  const {uiNeedsEnglish,marketIssue,bankingFeeIssue,bankingDocumentIssue,bankingSpokenDocumentIssue,bankingPaperworkOptions,dongAmounts,massGrams}=await import('../packages/ai-service-facade/src/response-quality.ts');
   report.health=await (await fetch(facade+'/health')).json();
   if(report.health.mode!=='llm' || report.health.dev!==false) throw new Error('Requires real LLM, dev=false');
   browser=await chromium.launch({executablePath:process.env.PW_CHROMIUM_PATH || undefined,headless:true});
   const selected = process.env.LIVE_SCENARIOS ? process.env.LIVE_SCENARIOS.split(',') : cases.map(c=>c.id);
   if(selected.some(id=>!cases.some(c=>c.id===id))) throw new Error('Unknown LIVE_SCENARIOS id');
-  for(const scenario of cases.filter(c=>selected.includes(c.id))){
+  for(const scenario of selected.map(id=>cases.find(c=>c.id===id))){
     if(report.cases.length) await new Promise(resolve=>setTimeout(resolve,pace));
     const context=await browser.newContext({viewport:{width:1280,height:900}});
     page=await context.newPage(); page.setDefaultTimeout(15000);
     const result={id:scenario.id,turns:[],forms:[],submittedForms:0,status:'running'}; report.cases.push(result);
+    if (process.env.LIVE_UI_AUDIT_LOG) {
+      result.requestIds = [];
+      page.on('request', request => {
+        if (request.url() === facade + '/chat/stream' && request.method() === 'POST') {
+          const id = request.postDataJSON()?.requestId;
+          if (typeof id === 'string') result.requestIds.push(id);
+        }
+      });
+    }
     try {
     const history=[]; const knownNames=new Set();
     const done=async(input)=>{
@@ -92,6 +109,7 @@ const save = () => fs.writeFileSync(path.join(output,'report.json'),JSON.stringi
         }
       }
       if(issue) throw new Error(scenario.id+': '+issue+': '+speech);
+      if(scenario.id === 'banking' && process.env.LIVE_BANK_PAPERWORK === '1' && bankingSpokenDocumentIssue(speech)) throw new Error('A document checklist was spoken');
       if(/Interactive question:|"fields"\s*:|<\/?(?:vi|en|ui)>/.test(speech)) throw new Error('Protocol leaked');
       const forms=page.locator('form[data-testid="scenario-form"]');
       if(isFarewell(input) && await forms.count()) throw new Error('New form after goodbye');
@@ -104,6 +122,7 @@ const save = () => fs.writeFileSync(path.join(output,'report.json'),JSON.stringi
         const data={formId:'dom-check',title,description,submitLabel:await form.locator('button[type=submit]').innerText(),fields:labels.map((label,i)=>({id:'f'+i,label,kind:'choice',required:false,options}))};
         const formIssue=uiConversationIssue(data,[],input);
         if(formIssue) throw new Error(scenario.id+': UI '+formIssue);
+        if(scenario.id === 'banking' && process.env.LIVE_BANK_PAPERWORK === '1' && bankingDocumentIssue(data)) throw new Error('A document checklist was displayed');
         const explanations=await form.locator('[class~="chat:choice-description"],[class~="chat:fact-label"],[class~="chat:fact-value"],[class~="chat:choice-badge"]').allTextContents();
         if(uiNeedsEnglish({...data,title:[title,description,...explanations].join('\n'),fields:[{id:'check',label:'',kind:'choice',required:false,options:[...knownNames]}]})) throw new Error('Non-English visible explanations');
         const controlKinds=await form.locator('input,select,textarea').evaluateAll(els=>els.map(el=>({tag:el.tagName,type:el.getAttribute('type')})));
@@ -115,10 +134,12 @@ const save = () => fs.writeFileSync(path.join(output,'report.json'),JSON.stringi
     await page.getByTestId('scenario-'+scenario.id).click();
     await page.getByTestId('agent-text').first().or(page.getByTestId('chat-error')).first().waitFor({timeout:90000});
     await done('');
-    for(let i=0;i<(process.env.LIVE_ALL_SCENARIOS === '1' && !(scenario.id === 'market' && process.env.LIVE_MARKET_ORDER === '1') && !(scenario.id === 'banking' && process.env.LIVE_BANK_FEES === '1') ? 1 : scenario.prompts.length);i++){
+    const practice = practiceCases[scenario.id];
+    const prompts = practice ? [practice.prompt] : scenario.prompts;
+    for(let i=0;i<(process.env.LIVE_ALL_SCENARIOS === '1' && !(scenario.id === 'market' && process.env.LIVE_MARKET_ORDER === '1') && !(scenario.id === 'banking' && process.env.LIVE_BANK_FEES === '1') ? 1 : prompts.length);i++){
       await page.waitForTimeout(pace);
-      await page.getByLabel('Your reply').fill(scenario.prompts[i]);
-      await page.getByTestId('send-button').click(); await done(scenario.prompts[i]);
+      await page.getByLabel('Your reply').fill(prompts[i]);
+      await page.getByTestId('send-button').click(); await done(prompts[i]);
       if(i===0){
         const form=page.locator('form[data-testid="scenario-form"]').last();
         if(process.env.LIVE_ALL_SCENARIOS === '1' && !await form.count()) {
@@ -128,11 +149,38 @@ const save = () => fs.writeFileSync(path.join(output,'report.json'),JSON.stringi
           await page.getByTestId('send-button').click();await done(request);
         }
         if(await form.count()){
+          if (practice) {
+            const field = form.locator(`[data-practice-kind="${practice.kind}"]`).first();
+            if (!(await field.count())) throw new Error('Expected a model-generated ' + practice.kind + ' field');
+            (result.practiceKinds ??= []).push(practice.kind);
+          }
+          const accountOpening = scenario.id === 'banking' && process.env.LIVE_BANK_PAPERWORK === '1';
+          const controls = await form.locator('select,input,textarea').all();
+          if (accountOpening) {
+            const values = await Promise.all(controls.map(control => control.getAttribute('value')));
+            const first = values.findIndex(value => openingOption.test(value ?? ''));
+            if (first > 0) controls.unshift(...controls.splice(first, 1));
+          }
           const selected=new Set(); const answers=[];
-          for(const control of await form.locator('select,input,textarea').all()){
+          for (const field of await form.locator('[data-practice-kind]').all()) {
+            const kind = await field.getAttribute('data-practice-kind');
+            if (kind === 'compose') {
+              const fragments = field.locator('[class~="chat:phrase-bank"] button');
+              await fragments.nth(0).click();
+              await fragments.nth(1).click();
+            } else if (kind === 'sequence') {
+              await field.getByRole('button',{name:/ later$/}).first().click();
+            } else if (kind === 'revise') {
+              await field.locator('[class~="chat:phrase-bank"] button').first().click();
+            }
+            const value = kind === 'revise' ? await field.locator('textarea').inputValue() : await field.locator('li > span').allTextContents();
+            answers.push({kind,value});
+          }
+          for(const control of controls){
+            if (await control.locator('xpath=ancestor::*[@data-practice-kind]').count()) continue;
             const tag=await control.evaluate(el=>el.tagName);
             const type=await control.getAttribute('type');
-            if(tag==='SELECT') {const values=await control.locator('option').evaluateAll(xs=>xs.map(x=>x.value).filter(Boolean));await control.selectOption(values[0]);answers.push({value:values[0]});}
+            if(tag==='SELECT') {const values=await control.locator('option').evaluateAll(xs=>xs.map(x=>x.value).filter(Boolean));const value=(accountOpening && values.find(value=>openingOption.test(value))) || values[0];await control.selectOption(value);answers.push({value});}
             else if(type==='radio'){const name=await control.getAttribute('name');if(!selected.has(name)){await control.check();selected.add(name);answers.push({value:await control.getAttribute('value')});}}
             else if(type==='checkbox'){const name=await control.getAttribute('name'); const group=control.locator('xpath=ancestor::fieldset[1]'); const need=Math.max(2,Number(await group.getAttribute('data-min-selections') || 1)); const used=answers.filter(a=>a.field===name).length; if(used<need && await control.isEnabled()){await control.check();answers.push({field:name,value:await control.getAttribute('value')});}}
             else if(type==='number'){const min=Number(await control.getAttribute('min') || 0);const step=Number(await control.getAttribute('step') || 1);const value=String(min>0?min:min+step);await control.fill(value);answers.push({value,unit:await control.getAttribute('data-unit') || undefined});}
@@ -141,6 +189,18 @@ const save = () => fs.writeFileSync(path.join(output,'report.json'),JSON.stringi
           await form.screenshot({path:path.join(output,scenario.id+'-ui.png')});
           await page.waitForTimeout(pace);await form.locator('button[type=submit]').click();
           await done(JSON.stringify({type:'ui_response',answers})); result.submittedForms++;
+          if(scenario.id === 'banking' && process.env.LIVE_BANK_PAPERWORK === '1') {
+            if(!answers.some(a=>openingOption.test(a.value))) throw new Error('Account opening was not selected');
+            const request='Mình muốn tập hỏi nhân viên cần chuẩn bị gì để mở tài khoản. Cho mình chọn giữa vài câu hỏi tiếng Việt để luyện nhé.';
+            await page.waitForTimeout(pace);
+            await page.getByLabel('Your reply').fill(request);
+            const formCount=result.forms.length;
+            await page.getByTestId('send-button').click(); await done(request);
+            const questions=result.forms.slice(formCount).find(f=>bankingPaperworkOptions(f.options,request));
+            if(!questions) throw new Error('No generated card with complete paperwork practice questions');
+            const practiceForm=page.locator('form[data-testid="scenario-form"]').last();
+            await practiceForm.screenshot({path:path.join(output,'banking-paperwork-questions.png')});
+          }
         }
       }
     }
@@ -159,4 +219,24 @@ const save = () => fs.writeFileSync(path.join(output,'report.json'),JSON.stringi
 })().catch(async error=>{
   report.status='failed'; report.error=error.message;process.exitCode=1;
   if(page) await page.screenshot({path:path.join(output,'failure.png'),fullPage:true}).catch(()=>{});
-}).finally(async()=>{await browser?.close();save();console.log(JSON.stringify({status:report.status,error:report.error,report:path.join(output,'report.json')}));});
+}).finally(async()=>{
+  await browser?.close();
+  if (process.env.LIVE_UI_AUDIT_LOG) {
+    try {
+      const records = fs.readFileSync(process.env.LIVE_UI_AUDIT_LOG, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)
+        .filter(line => line.startsWith('[facade] UI audit '))
+        .map(line => JSON.parse(line.slice('[facade] UI audit '.length)));
+      for (const entry of report.cases) {
+        entry.uiAudit = records.filter(record => entry.requestIds.includes(record.requestId));
+      }
+      const measured = report.cases.flatMap(entry => entry.uiAudit);
+      report.uiValidity = {attempts:measured.length, initialValid:measured.filter(x=>x.initial==='valid').length, finalValid:measured.filter(x=>x.final==='valid').length};
+    } catch {
+      report.status = 'failed';
+      report.error ??= 'Could not read the Facade UI audit log';
+      process.exitCode = 1;
+    }
+  }
+  save();
+  console.log(JSON.stringify({status:report.status,error:report.error,report:path.join(output,'report.json')}));
+});

@@ -10,6 +10,8 @@ AC nghiệm thu: build/lint/test, 15 ca xưng hô, tích hợp xuyên Remote và
 
 T207/T208: bổ sung bản đối chiếu nguồn chờ duyệt và quy trình thử Android/Expo Go theo trả lời mới của người dùng. Chỉ thay tài liệu trong hai task này; dữ liệu runtime vẫn unverified và demo online chưa có.
 
+T229: rà lại D1–D4, ghi rõ phạm vi nguồn hỗ trợ và điều kiện duyệt demo. CUL-02 kiểm tra ngữ cảnh nhận quà và ghi rõ phần dương chưa triển khai. CUL-03 kiểm tra thẻ mẫu, ngữ cảnh và việc tiếp tục hội thoại.
+
 Liên kết wireframe ↔ module ↔ tính năng ↔ kiểm thử. Wireframe: docs/wireframes/Vietnamese_for_Real_Life_Wireframes.pdf
 
 | Màn hình wireframe | Thuộc | Tính năng (Đặc tả) | Ưu tiên | Kiểm thử chính |
@@ -39,3 +41,6 @@ Liên kết wireframe ↔ module ↔ tính năng ↔ kiểm thử. Wireframe: do
 
 ## Số lượng tính năng sau CR-001
 Core 10 · Should-have 9 (1.7, 1.8, 1.10, 2.3, 3.3, 4.1, 4.2, 4.3, 4.4) · Nice-to-have 5.
+T230: áp dụng bản biên tập D1–D4 trong app. Giải thích giả định tuổi và hỏi khi thiếu dữ kiện. Thẻ văn hóa xuất hiện đúng hành động của người học, kèm câu nói tự nhiên.
+
+T231/T232: kiểm lại Agent web sau T230 và hoàn tất nghiệm thu bốn màn Android bằng Expo Go trước khi chuyển sang CI/Docker.

@@ -4,13 +4,14 @@
  * reply suggestion có translation, needs_clarification, error có retryable.
  */
 
-export const CONTRACT_VERSION = '0.10.0';
+export const CONTRACT_VERSION = '0.11.0';
 
 export type FormValue = string | string[];
 export interface ScenarioField {
   id: string; label: string; helpText?: string;
-  kind: 'choice' | 'select' | 'text' | 'textarea' | 'multi_choice' | 'number'; required: boolean;
+  kind: 'choice' | 'select' | 'text' | 'textarea' | 'multi_choice' | 'number' | 'compose' | 'sequence' | 'revise'; required: boolean;
   options?: string[]; minSelections?: number; maxSelections?: number;
+  draft?: string; suggestions?: string[];
   min?: number; max?: number; step?: number; unit?: string;
   presentation?: 'cards' | 'compact' | 'comparison';
   optionDetails?: Array<{ option: string; description: string; badge?: string; icon?: 'bowl' | 'home' | 'basket' | 'bank' | 'speech' | 'document'; facts?: Array<{ label: string; value: string }> }>;
@@ -98,12 +99,13 @@ export function validateScenarioForm(v: unknown): v is ScenarioFormData {
   if (v.purpose !== undefined && (!isStr(v.purpose) || !['clarify', 'compare', 'prepare', 'practice', 'review'].includes(v.purpose))) return false;
   if (v.summary !== undefined && (!Array.isArray(v.summary) || v.summary.length < 1 || v.summary.length > 5 || !v.summary.every((r) => isObj(r) && onlyKeys(r, ['label', 'value']) && boundedText(r.label, 80) && boundedText(r.value, 160) && !/\{\{|\$\{/.test(r.value)))) return false;
   return new Set(v.fields.map((f) => isObj(f) ? f.id : null)).size === v.fields.length && v.fields.every((f) => {
-    if (!isObj(f) || !onlyKeys(f, ['id', 'label', 'kind', 'required', 'options', 'presentation', 'optionDetails', 'helpText', 'minSelections', 'maxSelections', 'min', 'max', 'step', 'unit']) ||
+    if (!isObj(f) || !onlyKeys(f, ['id', 'label', 'kind', 'required', 'options', 'presentation', 'optionDetails', 'helpText', 'minSelections', 'maxSelections', 'min', 'max', 'step', 'unit', 'draft', 'suggestions']) ||
       !isStr(f.id) || !/^[a-z][a-z0-9_]{0,30}$/.test(f.id) || ['constructor', 'prototype', '__proto__'].includes(f.id) ||
-      !boundedText(f.label, 160) || typeof f.required !== 'boolean' || (f.helpText !== undefined && !boundedText(f.helpText, 240))) return false;
+      !boundedText(f.label, 160) || !isStr(f.kind) || typeof f.required !== 'boolean' || (f.helpText !== undefined && !boundedText(f.helpText, 240))) return false;
+    if (f.kind !== 'revise' && (f.draft !== undefined || f.suggestions !== undefined)) return false;
     if (f.kind !== 'number' && ['min','max','step','unit'].some(key => f[key] !== undefined)) return false;
     if (f.kind !== 'multi_choice' && (f.minSelections !== undefined || f.maxSelections !== undefined)) return false;
-    if (f.presentation !== undefined && (!['choice','multi_choice'].includes(String(f.kind)) || !['cards', 'compact', 'comparison'].includes(String(f.presentation)))) return false;
+    if (f.presentation !== undefined && (!['choice','multi_choice'].includes(f.kind) || !isStr(f.presentation) || !['cards', 'compact', 'comparison'].includes(f.presentation))) return false;
     if (f.optionDetails !== undefined && (!['choice','multi_choice'].includes(String(f.kind)) || !Array.isArray(f.optionDetails) || f.optionDetails.length > 8 || !Array.isArray(f.options) || new Set(f.optionDetails.map((d) => isObj(d) ? d.option : null)).size !== f.optionDetails.length || !f.optionDetails.every((d) => isObj(d) && onlyKeys(d, ['option', 'description', 'badge', 'icon', 'facts']) && (f.options as unknown[]).includes(d.option) && boundedText(d.description, 180) && (d.facts === undefined || validFacts(d.facts)) && (d.badge === undefined || boundedText(d.badge, 40)) && (d.icon === undefined || ['bowl', 'home', 'basket', 'bank', 'speech', 'document'].includes(String(d.icon)))))) return false;
     if (f.presentation === 'comparison') {
       if (f.kind !== 'choice') return false;
@@ -123,19 +125,29 @@ export function validateScenarioForm(v: unknown): v is ScenarioFormData {
       const max = f.maxSelections === undefined ? f.options.length : f.maxSelections;
       if (typeof min !== 'number' || !Number.isInteger(min) || min < 0 || typeof max !== 'number' || !Number.isInteger(max) || max < Math.max(1,min) || max > f.options.length) return false;
     }
+    if (f.kind === 'revise') return f.options === undefined && boundedText(f.draft, 300) &&
+      Array.isArray(f.suggestions) && f.suggestions.length >= 1 && f.suggestions.length <= 3 &&
+      f.suggestions.every(s => boundedText(s, 300)) && new Set([f.draft, ...f.suggestions]).size === f.suggestions.length + 1;
     if (f.kind === 'text' || f.kind === 'textarea') return f.options === undefined;
-    return (f.kind === 'select' || f.kind === 'choice' || f.kind === 'multi_choice') && Array.isArray(f.options) && f.options.length >= 2 && f.options.length <= 8 &&
+    return (f.kind === 'select' || f.kind === 'choice' || scenarioFieldUsesArray(f.kind)) && Array.isArray(f.options) && f.options.length >= 2 && f.options.length <= 8 &&
       f.options.every((o) => boundedText(o, 120)) && new Set(f.options).size === f.options.length;
   });
 }
 
+export function scenarioFieldUsesArray(kind: string): boolean {
+  return kind === 'multi_choice' || kind === 'compose' || kind === 'sequence';
+}
+
 /** Same value rules at the renderer and authoritative Facade boundary. */
 export function validScenarioFieldValue(field: ScenarioField, value: unknown): value is FormValue {
-  if (field.kind === 'multi_choice') {
+  if (scenarioFieldUsesArray(field.kind)) {
     if (!Array.isArray(value) || value.some(v => typeof v !== 'string') || new Set(value).size !== value.length) return false;
     if (!value.length) return !field.required;
+    if (!value.every(v => field.options!.includes(v))) return false;
+    if (field.kind === 'sequence') return value.length === field.options!.length;
+    if (field.kind === 'compose') return value.length >= 2;
     return value.length >= Math.max(field.required ? 1 : 0, field.minSelections ?? 0) &&
-      value.length <= (field.maxSelections ?? field.options!.length) && value.every(v => field.options!.includes(v));
+      value.length <= (field.maxSelections ?? field.options!.length);
   }
   if (typeof value !== 'string' || value.length > 300) return false;
   if (!value.trim()) return !field.required;

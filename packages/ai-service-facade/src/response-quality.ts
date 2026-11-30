@@ -77,7 +77,7 @@ export function bankingFormFeeIssue(form: ScenarioFormData, history: HistoryItem
     ...(form.summary ?? []).map(row => [form.title, row.label, row.value].join(' ')),
     ...form.fields.flatMap(field => {
       const context = [form.title, field.label, field.helpText ?? '', field.unit ?? ''].join(' ');
-      return [context, ...(field.options ?? []).map(option => context + ' ' + option),
+      return [context, ...[...field.options ?? [], field.draft ?? '', ...field.suggestions ?? []].map(option => context + ' ' + option),
         ...(field.optionDetails ?? []).flatMap(detail => [
           [context, detail.option, detail.description, detail.badge ?? ''].join(' '),
           ...(detail.facts ?? []).map(fact => [context, detail.option, fact.label, fact.value].join(' ')),
@@ -89,9 +89,46 @@ export function bankingFormFeeIssue(form: ScenarioFormData, history: HistoryItem
 
 /** Catch document intake labels without banning complete practice questions. */
 export function bankingDocumentIssue(form: ScenarioFormData): 'banking_document_checklist' | null {
-  const labels = [form.title, form.description, form.submitLabel, ...form.fields.flatMap(field => [field.label, field.helpText ?? ''])];
-  const checklist = /\b(?:required documents|documents (?:you (?:have|can provide)|needed to open)|(?:select|list|upload|enter|provide) (?:the |your )?(?:documents|passport|id number)|giay to (?:bat buoc|ban dang co|ban co the cung cap))\b/;
-  return labels.some(label => checklist.test(plain(label))) ? 'banking_document_checklist' : null;
+  const labels = [form.title, form.submitLabel, ...form.fields.flatMap(field => [field.label, field.helpText ?? ''])];
+  const intake = /\b(?:documents you (?:have|can provide)|(?:select|list|upload|enter|provide) (?:the |your )?(?:documents|passport|id number)|giay to (?:ban dang co|ban co the cung cap))\b/;
+  const required = /\b(?:required documents|documents needed to open|giay to bat buoc)\b/;
+  const checklistLabel = [...labels, form.description].map(plain).some(label =>
+    intake.test(label) || (required.test(label) && !/\b(?:ask|asking|questions?|practi[cs]e)\b/.test(label)));
+  return checklistLabel ? 'banking_document_checklist' : null;
+}
+
+/** Detect an asserted paperwork list before releasing banking dialogue. */
+export function bankingSpokenDocumentIssue(text: string): 'banking_document_checklist' | null {
+  const speech = plain(text);
+  const documentNames = speech.match(/\b(?:cmnd|cccd|can cuoc|chung minh nhan dan|ho chieu|so ho khau|giay to chung minh thu nhap|giay xac nhan cu tru)\b/g) ?? [];
+  return documentNames.length >= 2 &&
+    /\b(?:liet ke|thuong can|bat buoc|can (?:mang|chuan bi|nop|co)|bao gom|gom)\b/.test(speech)
+    ? 'banking_document_checklist' : null;
+}
+
+const paperworkTopic = /\b(?:giay to|ho so|paperwork|documents?)\b/;
+const vietnameseAccountOpening = /\bmo (?:mot )?tai khoan\b/;
+const englishAccountOpening = /\b(?:open(?:ing)? (?:an? |the )?(?:bank )?account|account opening)\b/;
+
+/** Scope the options check to a learner explicitly rehearsing paperwork questions. */
+export function bankingPaperworkPractice(message: string): boolean {
+  const text = plain(message);
+  const opening = vietnameseAccountOpening.test(text) || englishAccountOpening.test(text);
+  return /\b(?:luyen|tap hoi|chon [^.!?]*cau hoi|practi[cs]e|rehearse)\b/.test(text) &&
+    (paperworkTopic.test(text) || (opening && /\b(?:chuan bi gi|what (?:to|should i) (?:prepare|bring))\b/.test(text)));
+}
+
+export function bankingPaperworkOptions(options: readonly string[], message: string): boolean {
+  const request = plain(message);
+  const opening = vietnameseAccountOpening.test(request) || englishAccountOpening.test(request);
+  return new Set(options.map(option => plain(option).trim())).size >= 2 && options.every(option => {
+    const text = plain(option);
+    return option.trim().endsWith('?') && /\b(?:giay to|ho so)\b/.test(text) &&
+      /\b(?:gi|nao|dau|ai|khong)\b/.test(text) &&
+      /\b(?:can|chuan bi|mang|nop|hoi|xem|kiem tra|xac nhan|yeu cau|gom|bao gom|huong dan|cho biet|tim)\b/.test(text) &&
+      !/\b(?:phi|le phi|online|truc tuyen)\b/.test(text) &&
+      (!opening || (vietnameseAccountOpening.test(text) && !/\b(?:rut tien|chuyen tien|mo the|lam the)\b/.test(text)));
+  });
 }
 
 export function massGrams(text: string): number[] {

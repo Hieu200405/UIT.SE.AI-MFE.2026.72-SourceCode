@@ -34,3 +34,10 @@ Người dùng chọn hướng 2, web trước và yêu cầu triển khai ngay.
 
 ## T210 — Đã chốt, thay luồng T209
 Người dùng xác nhận giá trị cốt lõi là AI quyết định UI theo hội thoại và nhận thao tác rồi tiếp tục; triển khai web ngay. T209 biểu mẫu cố định được thay, không phải mô tả sản phẩm cuối.
+## Mở rộng UI sinh động trên web — 2026-11-28
+
+Đã chốt cả ba dạng và chính sách tiếp tục bằng chat, triển khai trong T226.
+
+- Chốt phạm vi tương tác mới. Đề xuất hỗ trợ ba dạng có hành vi riêng: ghép câu từ các cụm từ, sắp xếp các mục đã biết, và biên tập câu tiếng Việt có gợi ý. Agent chọn dạng theo hội thoại. Dạng hiện có vẫn dùng được và Mobile để sau.
+- Chốt hành vi khi thẻ lỗi. T209/T213 và các ca hiện hành có Retry toàn lượt với nhiều lỗi UI. Đề xuất thay bằng một lần sửa thẻ giới hạn, sau đó hoàn tất bằng chat nếu đã có lời thoại hợp lệ. Lượt bị ngắt hoặc thiếu lời thoại giữ đường xử lý lỗi hiện hành.
+- Tiêu chí đề xuất: chạy ca có kiểm soát cho dữ liệu sai, UI quá giới hạn, lỗi khi sửa, giữ ngữ cảnh khi gửi và thao tác bàn phím; sau đó kiểm chứng các dạng mới trên web với Groq thật theo nhiều ngữ cảnh. Đo lỗi hiển thị và tỷ lệ sinh thẻ hợp lệ riêng.

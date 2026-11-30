@@ -26,7 +26,7 @@ export interface AddressingResult {
 
 export interface AddressRule {
   id: string;
-  when: { relationship?: string[]; counterpartGender?: Gender[]; relativeAge?: string[] };
+  when: { relationship?: string[]; counterpartGender?: Gender[]; relativeAge?: string[]; requireExplicitRelativeAge?: boolean };
   result: {
     mode: ResultMode;
     callTerm?: string | null;

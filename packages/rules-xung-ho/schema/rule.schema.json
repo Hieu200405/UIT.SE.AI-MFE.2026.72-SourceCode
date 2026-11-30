@@ -10,7 +10,8 @@
       "properties": {
         "relationship": { "type": "array", "items": { "type": "string" } },
         "counterpartGender": { "type": "array", "items": { "enum": ["male", "female", "unknown"] } },
-        "relativeAge": { "type": "array", "items": { "type": "string" } }
+        "relativeAge": { "type": "array", "items": { "type": "string" } },
+        "requireExplicitRelativeAge": { "type": "boolean" }
       },
       "additionalProperties": false
     },

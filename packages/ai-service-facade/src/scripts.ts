@@ -1,7 +1,6 @@
-// NỘI DUNG MOCK cho demo (chưa kiểm chứng). Câu thoại/ghi chú văn hóa cần người am hiểu tiếng Việt rà soát
-// trước khi đưa vào bản demo (Constitution #13). Mọi ghi chú văn hóa đều phát với verified=false (UI gắn "Sample").
+// Scripted dialogue for local practice. Both engines use the sourced culture catalog below.
 export interface Note { title: string; explanation: string }
-export interface ScriptReply { vi: string; en: string; note?: Note }
+export interface ScriptReply { vi: string; en: string }
 export interface ScenarioScript {
   opening: { vi: string; en: string };
   replies: ScriptReply[];                       // lượt n → replies[min(n, len-1)]
@@ -12,8 +11,7 @@ export const SCRIPTS: Record<string, ScenarioScript> = {
   renting: {
     opening: { vi: 'Chào cháu, cháu muốn hỏi gì về căn phòng?', en: 'Hello, what would you like to ask about the room?' },
     replies: [
-      { vi: 'Điện ba nghìn rưỡi một số. Cháu đặt cọc một tháng nhé?', en: 'Electricity is 3,500 VND per unit. Could you pay one month\u2019s deposit?',
-        note: { title: 'Handing over money', explanation: 'Pass cash with both hands, or your right hand supported by the left. It shows respect, especially when the other person is older.' } },
+      { vi: 'Điện ba nghìn rưỡi một số. Cháu đặt cọc một tháng nhé?', en: 'Electricity is 3,500 VND per unit. Could you pay one month\u2019s deposit?' },
       { vi: 'Cảm ơn cháu. Bác viết giấy nhận tiền cho cháu.', en: 'Thank you. I\u2019ll write you a receipt for the money.' },
       { vi: 'Cháu còn muốn hỏi gì nữa không?', en: 'Is there anything else you\u2019d like to ask?' },
     ],
@@ -59,8 +57,7 @@ export const SCRIPTS: Record<string, ScenarioScript> = {
     opening: { vi: 'Chào cháu, cháu mới chuyển đến đây à?', en: 'Hello, did you just move in?' },
     replies: [
       { vi: 'Cháu ở tầng mấy? Có gì cần giúp thì cứ hỏi cô nhé.', en: 'Which floor are you on? Ask me if you need any help.' },
-      { vi: 'Cháu ăn cơm chưa? Qua nhà cô ăn cơm nhé.', en: 'Have you eaten yet? Come over for a meal.',
-        note: { title: 'Polite invitations', explanation: '\u201CHave you eaten yet?\u201D is often a friendly greeting rather than a firm invitation. If you can\u2019t join, decline warmly and thank them.' } },
+      { vi: 'Cháu ăn cơm chưa? Qua nhà cô ăn cơm nhé.', en: 'Have you eaten yet? Come over for a meal.' },
       { vi: 'Cháu cứ tự nhiên nhé.', en: 'Please make yourself at home.' },
     ],
     hints: [{ text: 'Dạ, cháu chào cô ạ. Cháu mới chuyển đến.', translation: 'Hello. I just moved in.' }, { text: 'Cháu ở tầng ba ạ.', translation: 'I\u2019m on the third floor.' }],
@@ -68,8 +65,7 @@ export const SCRIPTS: Record<string, ScenarioScript> = {
   weddings: {
     opening: { vi: 'Chào cháu, cảm ơn cháu đã đến dự.', en: 'Hello, thank you for coming.' },
     replies: [
-      { vi: 'Cháu ngồi đây ăn với gia đình chú nhé.', en: 'Please sit here and eat with our family.',
-        note: { title: 'Wedding gifts', explanation: 'Guests often give money in a card or envelope rather than a wrapped present.' } },
+      { vi: 'Cháu ngồi đây ăn với gia đình chú nhé.', en: 'Please sit here and eat with our family.' },
       { vi: 'Cháu ăn thêm đi, đừng ngại!', en: 'Have some more, don\u2019t be shy!' },
       { vi: 'Hôm nay vui quá, cảm ơn cháu.', en: 'It\u2019s a happy day, thank you.' },
     ],
@@ -100,18 +96,55 @@ const DICT = new Map<string, string>([
 ]);
 export const translateLearnerMessage = (text: string): string | null => DICT.get(norm(text)) ?? null;
 
-// ---- Ghi chú văn hóa CÓ KIỂM SOÁT (Constitution #6, #13): LLM KHÔNG tự sinh ghi chú; chỉ chọn từ danh sách nhóm soạn, theo từ khóa.
-export interface CulturalNoteDef { id: string; scenarios: string[]; trigger: RegExp; note: Note }
+// Content is reviewed for these specific practice contexts. The model does not author these cards.
+const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+type NoteContext = { learner: string; previousReply: string };
+export interface CulturalNoteDef {
+  id: string;
+  scenarios: string[];
+  matches: (context: NoteContext) => boolean;
+  note: Note;
+  source: { ref: string; verified: boolean };
+}
+
+const gift = /\b(?:qua|mon qua)\b/;
+const wedding = /\b(?:dam cuoi|le cuoi|mung cuoi|tiec cuoi)\b/;
+const memorial = /\b(?:dam gio|le gio|ngay gio|tiec gio)\b/;
+const explicitInvitation = /\b(?:moi .{1,45}(?:qua|sang|den|an|uong|du)|(?:qua|sang) nha .{0,28}(?:an|choi|uong))\b/;
+const negatedInvitation = /\b(?:khong|chua)\s+moi\b/;
+const declined = /\b(?:ban mat roi|ban nen|khong (?:qua|sang|toi|den|du|di|tham gia)(?: .{0,25})? duoc|khong the (?:qua|sang|toi|den|du|di|tham gia|nhan loi))\b/;
+const giftOffer = /\b(?:tang|gui|cho)\b[^.!?]{0,28}\b(?:mon qua|qua nay)\b/;
+
 export const CULTURAL_NOTES: CulturalNoteDef[] = [
-  { id: 'money', scenarios: ['renting', 'market', 'street_food', 'banking'], trigger: /cọc|tiền|nghìn|đồng|trả|thanh toán/i,
-    note: { title: 'Handing over money', explanation: 'Pass cash with both hands, or your right hand supported by the left. It shows respect, especially when the other person is older.' } },
-  { id: 'invitation', scenarios: ['neighbors'], trigger: /ăn cơm|mời|qua nhà/i,
-    note: { title: 'Polite invitations', explanation: '\u201CHave you eaten yet?\u201D is often a friendly greeting rather than a firm invitation. If you can\u2019t join, decline warmly and thank them.' } },
-  { id: 'wedding-gift', scenarios: ['weddings'], trigger: /mừng|quà|phong bì|chúc/i,
-    note: { title: 'Wedding gifts', explanation: 'Guests often give money in a card or envelope rather than a wrapped present.' } },
+  { id: 'cash-handover', scenarios: ['renting', 'market', 'street_food', 'banking'],
+    matches: ({ learner }) => !learner.includes('?') &&
+      !/\b(?:khong|se|muon|dinh|can)\b.{0,24}\b(?:gui|dua|tra|nop)\b/.test(learner) &&
+      (/\b(?:gui|dua|nop)\b[^.!?]{0,28}\b(?:tien mat|tien coc|tien day)\b/.test(learner) ||
+        /\btra\b[^.!?]{0,28}\btien\b[^.!?]{0,16}\bday\b/.test(learner)),
+    note: { title: 'Handing over money', explanation: 'When handing over cash, you can use both hands as a polite gesture.' },
+    source: { ref: 'Vietnam Tourism – Vietnamese etiquette for travellers, Use your hands wisely (S3; applied editorially to cash)', verified: true } },
+  { id: 'declining-invitation', scenarios: ['neighbors'],
+    matches: ({ learner, previousReply }) => explicitInvitation.test(previousReply) && !negatedInvitation.test(previousReply) && declined.test(learner),
+    note: { title: 'Declining an invitation', explanation: 'If you can’t make it, thank the host and say you can’t come. You can give a brief reason if you like. For example: “Dạ, cháu cảm ơn cô. Tối nay cháu bận mất rồi ạ.”' },
+    source: { ref: 'Vương Thị Hải Yến (2022), §4.2.1, p. 121; Nguyễn & Lê (2021), §3.2, pp. 85–86', verified: true } },
+  { id: 'receiving-gift', scenarios: ['neighbors'],
+    matches: ({ learner, previousReply }) => !learner.includes('?') &&
+      !/\b(?:khong|chua|dinh|se) (?:dam |the |xin )?nhan\b/.test(learner) &&
+      (/\b(?:xin nhan|nhan mon qua nay)\b/.test(learner) && gift.test(learner) ||
+        /\b(?:chau|em|toi|minh) xin a\b/.test(learner) && giftOffer.test(previousReply) &&
+          !/\b(?:khong|chua)\s+(?:tang|gui|cho)\b/.test(previousReply)),
+    note: { title: 'Receiving a gift', explanation: 'When you accept a gift, a short, warm response is enough. Choose words that fit your relationship with the giver. For example: “Dạ, cháu xin ạ. Cháu cảm ơn cô!”' },
+    source: { ref: 'Đặng Thị Thu Hương & Bùi Thị Kiều Giang, Communication Contexts in Vietnamese Culture, p. 192', verified: true } },
+  { id: 'wedding-envelope', scenarios: ['weddings'],
+    matches: ({ learner, previousReply }) => !memorial.test(learner) &&
+      !/\b(?:xin )?nhan (?:mon )?(?:qua|phong bi)\b/.test(learner) &&
+      (wedding.test(learner) || wedding.test(previousReply) && !memorial.test(previousReply)) &&
+      /\b(?:qua mung|phong bi|tien mung|mung cuoi)\b/.test(learner),
+    note: { title: 'Wedding gifts', explanation: 'At many weddings, guests give money in an envelope. If you’re unsure, ask someone close to the couple. For example: “Dạ, cháu gửi chút quà mừng ạ.”' },
+    source: { ref: 'Peter Cowan, Viet Nam News, A survival guide for Vietnamese weddings, Gifts (S5)', verified: true } },
 ];
-/** Chọn tối đa 1 ghi chú chưa hiển thị trong buổi này, theo tình huống + từ khóa trong lời người học và câu trả lời. */
-export function pickCulturalNote(scenarioId: string, texts: string[], shown: Set<string>): CulturalNoteDef | null {
-  const hay = texts.join(' ');
-  return CULTURAL_NOTES.find((n) => n.scenarios.includes(scenarioId) && !shown.has(n.id) && n.trigger.test(hay)) ?? null;
+
+export function pickCulturalNote(scenarioId: string, context: NoteContext, shown: Set<string>): CulturalNoteDef | null {
+  const normalized = { learner: fold(context.learner), previousReply: fold(context.previousReply) };
+  return CULTURAL_NOTES.find(note => note.scenarios.includes(scenarioId) && !shown.has(note.id) && note.matches(normalized)) ?? null;
 }

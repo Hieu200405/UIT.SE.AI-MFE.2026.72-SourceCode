@@ -72,3 +72,10 @@ AC: schema additive cho presentation cards/compact, optionDetails và summary c�
 
 ## T224
 UI do model sinh có thể chọn nhiều mục, nhập lượng có đơn vị và so sánh/chuẩn bị/luyện câu/xem lại theo ngữ cảnh. Không bắt buộc UI ở mỗi lượt. Purpose chỉ mô tả ý định tương tác, không chuyển trạng thái quy trình. Các controls vẫn trong registry đóng, có validation và bảo toàn Retry/receipt.
+## T226
+
+Web hỗ trợ ghép câu từ cụm từ, sắp xếp thứ tự và sửa câu tiếng Việt có gợi ý. Người học kiểm tra kết quả trước khi gửi và có thể tiếp tục bằng chat bất cứ lúc nào. Agent chọn tương tác theo ngữ cảnh.
+
+## T227 — Bản sắc Việt trong giao diện web
+
+Practice và Chat dùng hình ảnh đời thường ở Việt Nam, màu ngói nung, vàng nghệ và xanh cửa chớp. Ba nhóm tình huống có dấu hiệu trực quan riêng. Màn hẹp vẫn đọc và thao tác được. Điều hướng, bộ lọc và thao tác luyện giữ tiếng Anh.

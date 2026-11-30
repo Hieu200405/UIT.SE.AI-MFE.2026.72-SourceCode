@@ -1,13 +1,16 @@
 import type { AddressCardData, ChatRequest, Profile, Scenario, StreamEvent } from '@app/shared-types';
 import { resolveAddressTerms } from '../../rules-xung-ho/src/index.ts';
 import type { AddressRule, AddressingResult } from '../../rules-xung-ho/src/index.ts';
-import { SCRIPTS, translateLearnerMessage } from './scripts.ts';
+import { pickCulturalNote, SCRIPTS, translateLearnerMessage } from './scripts.ts';
+import type { HistoryItem } from './prompt.ts';
 
 /** Một bước phát: sự kiện + độ trễ trước khi phát, hoặc `stall` (giữ kết nối, không gửi gì nữa – mô phỏng treo). */
 export type PlanStep = { event: StreamEvent; delayMs: number } | { stall: true };
 export interface TurnContext {
   scenario: Scenario; profile: Profile; turnIndex: number; rules: AddressRule[];
   devTriggers?: boolean;            // /error, /timeout chỉ có hiệu lực khi bật (môi trường phát triển)
+  history?: HistoryItem[];
+  notesShown?: Set<string>;
 }
 
 const CLARIFY_RE = /nên gọi (người đó )?thế nào|how (should|do) i (address|call)/i;
@@ -61,14 +64,27 @@ export function analyzeMessage(msg: string, ctx: TurnContext): Analysis {
 export const addressCardStep = (rid: string, fix: AddressCardData, delayMs = 80): PlanStep =>
   ({ delayMs, event: { type: 'ui_card', requestId: rid, card: { type: 'address', data: fix } } });
 
-/** Câu trả lời theo kịch bản (mock, hoặc dự phòng khi LLM lỗi) + ghi chú văn hóa theo kịch bản + done. */
-export function scriptedReplySteps(rid: string, ctx: TurnContext): PlanStep[] {
+export function culturalNoteStep(req: ChatRequest, ctx: TurnContext): PlanStep | null {
+  if (req.kind !== 'message' || req.interaction || !req.message || !ctx.notesShown) return null;
+  const last = ctx.history?.at(-1);
+  const previousReply = last?.role === 'assistant' ? last.text.split('\nInteractive question:')[0] : '';
+  const note = pickCulturalNote(ctx.scenario.id, { learner: req.message, previousReply }, ctx.notesShown);
+  if (!note) return null;
+  ctx.notesShown.add(note.id);
+  return { delayMs: 60, event: { type: 'ui_card', requestId: req.requestId,
+    card: { type: 'cultural_note', data: { ...note.note, verified: note.source.verified } } } };
+}
+
+/** Câu trả lời theo kịch bản cho mock và dự phòng. */
+export function scriptedReplySteps(req: ChatRequest, ctx: TurnContext): PlanStep[] {
+  const rid = req.requestId;
   const script = SCRIPTS[ctx.scenario.id];
   const reply = script.replies[Math.min(ctx.turnIndex, script.replies.length - 1)];
   const steps: PlanStep[] = [];
   for (const w of chunkWords(reply.vi)) steps.push({ delayMs: 25, event: { type: 'text_delta', requestId: rid, partId: 'p1', text: w } });
   steps.push({ delayMs: 40, event: { type: 'text_delta', requestId: rid, partId: 'p1', text: '', translation: reply.en } });
-  if (reply.note) steps.push({ delayMs: 80, event: { type: 'ui_card', requestId: rid, card: { type: 'cultural_note', data: { ...reply.note, verified: false } } } });
+  const note = culturalNoteStep(req, ctx);
+  if (note) steps.push(note);
   steps.push({ delayMs: 20, event: { type: 'done', requestId: rid } });
   return steps;
 }
@@ -102,12 +118,13 @@ export function planTurn(req: ChatRequest, ctx: TurnContext): PlanStep[] {
   }
   if (a.kind === 'dev-timeout') { say('Để bác xem… ', ''); steps.push({ stall: true }); return steps; }
   if (a.kind === 'clarify') { // thiếu hoàn toàn ngữ cảnh (TC-XH-15): hỏi làm rõ, không đoán
-    steps.push({ delayMs: 60, event: { type: 'needs_clarification', requestId: rid, question: a.result.clarifyQuestion ?? '', assumptions: a.result.assumptions, options: CLARIFY_OPTIONS } });
+    const example = a.result.openingExample ? ` You can ask: “${a.result.openingExample}”` : '';
+    steps.push({ delayMs: 60, event: { type: 'needs_clarification', requestId: rid, question: (a.result.clarifyQuestion ?? '') + example, assumptions: a.result.assumptions, options: CLARIFY_OPTIONS } });
     return steps;
   }
   const tr = translateLearnerMessage(msg);
   if (tr) steps.push({ delayMs: 40, event: { type: 'user_translation', requestId: rid, translation: tr } });
   if (a.fix) steps.push(addressCardStep(rid, a.fix));
-  steps.push(...scriptedReplySteps(rid, ctx));
+  steps.push(...scriptedReplySteps(req, ctx));
   return steps;
 }
