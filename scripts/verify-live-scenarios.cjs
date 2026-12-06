@@ -60,6 +60,11 @@ const save = () => fs.writeFileSync(path.join(output,'report.json'),JSON.stringi
   browser=await chromium.launch({executablePath:process.env.PW_CHROMIUM_PATH || undefined,headless:true});
   const selected = process.env.LIVE_SCENARIOS ? process.env.LIVE_SCENARIOS.split(',') : cases.map(c=>c.id);
   if(selected.some(id=>!cases.some(c=>c.id===id))) throw new Error('Unknown LIVE_SCENARIOS id');
+  report.run = {
+    browser: browser.version(), binary: process.env.PW_CHROMIUM_PATH ? path.basename(process.env.PW_CHROMIUM_PATH) : 'Chromium',
+    scenarios: selected, retryRateLimit: process.env.LIVE_RETRY_RATE_LIMIT === '1',
+    bankPaperwork: process.env.LIVE_BANK_PAPERWORK === '1', paceMs: pace,
+  };
   for(const scenario of selected.map(id=>cases.find(c=>c.id===id))){
     if(report.cases.length) await new Promise(resolve=>setTimeout(resolve,pace));
     const context=await browser.newContext({viewport:{width:1280,height:900}});
@@ -89,7 +94,8 @@ const save = () => fs.writeFileSync(path.join(output,'report.json'),JSON.stringi
         }
       }
       if(await page.getByTestId('chat-error').count()) throw new Error(scenario.id+': '+await page.getByTestId('chat-error').innerText());
-      const speech=await page.getByTestId('agent-text').last().innerText();
+      const speech=await page.getByTestId('agent-text')
+        .filter({hasNotText:/^The interactive question could not be displayed\. You can continue in the chat\.$/}).last().innerText();
       result.turns.push({input,speech}); save();
       const issue=dialogueIssue(speech,history,input) || (scenario.id === 'market' ? marketIssue(speech,history,input) : scenario.id === 'banking' ? bankingFeeIssue(speech,history,input) : null);
       if(process.env.LIVE_BANK_FEES === '1' && scenario.id === 'banking' && input.startsWith('Trong bài tập giả định này') && !dongAmounts(speech).includes(10000)) throw new Error('Learner-supplied practice fee was not retained');

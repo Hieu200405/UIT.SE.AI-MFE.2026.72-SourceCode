@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <symbol id="village-prop" viewBox="0 0 100 82">
+      <path d="M6 70c19-4 55-4 85 0" fill="none" stroke="#c9d8c9" stroke-width="2.5" />
+      <path d="M21 34h56v30a5 5 0 0 1-5 5H26a5 5 0 0 1-5-5z" fill="#fff2d9" stroke="#67565e" stroke-width="2.5" />
+      <path d="M12 36Q22 31 34 17q4-5 9-5h15q5 0 9 5 10 13 20 17 4 4-1 7H16q-5-1-4-5z" fill="#eda9a0" stroke="#67565e" stroke-width="2.5" />
+      <path d="M34 39l10-19m10 0 10 19m-42-6h56" fill="none" stroke="#9b6867" stroke-width="1.5" />
+      <path d="M43 67V49q0-4 4-4h7q4 0 4 4v18" fill="#badbca" stroke="#67565e" stroke-width="2.2" />
+      <path d="M28 48h7v7h-7m47 7q-4-6 1-10 7 0 9 7 4-4 8-1 2 4-2 8" fill="#cbe1bd" stroke="#67565e" stroke-width="2" />
+    </symbol>
+  </defs>
+  <g fill="none" stroke="#6b5b64" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#f8e8c7" stroke="none" d="M0 0h640v360H0z" />
+    <circle cx="458" cy="77" r="39" fill="#f7cd6e" stroke="#bb9b6e" stroke-width="2.5" />
+    <g class="cloud-drift">
+      <path transform="translate(119 63) scale(1.13)" d="M0 34Q-1 22 13 19q6-19 28-18 16 0 23 14 17-2 20 13 1 13-15 13H14Q3 41 0 34Z" fill="#fff9eb" stroke-width="2.6" />
+      <path transform="translate(514 80) scale(0.75)" d="M0 34Q-1 22 13 19q6-19 28-18 16 0 23 14 17-2 20 13 1 13-15 13H14Q3 41 0 34Z" fill="#fff9eb" stroke-width="2.6" />
+      <path transform="translate(296 43) scale(0.58)" d="M0 34Q-1 22 13 19q6-19 28-18 16 0 23 14 17-2 20 13 1 13-15 13H14Q3 41 0 34Z" fill="#fff9eb" stroke-width="2.6" />
+    </g>
+    <path d="M-8 205Q54 132 136 182q48-54 127 0 63-50 118-6 101-75 272 1v97H-8Z" fill="#d3debb" stroke="none" />
+    <path d="M-8 221q100-65 192-18 77-42 153-1 117-61 316 12v66H-8Z" fill="#bbcfac" stroke="none" />
+  </g>
+  <g fill="none" stroke="#67565e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-10 233Q83 200 173 229q60 13 139-5 145-29 342 4v158H-10Z" fill="#d6e3bb" stroke="none" />
+    <path d="M-10 303q128-28 244 4 129 31 421-9v80H-10Z" fill="#b6cd9c" opacity=".53" stroke="none" />
+    <g transform="translate(464 80) scale(1.38)">
+      <path d="M39 110V56h16v54" fill="#9d7363" />
+      <path d="M10 68Q-1 62 4 48 9 34 23 36 17 19 32 13 43 8 54 18 63 2 81 11 97 18 91 34 109 41 104 58 99 73 84 73H26Z" fill="#a9c28c" />
+      <path d="M24 46q10 1 17 12m39-23q-6 8-13 11" fill="none" stroke-width="2.5" opacity=".42" />
+    </g>
+    <g transform="translate(282 137) scale(0.8)">
+      <path d="M39 110V56h16v54" fill="#9d7363" />
+      <path d="M10 68Q-1 62 4 48 9 34 23 36 17 19 32 13 43 8 54 18 63 2 81 11 97 18 91 34 109 41 104 58 99 73 84 73H26Z" fill="#c0d2a5" />
+      <path d="M24 46q10 1 17 12m39-23q-6 8-13 11" fill="none" stroke-width="2.5" opacity=".42" />
+    </g>
+    <path d="M179 360Q234 275 352 267q61-2 115-29l27 18q-20 29-120 44-64 14-83 60z" fill="#f9e0b7" stroke="#ad8f77" stroke-width="2.5" />
+    <use href="#village-prop" width="100" height="82" transform="translate(307 98) scale(2.52)" />
+    <path d="M542 241h63m-57-13v28m23-25v26m24-27v26" fill="none" stroke="#936b5d" stroke-width="6" />
+    <path d="M543 284q-3-10-8-14m8 14q2-8 7-13m-7 13q6-5 11-3" fill="none" stroke="#75917a" stroke-width="2.8" />
+    <path d="M345 325q-3-10-8-14m8 14q2-8 7-13m-7 13q6-5 11-3" fill="none" stroke="#75917a" stroke-width="2.8" />
+    <path d="M232 274q-3-10-8-14m8 14q2-8 7-13m-7 13q6-5 11-3" fill="none" stroke="#75917a" stroke-width="2.8" />
+    <g class="env-sprite drifting" transform="translate(247 145)">
+      <path d="M3 11Q-4 6 1 1q12-3 13 4-2 6-11 6Z" fill="#fff2ba" stroke="#ad7b5c" stroke-width="2" />
+    </g>
+    <g class="env-sprite drifting late" transform="translate(544 165)">
+      <path d="M3 11Q-4 6 1 1q12-3 13 4-2 6-11 6Z" fill="#fff2ba" stroke="#ad7b5c" stroke-width="2" />
+    </g>
+  </g>
+</svg>

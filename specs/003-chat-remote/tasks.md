@@ -84,6 +84,11 @@ T213: triển khai và kiểm thử code hoàn tất; build/lint/web+mobile type
 
 - Files: specs/003-chat-remote/{spec,plan,tasks}.md; apps/chat-remote/src/ui/{PracticeScreen,Sidebar,ChatScreen,VietnamScene}.tsx; apps/chat-remote/src/styles.css; apps/chat-remote/src/assets/{vietnam-street,vietnam-neighbours,vietnam-townhouse}.jpg; tests/e2e/mfe.spec.ts.
 - AC: ba ảnh nội bộ và nhóm tình huống phân biệt được, không thêm khẳng định văn hóa; build, lint, test, Edge desktop và 390px; chức năng chọn tình huống, bộ lọc và UI động tiếp tục hoạt động.
+
+## T236 — Thiết kế lại Practice và Chat web
+
+- Files: specs/003-chat-remote/{spec,plan,tasks}.md; apps/chat-remote/src/{styles.css,ui/PracticeScreen.tsx,ui/ChatScreen.tsx,ui/MessageList.tsx}.
+- AC: bố cục điều hướng vào bài rõ, phân biệt các nhóm và trạng thái, phân cấp lời thoại tiếng Việt với bản dịch, hỗ trợ bàn phím và 390px. Giữ hành vi chọn tình huống và thẻ tương tác. Tham khảo Busuu và Memrise. Kiểm build, lint, typecheck và Edge E2E.
 - Kết quả: build bốn MFE, lint, typecheck và npm test qua. Edge E2E 39/39 qua, ba ca Practice/Chat liên quan chạy lại và đạt sau chỉnh tỷ lệ ảnh và kiểu chữ. Đã xem ảnh desktop và 390 px.
 
 Ảnh dùng ImageGen tích hợp. Prompt đã dùng:
@@ -91,3 +96,5 @@ T213: triển khai và kiểm thử code hoàn tất; build/lint/web+mobile type
 - `vietnam-street.jpg` — Wide landscape editorial lifestyle photograph for a Vietnamese language practice website, 3:2 crop-safe. Everyday Vietnamese neighborhood at early morning: low-rise urban tube houses with weathered cream plaster and painted teal shutters, a sidewalk phở stall with brushed steel noodle pot and low red stools, baskets of green mangoes and dragon fruit at a neighboring produce stand, a parked bicycle, tropical foliage, one or two natural candid distant customers. Layered depth, comfortable visual contrast, warm terracotta, deep green, saffron and late morning light. Pleasant, contemporary, lived-in Vietnam. Main details in center of frame. No overlaid text, no legible signage, no logos, no watermarks, no infographic.
 - `vietnam-neighbours.jpg` — Landscape candid editorial photo for a Vietnamese practice website, an intimate everyday conversation between two Vietnamese neighbours at a green-painted doorway of a modest yellow-plaster Vietnamese townhouse in a leafy alley, bougainvillea above, patterned cement tile step, warm dusk daylight, lived-in and relaxed, natural skin tones, terracotta and deep green, no text, logos or watermarks. Compose for a short panoramic card crop with people faces near eye-level center.
 - `vietnam-townhouse.jpg` — Landscape editorial photograph for a Vietnamese practice website, a quiet contemporary Vietnamese neighborhood street with a narrow yellow-plaster townhouse, blue-green louvered shutters and a teal metal gate, textured patterned cement tiles, potted kumquat near the door, a parked scooter, soft morning light. An everyday setting for conversations about renting and local services, no people needed, no flags, text, logos or watermarks. Center key details for a short panoramic crop.
+
+T236 kiểm chứng: build, lint, typecheck và Edge E2E 40/40 đạt. Kiểm trực tiếp Practice và Chat ở 1280px và 390px, gồm phím Enter đến danh mục, lọc Social và đặt lại All scenarios. Ảnh tại test-results/t236-preview.

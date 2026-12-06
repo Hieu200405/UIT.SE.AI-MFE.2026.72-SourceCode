@@ -64,3 +64,9 @@ Chế độ đo nghiệm thu ghi kết quả xác thực của từng thẻ theo
 ## T228
 
 Chạy tuần tự cùng model thật và một Facade local, giữ thời gian giãn yêu cầu để tránh dồn quota. Dùng log audit đối chiếu thẻ ban đầu và thẻ hợp lệ sau sửa với báo cáo Edge. Sửa lỗi tái hiện được rồi chạy lại đủ tám nếu lượt đầu chưa đạt.
+
+T234: dùng lại nhánh phục hồi sớm và giữ giới hạn hai lần gọi cho stream chính. Sửa schema bằng ví dụ ngắn, bỏ trang trí tùy chọn. Báo cáo Edge ghi cấu hình Retry và tách thông báo lỗi riêng của thẻ khỏi lời nhân vật. Khi bị 429, chờ hết thời hạn do Groq trả về trước một đợt mới.
+
+T235: ghi ca kiểm riêng cho từng tình huống. Đọc dữ liệu thật từ thẻ và DOM trên Edge, kiểm lựa chọn gửi đi, biên nhận và lời thoại sau đó. Khi phát hiện lỗi, thêm kiểm thử hồi quy vào vùng Facade chịu trách nhiệm và chạy lại với Groq.
+
+T237: bật tài khoản khi có SQLite và origin web. Cookie HttpOnly, origin xác định, scrypt, OAuth code với state và PKCE, Google sub duy nhất. Namespace riêng cho tài khoản. Host sở hữu UI Account và truyền chế độ cookie cho Remote.

@@ -19,8 +19,5 @@
     "apps/*/src",
     "packages/shared-types/src",
     "packages/event-bus/src"
-  ],
-  "exclude": [
-    "apps/mobile"
   ]
 }

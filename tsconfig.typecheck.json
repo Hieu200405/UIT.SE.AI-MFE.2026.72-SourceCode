@@ -22,8 +22,5 @@
     "packages/ai-service-facade/src/engine.ts",
     "packages/chat-state/src",
     "packages/chart-geometry/src"
-  ],
-  "exclude": [
-    "apps/mobile"
   ]
 }

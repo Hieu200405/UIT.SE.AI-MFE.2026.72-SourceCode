@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import { eventBus } from '@app/event-bus';
 import type { FacadeClient } from '@app/facade-client';
 import type { ProgressSnapshot, Scenario, ScenarioGroup, ScenarioStatus } from '@app/shared-types';
 import { Icon } from './Icons';
-import { VietnamScene } from './VietnamScene';
 import { ICON } from './Sidebar';
+
+const guide = new URL('../assets/cutit-greeting.webp', import.meta.url).href;
 
 const GROUPS: Array<[ScenarioGroup, string]> = [['administrative', 'Administrative'], ['daily_life', 'Daily life'], ['social', 'Social']];
 const groupLabel = Object.fromEntries(GROUPS);
@@ -18,6 +19,7 @@ function Badge({ status }: { status: ScenarioStatus }) {
 export function PracticeScreen({ client, onPick }: { client: FacadeClient; onPick: (s: Scenario) => void }) {
   const [data, setData] = useState<{ scenarios: Scenario[]; progress: ProgressSnapshot | null } | 'loading' | 'error'>('loading');
   const [filter, setFilter] = useState<Set<ScenarioGroup>>(new Set());
+  const catalogId = useId();
 
   const load = useCallback(() => {
     setData((d) => (typeof d === 'string' ? 'loading' : d));
@@ -54,7 +56,7 @@ export function PracticeScreen({ client, onPick }: { client: FacadeClient; onPic
             <span className="chat:scenario-card-top">
               <span className="chat:scenario-icon"><Icon name={ICON[s.icon] ?? 'speech'} /></span>
               <span>{groupLabel[s.group]}</span>
-              <span className="chat:scenario-arrow" aria-hidden="true">{'↗︎'}</span>
+              <span className="chat:scenario-arrow" aria-hidden="true">→</span>
             </span>
             <span className="chat:scenario-card-main">
               <span id={`practice-name-${s.id}`} className="chat:scenario-name">{s.title}</span>
@@ -71,17 +73,21 @@ export function PracticeScreen({ client, onPick }: { client: FacadeClient; onPic
     <div data-testid="practice-screen" className="chat:practice-vietnam">
       <div className="chat:vietnam-hero">
         <div className="chat:hero-copy">
-          <span className="chat:local-eyebrow">VIETNAMESE FOR REAL LIFE</span>
-          <h1 lang="vi" className="chat:hero-greeting"><span>Xin chào,</span><span>Việt Nam.</span></h1>
-          <p>Order a bowl of phở, shop for fruit, or get to know a neighbour. Practise the Vietnamese you’ll use in everyday life.</p>
+          <p lang="vi" className="chat:story-label">HỘI THOẠI · CU TÍT</p>
+          <h1 className="chat:hero-greeting" lang="vi">Góc kể chuyện đầu ngõ</h1>
+          <p>Order <span lang="vi">phở</span>, shop at the market or meet a neighbour. Pick a situation and start a conversation.</p>
+          <a className="chat:catalog-link" href={`#${catalogId}`}>Explore scenarios <span aria-hidden="true">↓</span></a>
         </div>
-        <div className="chat:hero-art"><VietnamScene hero /></div>
+        <div className="chat:hero-art"><img className="chat:story-guide" src={guide} alt="Cu Tít" /></div>
       </div>
-      <div className="chat:practice-intro"><h2>What do you want to practice today?</h2></div>
-      <div className="chat:scene-filters" role="group" aria-label="Filter by group">
-        {GROUPS.map(([g, label]) => (
-          <button key={g} data-scenario-group={g} aria-pressed={filter.has(g)} onClick={() => toggle(g)}
-            className="chat:scene-filter">{label}</button>))}
+      <div id={catalogId} className="chat:practice-intro">
+        <h2>What do you want to practice today?</h2>
+        <div className="chat:scene-filters" role="group" aria-label="Filter by group">
+          <button type="button" aria-pressed={filter.size === 0} onClick={() => setFilter(new Set())} className="chat:scene-filter">All scenarios</button>
+          {GROUPS.map(([g, label]) => (
+            <button key={g} type="button" data-scenario-group={g} aria-pressed={filter.has(g)} onClick={() => toggle(g)}
+              className="chat:scene-filter">{label}</button>))}
+        </div>
       </div>
       {body}
     </div>

@@ -11,12 +11,12 @@ const DEFAULTS: RemoteProps = { facadeUrl: 'http://localhost:4000', flags: { hin
 
 export default function ChatApp(props: Partial<RemoteProps>) {
   const cfg = { ...DEFAULTS, ...props };
-  const client = useMemo(() => createFacadeClient({ baseUrl: cfg.facadeUrl }), [cfg.facadeUrl]);
+  const client = useMemo(() => createFacadeClient({ baseUrl: cfg.facadeUrl, accountCookies: props.accountId !== undefined, accountId: props.accountId }), [cfg.facadeUrl, props.accountId]);
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [crash, setCrash] = useState(false);
   if (crash) throw new Error('chat render error (demo)');   // kích hoạt bằng gõ "/crash"
   return (
-    <section data-testid="chat" className="chat:text-stone-900">
+    <section data-testid="chat" className="chat:cutit-shell">
       {scenario
         ? <ChatScreen client={client} scenario={scenario} flags={cfg.flags} idleTimeoutMs={cfg.streamIdleTimeoutMs} onBack={() => setScenario(null)} onCrash={() => setCrash(true)} />
         : <PracticeScreen client={client} onPick={setScenario} />}

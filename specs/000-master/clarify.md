@@ -27,3 +27,16 @@ T207: quyết định D1–D4 tại docs/acceptance/content-sources.md. Các ngu
 T229: cần duyệt bối cảnh cụ thể được phép dùng ở D1, hai hướng chỉnh ở D2, câu giải thích và cách hỏi lại ở D3, cùng nội dung và trigger cho từng thẻ C1–C3 và thẻ nhận quà riêng ở D4. Mục D4 cần ghi rõ cách phân biệt nhận quà với quà cưới và đám giỗ, và phân biệt lời từ chối với lời chào hỏi ở CUL-03.
 
 Người dùng giao Codex duyệt biên tập D1–D4 theo tiêu chí nói tự nhiên trong đúng vai và ngữ cảnh. Đã ghi bản chốt, mẫu lời thoại và giới hạn từng thẻ tại docs/acceptance/content-sources.md. Ca dương CUL-02 và việc áp dụng bản chốt vào runtime thuộc bước triển khai tiếp theo.
+
+## Cần xác nhận cho Cu Tít web — 2026-12-06
+
+- Phê duyệt mở task Txxx và danh sách Files cho ba nhóm: giao diện web, tính năng web mới được duyệt và tách Mobile khỏi repo. T236 chỉ bao phủ Practice/Chat của thiết kế trước, T237 chỉ bao phủ tài khoản web.
+- Dùng HTML được gửi `CuTit-Toi-De-Doc.html` làm bản chuẩn thị giác cho cả theme sáng/tối? Handoff gọi tên bản HTML khác và ghi theme tối còn chờ duyệt.
+- Chọn các nhóm tính năng mẫu cần chạy thật trong đợt này: lộ trình/bài học, công cụ luyện (phát âm/phương ngữ/camera), bạn bè/nhắn tin/gọi, góp ý/quản trị. Constitution hiện loại trừ chấm phát âm, leaderboard/badge và gamification trang trí. XP/tem/streak cần chốt phạm vi trước khi đưa vào task.
+- Khi tách Mobile, xác nhận thành viên phụ trách đã có bản bàn giao hoặc cần giữ một mốc Git trước khi xóa mã nguồn native, cấu hình và tài liệu tích hợp Mobile. Web responsive vẫn thuộc phạm vi web.
+
+## Quyết định ngày 2026-12-06
+
+CuTit-Toi-De-Doc.html là bản chuẩn web cho theme sáng và tối. Phạm vi bao gồm toàn bộ nhóm tính năng Cu Tít web trong bản tham chiếu và tài liệu bàn giao, gồm cả các luồng hiện đang mô phỏng. Hai thành viên đã đồng ý cập nhật hiến chương. Native Mobile đã có repo riêng và được gỡ khỏi repo này. Web responsive vẫn thuộc phạm vi. Hai tệp FIG/CSV ngoài phạm vi.
+
+Người dùng chốt camera ở mức giao diện xem trước, không yêu cầu quyền thiết bị. Phát âm gồm nghe mẫu, ghi âm và nghe lại bản ghi.

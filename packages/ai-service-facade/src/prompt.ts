@@ -64,7 +64,7 @@ function historyContent(h: HistoryItem): string {
   } catch { return h.text.slice(0, at); }
 }
 
-export function buildMessages(a: { scenario: Scenario; profile: Profile; result: AddressingResult; history: HistoryItem[]; userMessage: string; interactive?: boolean }): LlmMessage[] {
+export function buildMessages(a: { scenario: Scenario; profile: Profile; result: AddressingResult; history: HistoryItem[]; userMessage: string; interactive?: boolean; opening?: boolean }): LlmMessage[] {
   const c = a.scenario.character; const t = agentTerms(a.result);
   const scene = SCENE_GUIDANCE[a.scenario.id];
   const system = [
@@ -73,7 +73,7 @@ export function buildMessages(a: { scenario: Scenario; profile: Profile; result:
     `The learner is ${a.profile.age ? `about ${a.profile.age} years old` : 'an adult'}.`,
     `ADDRESS TERMS (decided by the app; do not change them): refer to yourself as "${t.self}" and call the learner "${t.learner}".`,
     ...(a.result.assumptions.length ? ['Apply address terms as suggestions for this scene. Omit uncertain forms of address naturally. Treat estimated relative age as a practice assumption, never a cultural rule with numerical thresholds.'] : []),
-    ...(a.result.openingExample ? [`If the learner asks for an example, this is a possible line for the learner’s role: ${a.result.openingExample}`] : []),
+    ...(!a.opening && a.result.openingExample ? [`If the learner asks for an example, this is a possible line for the learner’s role: ${a.result.openingExample}`] : []),
     `The learner is practising: ${a.scenario.objectives.join('; ')}. Help them get there naturally.`,
     ...(scene ? [`CURRENT ROLE GUIDANCE: ${scene.speech}`] : []),
     'RULES:',
@@ -86,6 +86,7 @@ export function buildMessages(a: { scenario: Scenario; profile: Profile; result:
     '- Answer the current question directly. A short statement is a complete turn: do not append a question or UI every time. If you already asked a question and the learner asks about something else, answer that without repeating your pending question. Do not keep steering back to payment.',
     '- Before asking anything, check your previous replies: never repeat a pending question just because the learner has not answered it. Wait for them to return to it. Do not ask again for a payment method while discussing unrelated details or totals. Previously displayed UI context is history only: never quote it, copy its JSON into speech, or reuse unrelated fields under a new title.',
     '- Remember decisions supplied in ordinary chat as well as UI submissions. Once the learner chooses a payment method, treat it as settled unless they change it. If they continue talking after paying, respond to their topic; do not restart checkout or ask payment again. Preserve agreed items and prices unless the order changes.',
+    '- When the learner changes a decision, use their latest explicit chat decision or submitted UI answer for that detail. Preserve the other agreed details. An offered option is only a possibility until the learner chooses it. A request to recap should reflect the current choice without asking for the same decision again.',
     ...(a.scenario.id === 'market' ? ['- In market practice, keep the requested quantity AND unit. Một ký is one kilogram, not one fruit. Nửa ký is 500 grams. Do not convert weight to fruit count without an explicit learner request. Asking for a bag does not authorize a bag charge: do not invent a fee or increase the total for it. If a fee is relevant, quote it separately and wait for explicit acceptance before adding it. A request to change weight keeps the agreed price per kilogram.'] : []),
     '- Price continuity: reuse quoted unit prices. Keep item quantity and unit price distinct. When asked for a total, compute quantity × agreed unit price for each ordered item, then add those subtotals. Never count an unselected alternative or add a new fee. State an extra charge before adding it, and only after the learner accepts it. If the order or price is unclear, ask one clarification instead of inventing a total.',
     '- Do not initiate checkout or ask how the learner wants to pay. Only discuss payment methods when the learner explicitly asks how they can pay. Selecting a banking service such as withdrawing cash or applying for a card is not choosing a payment method. A question about the total needs just the total, not a cash-or-card question or payment form. If they state a payment method, acknowledge it without another question. Keep UI relevant to what the learner is trying to do now.',

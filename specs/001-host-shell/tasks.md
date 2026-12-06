@@ -16,3 +16,5 @@
 ## Kết quả kiểm chứng (npm test + npx playwright test)
 Unit/contract: xưng hô 20, contract 9, tình huống 12, event-bus 6, CSS 4. e2e: 6/6 (routing, singleton, lỗi+Retry, Error Boundary, event-bus xuyên Remote, CSS).
 Đột biến đã thử (đều bị test bắt): bỏ `shared` ở Remote; bỏ `@app/event-bus` khỏi shared.
+
+T237: phạm vi và nghiệm thu tại ../002-ai-service-facade/tasks.md.

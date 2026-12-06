@@ -24,13 +24,15 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
   const rid = req.requestId;
   const interactive = req.interactive === true;
   if (!opts.llm || req.kind === 'hint' || (req.kind === 'open' && !interactive)) { yield* planTurn(req, ctx); return; }
-  const msg = req.kind === 'open' ? 'Begin this practice conversation. Decide whether a helpful interaction is needed now.' : (req.message ?? '').trim();
+  const msg = req.kind === 'open'
+    ? `Open this conversation in character as the ${ctx.scenario.character.roleLabel}. Greet the learner from your own role. Decide whether a helpful interaction is needed now.`
+    : (req.message ?? '').trim();
   // Form selections are metadata, not a Vietnamese utterance to correct or a dev command.
   const a = analyzeMessage(req.interaction || req.kind === 'open' ? '' : msg, ctx);
   if (a.kind !== 'normal') { yield* planTurn(req, ctx); return; }
   if (a.fix) yield addressCardStep(rid, a.fix, 0);
 
-  const messages = buildMessages({ scenario: ctx.scenario, profile: ctx.profile, result: a.result, history: ctx.history, userMessage: msg, interactive });
+  const messages = buildMessages({ scenario: ctx.scenario, profile: ctx.profile, result: a.result, history: ctx.history, userMessage: msg, interactive, opening: req.kind === 'open' });
   const orderIssue = (text: string) => ctx.scenario.id === 'market' ? marketIssue(text, ctx.history, msg) : null;
   const bankIssue = (text: string) => ctx.scenario.id === 'banking'
     ? bankingSpokenDocumentIssue(text) ?? bankingFeeIssue(text, ctx.history, msg) : null;
@@ -97,9 +99,10 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
         if (attempt === 0 && !released && !signal?.aborted && err instanceof LlmError && err.code === 'dialogue_quality') {
           recovery = 'quality'; console.info('[facade] LLM recovery: dialogue_quality'); continue;
         }
-        if (attempt === 0 && !vi.trim() && !signal?.aborted && err instanceof LlmError && err.code === 'network') {
+        if (attempt === 0 && !vi.trim() && !signal?.aborted && err instanceof LlmError &&
+            (err.code === 'network' || (interactive && err.code === 'interrupted'))) {
           recovery = 'network';
-          console.info('[facade] LLM recovery: network_before_dialogue');
+          console.info(`[facade] LLM recovery: ${err.code}_before_dialogue`);
           await new Promise<void>((resolve) => {
             const finish = () => { clearTimeout(timer); signal?.removeEventListener('abort', finish); resolve(); };
             const timer = setTimeout(finish, 750);
@@ -152,7 +155,7 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
           { role: 'user' as const, content: `Detected issue: ${uiIssue}. Every option must explicitly name giấy tờ or hồ sơ and the service the learner is asking about, such as mở tài khoản. Keep all options about paperwork for that service. ` + JSON.stringify({ learner: msg, spokenReply: vi }) },
         ] : schemaRepair ? [
           { role: 'system' as const, content: 'Repair one optional, non-executable language practice card. Return one raw JSON object or null. No prose, tags, markdown, explanations, or duplicate cards. ROLE: ' + ctx.scenario.character.roleLabel + '. Use English labels and directions. Keep Vietnamese phrases to practise. Preserve the learner’s chosen topic, agreed values and useful control kind. No real transactions, sensitive data or authoritative requirements.' },
-          { role: 'user' as const, content: 'Detected issue: ui_schema. ROOT KEYS ONLY: title, description, submitLabel, fields, purpose, summary. Never generate formId. Move useful root helpText into the relevant fields entry, or omit it. Use a simple card with 1–5 fields {id,label,kind,required}; id is lowercase snake_case. Choice, select, multi_choice, compose and sequence need 2–8 distinct string options. Number needs min, max, step and can have unit. Revise needs a string draft and 1–3 distinct string suggestions; no options. Text and textarea need no extra keys. Drop optional decorations if malformed. Do not re-ask for an answered choice or payment. If no card fits, return null. ' +
+          { role: 'user' as const, content: 'Detected issue: ui_schema. ROOT KEYS ONLY: title, description, submitLabel, fields, purpose, summary. Prefer the first four for repair. Never generate formId. Move useful root helpText into the relevant fields entry, or omit it. Use a simple card with 1–5 fields {id,label,kind,required}; id is lowercase snake_case. Choice, select, multi_choice, compose and sequence need 2–8 distinct string options. Number needs min, max, step and can have unit. Revise needs a string draft and 1–3 distinct string suggestions; no options. Text and textarea need no extra keys. Omit presentation, optionDetails and other optional decorations. Do not re-ask for an answered choice or payment. If no card fits, return null. For topic choice, follow this shape using options from the conversation: {"title":"Choose a topic","description":"Pick a question to practise.","submitLabel":"Use topic","fields":[{"id":"topic","label":"Topic","kind":"choice","required":true,"options":["Opening hours","Location"]}]}. ' +
             (ctx.scenario.id === 'market' ? 'Keep the requested weight and omit any unaccepted bag fee. ' : '') + bankRecovery +
             JSON.stringify({ learner: msg, spokenReply: vi, proposedCard: ui.slice(0, 4000) }) },
         ] : [...messages,
@@ -170,7 +173,7 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
           acquire();
           if (!(opts.budget?.tryReserve(repairChars + repairLimit * 4) ?? true)) throw new LlmError('daily_budget', false, 429);
           console.info(`[facade] UI repair: ${uiIssue}`);
-          for await (const delta of streamCompletion({ ...opts.llm, maxTokens: repairLimit, ...(paperwork ? { temperature: 0.2 } : {}) }, repairMessages, signal, opts.fetchImpl)) {
+          for await (const delta of streamCompletion({ ...opts.llm, maxTokens: repairLimit, ...(paperwork || schemaRepair ? { temperature: 0.2 } : {}) }, repairMessages, signal, opts.fetchImpl)) {
             repaired += delta;
             if (repaired.length > MAX_UI_CHARS) throw new LlmError('invalid_ui', true);
           }

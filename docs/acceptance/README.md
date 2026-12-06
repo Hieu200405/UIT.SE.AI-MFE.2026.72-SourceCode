@@ -1,5 +1,7 @@
 # Hồ sơ nghiệm thu baseline 2026-11-11
 
+Từ 2026-12-06, nghiệm thu repo áp dụng cho Cu Tít web responsive. Các kết quả Mobile dưới đây là bằng chứng của đợt baseline trước khi tách repo.
+
 **Kết luận: đã sửa các lỗi kỹ thuật xác định được và kiểm chứng baseline local; chưa nghiệm thu toàn đồ án.** Phạm vi được người dùng xác nhận là 10 Core + Mobile 4 màn, theo CR-001 phương án A. Các cổng nội dung, thiết bị và triển khai bên dưới còn mở.
 
 Mốc repo khi bắt đầu: commit `afddd1a`, branch `HieuDev`. Kết quả áp dụng cho working tree sau T201–T206, chưa phải một commit đã được CI xác nhận.
@@ -12,8 +14,7 @@ Mốc repo khi bắt đầu: commit `afddd1a`, branch `HieuDev`. Kết quả áp
 - [Kiến trúc và đánh đổi với SPA/Single-SPA](architecture.md)
 - [Danh sách nội dung cần nguồn/người đối chiếu](content-review.md)
 - [Nguồn và bản đối chiếu D1–D4 chờ duyệt](content-sources.md)
-- [Hướng dẫn thử Android thật bằng Expo Go](android-local.md)
-- [Kịch bản tổng duyệt và phiếu thử Mobile](demo-runbook.md)
+- [Kịch bản tổng duyệt web](demo-runbook.md)
 - [Mô tả thay đổi để mở PR](pr-description.md)
 - [Task T201–T206](../../specs/000-master/tasks.md)
 
@@ -45,7 +46,7 @@ E2E lần đầu không chạy vì thiếu Chromium của Playwright; đã dùng
 | Chất lượng nội dung Core 1.3–1.5 | 20 rule tổng quát còn unverified và 8 scenario còn draft | T230 áp dụng các mẫu D1–D3 và bốn thẻ D4 trong ngữ cảnh đã duyệt. |
 | Chạy Mobile thật | Thiết bị/OS, SSE/Hermes, bàn phím/cuộn, mạng LAN/release | Người dùng chọn Android thật/Expo Go; có hướng dẫn T208, chưa có kết quả thiết bị |
 | Demo online | URL Host/Remote/Facade và quyết định hạ tầng | Người dùng xác nhận hiện chỉ local, chưa có hosting |
-| CI + Docker thật | Run URL cho commit chứa các file mới, jobs verify/docker/mobile pass | Chưa chạy cho working tree hiện tại; Docker không có trong PATH |
+| CI + Docker thật | Run URL cho commit chứa các file mới, jobs verify/docker pass | Chưa chạy cho working tree hiện tại; Docker không có trong PATH |
 | Review/merge | Diff đã duyệt, commit/PR và người review | Chưa commit, push hay merge |
 
 Không có phần trăm “100%” hợp lệ khi các cổng này chưa đóng. Báo cáo hiện là hồ sơ kỹ thuật/kiểm thử có thể review, chưa phải biên bản nghiệm thu được ký hoặc báo cáo/slide cuối đã được giảng viên duyệt.

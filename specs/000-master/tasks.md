@@ -36,3 +36,27 @@ Nội dung văn hóa chưa kiểm chứng, demo online, CI Docker thật và ch�
 
 - Files: specs/000-master/{spec,plan,tasks}.md; specs/006-mobile-companion/{spec,plan,tasks}.md; docs/acceptance/{android-local,demo-runbook,README,traceability}.md.
 - AC: chuẩn bị Metro/Expo Go và Facade LAN, kiểm test/typecheck/export, ghi kết quả trên điện thoại theo AND-01…08. Chỉ chốt Android sau bằng chứng trên thiết bị.
+
+## Cu Tít web — phạm vi được duyệt ngày 2026-12-06
+
+| ID | Công việc và tiêu chí nghiệm thu | Files |
+|---|---|---|
+| T238 | Cập nhật hiến chương và chuyển repo sang web-only. Gỡ React Native/Expo và job/lệnh native. Build, lint, typecheck và test web đạt. | .specify/memory/constitution.md; AGENT.md; AGENTS.md; apps/mobile/**; specs/{000-master,006-mobile-companion,007-mobile-companion,008-cicd-docker}/*; docs/acceptance/{README,traceability,demo-runbook,pr-description,android-local}.md; README.md; .gitignore; .github/workflows/ci.yml; package.json; tsconfig.json; tsconfig.typecheck.json; scripts/lint.cjs |
+| T239 | Dựng Landing, thiết kế chung và điều hướng web từ CuTit-Toi-De-Doc.html cho cả sáng/tối. Giữ truy cập đến các màn hiện có, kiểm bàn phím, giảm chuyển động và responsive. | apps/host/**; tests/e2e/**; specs/000-master/{spec,plan,tasks,clarify}.md |
+| T240 | Đồng bộ Practice, AI Chat, Tiến độ, Hồ sơ, tài khoản và onboarding. Kiểm luồng hiện có và lưu dữ liệu theo tài khoản. | apps/{host,chat-remote,progress-remote,personalization-remote}/**; tests/e2e/**; specs/000-master/{spec,plan,tasks,clarify}.md |
+| T241 | Lộ trình, bài học, luyện tập, văn hóa, phát âm, phương ngữ, camera, phần thưởng và mục tiêu. Dữ liệu và tiến độ thật, phát âm nghe mẫu/ghi âm/nghe lại, camera chỉ giao diện, chống ghi thưởng lặp. | apps/{host,chat-remote,progress-remote,personalization-remote}/**; packages/{ai-service-facade,facade-client,shared-types}/**; tests/e2e/**; specs/000-master/{spec,plan,tasks,clarify}.md |
+| T242 | Bạn bè, thư/chat, cuộc gọi trên web, góp ý và quản trị. Kiểm hai tài khoản, xác thực, phân quyền, báo cáo và nhật ký quản trị. | apps/host/**; packages/{ai-service-facade,facade-client,shared-types}/**; tests/e2e/**; specs/000-master/{spec,plan,tasks,clarify}.md |
+
+T242 bổ sung Files `.env.example`, `docker-compose.yml` và `README.md` để tài liệu hóa và truyền cấu hình ID quản trị phía máy chủ.
+
+### Nghiệm thu và phạm vi chạy hiện tại
+
+Hai chặng Làng sớm có câu hỏi và tiến độ lưu qua Facade. Hai bưu thiếp Chợ quê/Bến sông dùng để xem trước. Các màn giữ nghiệp vụ chat AI và hồ sơ hiện có được tích hợp vào Host Cu Tít. Đối chiếu Landing trên Edge ở 320/390/810/1440 px. Phạm vi kiểm thử thiết bị gồm bản thu với microphone giả lập và kết nối WebRTC đồng cấp với hai tài khoản. Trải nghiệm phát giọng mẫu trên từng thiết bị và kết nối thoại xuyên NAT là các kiểm tra môi trường riêng.
+
+Kết quả local: build cả bốn app web, lint, typecheck, npm test 248/248 và Edge E2E 44/44 đạt. apps/mobile đã được gỡ khỏi Git và workspace. Ảnh Landing sáng/tối được lưu trong test-results của ca kiểm thử giao diện.
+
+### T240 — Đối chiếu lại giao diện App học
+
+Đối chiếu riêng khu App học trong CuTit-Toi-De-Doc.html và blueprint trong CuTit-Design-Handoff.md. Host dùng năm mục Học, Luyện tập, Cu Tít, Bạn bè và Hồ sơ, với đường dẫn đến Tiến độ, Hộ chiếu, Cài đặt và Tài khoản. Desktop có cột ngữ cảnh, viewport hẹp dùng thanh dưới. Sổ luyện chia thành trang tổng quan và từng bài có đường quay lại. Giao diện phản ánh tiến độ thực có từ Facade. Phần hội thoại giữ đủ lựa chọn tình huống, ngữ cảnh, mục tiêu và thẻ tương tác trong khung Cu Tít. Tiến độ và hồ sơ dùng bố cục nhật ký/hộ chiếu. Cột ngữ cảnh dẫn đến mục tiêu thực trong hộ chiếu, không nhập số phút và chuỗi ngày giả từ prototype.
+
+T240 kiểm lại: 248 kiểm thử npm và 44 Edge E2E đạt. Bản demo khởi động lại với SQLite demo hiện có. Kiểm sáu màn App học ở 320/390/810/1440 px; ảnh Luyện tập sáng/tối trong test-results.
