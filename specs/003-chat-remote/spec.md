@@ -79,3 +79,7 @@ Web hỗ trợ ghép câu từ cụm từ, sắp xếp thứ tự và sửa câu
 ## T227 — Bản sắc Việt trong giao diện web
 
 Practice và Chat dùng hình ảnh đời thường ở Việt Nam, màu ngói nung, vàng nghệ và xanh cửa chớp. Ba nhóm tình huống có dấu hiệu trực quan riêng. Màn hẹp vẫn đọc và thao tác được. Điều hướng, bộ lọc và thao tác luyện giữ tiếng Anh.
+
+## T236 — Practice và Chat web
+
+Practice giới thiệu môi trường luyện và có đường vào danh mục rõ. Bộ lọc, trạng thái và nhãn thẻ dễ đọc. Chat đặt lời tiếng Việt trước bản dịch và nêu rõ nhân vật. Bố cục phù hợp desktop và 390px.

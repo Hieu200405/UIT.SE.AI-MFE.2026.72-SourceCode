@@ -1,4 +1,4 @@
-# Ma trận nghiệm thu Core và Mobile
+# Ma trận nghiệm thu Core web và kết quả Mobile lịch sử
 
 Baseline do người dùng xác nhận 2026-11-11: 10 Core web và 4 màn Mobile. “Có test” dưới đây chứng minh hành vi kỹ thuật; nội dung học tập và nghiệm thu triển khai còn các cổng riêng ở README.
 
@@ -24,3 +24,5 @@ Baseline do người dùng xác nhận 2026-11-11: 10 Core web và 4 màn Mobile
 | CI/Docker | ci.yml, Dockerfile, Compose | test:docker + test:images; **chưa chứng minh Docker engine thật hoặc CI cho diff hiện tại** |
 
 Các Should-have đã có (hint, Confidence, region, micro UI) được giữ nguyên; không mở rộng speech/notification/OCR. Chọn vùng hiện lưu hồ sơ, không chứng minh đã có giọng đọc vùng miền.
+
+Từ 2026-12-06, các hàng Mobile được lưu làm lịch sử. Cổng nghiệm thu hiện hành theo T238–T242.

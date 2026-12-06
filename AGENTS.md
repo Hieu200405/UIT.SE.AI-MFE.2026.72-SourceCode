@@ -1,9 +1,9 @@
 # AGENTS.md
 
 ## Bối cảnh
-Monorepo Micro Frontend React: Host + 3 Remote (Chat, Progress, Personalization) + AI Service Facade + Mobile (RN, Giai đoạn II).
+Monorepo Micro Frontend React: Host + 3 Remote (Chat, Progress, Personalization) + AI Service Facade.
 Sản phẩm: nền tảng AI Agent hỗ trợ người nước ngoài học giao tiếp thực tế tại Việt Nam.
-Wireframe tham chiếu: docs/wireframes/Vietnamese_for_Real_Life_Wireframes.pdf
+Chuẩn thiết kế Cu Tít web: CuTit-Toi-De-Doc.html (sáng và tối), xem T238–T242.
 
 ## Trước khi làm bất kỳ việc gì
 1. Đọc .specify/memory/constitution.md (nguyên tắc bất biến).

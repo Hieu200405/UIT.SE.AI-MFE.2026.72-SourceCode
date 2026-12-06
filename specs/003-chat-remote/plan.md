@@ -39,3 +39,5 @@ Thêm ba loại field đóng trong scenario_form. Ghép câu và thứ tự gử
 ## T227
 
 Ảnh minh họa raster nội bộ, tham chiếu theo ba nhóm scenario. Dùng cùng hệ màu và họa tiết gạch cho Practice và Chat. Phần nhìn nằm trong CSS scoped của Chat Remote, giữ registry và dữ liệu văn hóa hiện có.
+
+T236 tham khảo cách Busuu tổ chức lựa chọn và cách Memrise đặt câu luyện cùng bản dịch. Dùng ảnh Việt Nam nội bộ, kiểu chữ hệ thống và CSS scoped. Kiểm điều hướng, lọc, hội thoại và thao tác thẻ trên Edge.

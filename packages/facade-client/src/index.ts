@@ -1,5 +1,5 @@
 import { SseParser, parseStreamEvent } from '@app/shared-types';
-import type { ChatRequest, Profile, ProgressSnapshot, Scenario, StreamEvent } from '@app/shared-types';
+import type { AccountPracticeEntry, ChatRequest, FeedbackItem, FeedbackQueue, FeedbackStatus, FriendCall, FriendMessage, StudyFriend, LearningGoal, LearningPassport, Lesson, LessonAnswer, LessonSummary, Profile, ProgressSnapshot, Scenario, StreamEvent, WebAccount } from '@app/shared-types';
 import { Utf8StreamDecoder } from './utf8.ts';
 export { Utf8StreamDecoder } from './utf8.ts';
 
@@ -38,14 +38,19 @@ export async function getAnonymousIdAsync(storage: AsyncKV): Promise<string> {
   return id;
 }
 
-export function createFacadeClient(cfg: { baseUrl: string; anonymousId?: string; fetchImpl?: typeof fetch }) {
+export function createFacadeClient(cfg: { baseUrl: string; anonymousId?: string; fetchImpl?: typeof fetch; accountCookies?: boolean; accountId?: string | null }) {
   const f = cfg.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const anonymousId = cfg.anonymousId ?? getAnonymousId();
-  const headers = (extra: Record<string, string> = {}) => ({ 'x-anonymous-id': anonymousId, ...extra });
+  const headers = (extra: Record<string, string> = {}) => ({
+    'x-anonymous-id': anonymousId,
+    ...(cfg.accountId !== undefined ? { 'x-account-context': cfg.accountId ?? 'guest' } : {}),
+    ...extra,
+  });
+  const credentials: RequestCredentials | undefined = cfg.accountCookies ? 'include' : undefined;
 
   async function call<T>(path: string, init?: RequestInit): Promise<T> {
     let res: Response;
-    try { res = await f(cfg.baseUrl + path, { ...init, headers: headers(init?.body ? { 'content-type': 'application/json' } : {}) }); }
+    try { res = await f(cfg.baseUrl + path, { ...init, credentials, headers: headers(init?.body ? { 'content-type': 'application/json' } : {}) }); }
     catch { throw new FacadeError('Cannot reach the server', { retryable: true }); }
     if (!res.ok) throw new FacadeError(`Server returned ${res.status}`, { status: res.status, retryable: res.status >= 500 });
     return res.json() as Promise<T>;
@@ -53,10 +58,61 @@ export function createFacadeClient(cfg: { baseUrl: string; anonymousId?: string;
 
   return {
     anonymousId,
+    social: {
+      call: (id: string) => call<{ call: FriendCall | null }>('/social/calls/' + encodeURIComponent(id)),
+      dial: (id: string, sdp: string) => call<{ call: FriendCall }>('/social/calls/' + encodeURIComponent(id), {
+        method: 'POST', body: JSON.stringify({ action: 'dial', sdp }),
+      }),
+      answer: (id: string, callId: string, sdp: string) => call<{ ok: true }>('/social/calls/' + encodeURIComponent(id), {
+        method: 'POST', body: JSON.stringify({ action: 'answer', callId, sdp }),
+      }),
+      endCall: (id: string, callId: string) => call<{ ok: true }>('/social/calls/' + encodeURIComponent(id), {
+        method: 'POST', body: JSON.stringify({ action: 'end', callId }),
+      }),
+      list: () => call<StudyFriend[]>('/social/friends'),
+      find: (username: string) => call<{ username: string | null }>('/social/find?username=' + encodeURIComponent(username)),
+      invite: (username: string) => call<{ ok: true }>('/social/invite', { method: 'POST', body: JSON.stringify({ username }) }),
+      accept: (id: string) => call<{ ok: true }>('/social/friends/' + encodeURIComponent(id) + '/accept', { method: 'POST', body: '{}' }),
+      messages: (id: string) => call<FriendMessage[]>('/social/threads/' + encodeURIComponent(id)),
+      send: (id: string, text: string, nonce: string) => call<{ ok: true }>('/social/threads/' + encodeURIComponent(id), {
+        method: 'POST', body: JSON.stringify({ text, nonce }),
+      }),
+    },
+    feedback: {
+      list: () => call<FeedbackItem[]>('/feedback'),
+      submit: (title: string, message: string) => call<FeedbackItem>('/feedback', {
+        method: 'POST', body: JSON.stringify({ title, message }),
+      }),
+      report: (threadId: string, messageId: string, reason: string) => call<{ ok: true }>('/feedback/chat-report', {
+        method: 'POST', body: JSON.stringify({ threadId, messageId, reason }),
+      }),
+      queue: () => call<FeedbackQueue>('/admin/feedback'),
+      update: (id: string, status: FeedbackStatus) => call<{ ok: true }>('/admin/feedback/' + encodeURIComponent(id), {
+        method: 'PUT', body: JSON.stringify({ status }),
+      }),
+    },
+    getPassport: () => call<LearningPassport>('/learning/passport'),
+    setGoal: (goalMinutes: LearningGoal) => call<LearningPassport>('/learning/passport', {
+      method: 'PUT', body: JSON.stringify({ goalMinutes }),
+    }),
+    getLessons: () => call<LessonSummary[]>('/lessons'),
+    getLesson: (id: string) => call<Lesson>('/lessons/' + encodeURIComponent(id)),
+    answerLesson: (id: string, question: number, answer: number) => call<LessonAnswer>('/lessons/' + encodeURIComponent(id), {
+      method: 'POST', body: JSON.stringify({ question, answer }),
+    }),
     getScenarios: () => call<{ scenarios: Scenario[] }>('/scenarios').then((r) => r.scenarios),
     getProfile: () => call<{ profile: Profile }>('/profile').then((r) => r.profile),
     putProfile: (profile: Profile) => call<{ profile: Profile }>('/profile', { method: 'PUT', body: JSON.stringify({ profile }) }).then((r) => r.profile),
-    getHealth: () => call<{ ok: boolean; dev: boolean; mode?: 'mock' | 'llm' }>('/health'),
+    getHealth: () => call<{ ok: boolean; dev: boolean; accounts?: boolean; mode?: 'mock' | 'llm' }>('/health'),
+    accounts: {
+      session: () => call<{ account: WebAccount | null; googleEnabled: boolean }>('/auth/session'),
+      password: (action: 'register' | 'login' | 'add-password', username: string, password: string) =>
+        call<{ account: WebAccount }>('/auth/' + action, { method: 'POST', body: JSON.stringify({ username, password }) }),
+      google: (link: boolean) => call<{ url: string }>('/auth/google/start', { method: 'POST', body: JSON.stringify({ link }) }),
+      logout: () => call<{ ok: true }>('/auth/logout', { method: 'POST', body: '{}' }),
+      importGuest: () => call<{ ok: true }>('/auth/import-guest', { method: 'POST', body: '{}' }),
+      history: (before?: number) => call<{ entries: AccountPracticeEntry[]; next: number | null }>('/auth/history' + (before === undefined ? '' : '?before=' + before)),
+    },
     /** Chỉ môi trường phát triển (Facade bật FACADE_DEV=1). Phải bỏ khỏi bản chạy thật. */
     dev: { seed: () => call<ProgressSnapshot>('/dev/seed', { method: 'POST', body: '{}' }) },
     getProgress: () => call<ProgressSnapshot>('/progress'),
@@ -78,7 +134,7 @@ export function createFacadeClient(cfg: { baseUrl: string; anonymousId?: string;
       arm();
       let outcome: StreamOutcome | null = null;
       try {
-        const res = await f(cfg.baseUrl + '/chat/stream', { method: 'POST', headers: headers({ 'content-type': 'application/json' }), body: JSON.stringify(req), signal: ac.signal });
+        const res = await f(cfg.baseUrl + '/chat/stream', { method: 'POST', credentials, headers: headers({ 'content-type': 'application/json' }), body: JSON.stringify(req), signal: ac.signal });
         if (!res.ok || !res.body) throw new FacadeError(`Server returned ${res.status}`, { status: res.status, retryable: res.status >= 500 });
         const reader = res.body.getReader(); const dec = new Utf8StreamDecoder(); const parser = new SseParser();
         for (;;) {

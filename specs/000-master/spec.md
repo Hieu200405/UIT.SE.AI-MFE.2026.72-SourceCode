@@ -44,3 +44,9 @@ Core 10 · Should-have 9 (1.7, 1.8, 1.10, 2.3, 3.3, 4.1, 4.2, 4.3, 4.4) · Nice-
 T230: áp dụng bản biên tập D1–D4 trong app. Giải thích giả định tuổi và hỏi khi thiếu dữ kiện. Thẻ văn hóa xuất hiện đúng hành động của người học, kèm câu nói tự nhiên.
 
 T231/T232: kiểm lại Agent web sau T230 và hoàn tất nghiệm thu bốn màn Android bằng Expo Go trước khi chuyển sang CI/Docker.
+
+T237 bổ sung tài khoản web theo phạm vi duyệt ngày 2026-12-01; xem specs/002-ai-service-facade.
+
+## Phạm vi hiện hành từ 2026-12-06
+
+Cu Tít là ứng dụng web responsive. CuTit-Toi-De-Doc.html là chuẩn thị giác sáng/tối. Bao gồm Landing, onboarding và tài khoản, bản đồ/bài học/luyện tập, hội thoại AI/văn hóa, công cụ phát âm/phương ngữ/camera, phần thưởng/mục tiêu, hồ sơ/cài đặt, bạn bè/thư/chat/cuộc gọi, góp ý và quản trị. T238–T242 theo dõi chuyển đổi. Baseline Mobile ở trên là lịch sử.

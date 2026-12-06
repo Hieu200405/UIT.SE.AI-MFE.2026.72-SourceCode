@@ -94,3 +94,24 @@ T226: Files và nghiệm thu tại specs/003-chat-remote/tasks.md. Áp dụng fa
 - Files: specs/002-ai-service-facade/{spec,plan,tasks}.md; packages/ai-service-facade/src/{engine,prompt,reply-parser,dialogue-quality,response-quality,interactive}.ts; packages/ai-service-facade/test/llm.test.ts; scripts/verify-live-scenarios.cjs; docs/acceptance/adaptive-agent-ui.md.
 - AC: báo cáo duy nhất trạng thái passed cho tám tình huống, mỗi tình huống ít nhất một lần gửi thẻ, Retry web tắt, audit xác nhận model sinh UI; ghi lỗi/quota và sửa theo bằng chứng; build, lint, test nếu có thay đổi mã. Mobile để sau.
 - Kết quả: một lần chạy Groq `openai/gpt-oss-20b` đạt 8/8 tình huống trên Edge, 24 phản hồi, 8 lần gửi thẻ và 0 Retry web. Audit: 7/9 khối UI hợp lệ ngay lần đầu, 8/9 sau sửa. Facade phục hồi một thẻ gọi món và bỏ một thẻ bổ sung ở đi chợ sau sửa sai schema, giữ lời thoại. Không gặp 429. Lint, typecheck, npm test qua. Báo cáo tại `test-results/t228-groq/full/report.json`.
+
+## T234 — Chốt nghiệm thu Agent web
+
+- Files: phạm vi T228 và `packages/ai-service-facade/src/llm.ts` nếu báo cáo chỉ ra lỗi xử lý stream.
+- AC: một báo cáo mới 8/8 trên Edge → Host → Facade → Groq, Retry web tắt, mỗi tình huống gửi thẻ và nhận lời đáp tiếp theo. Giữ kiểm tra riêng cho câu hỏi về hồ sơ mở tài khoản và ghi tỷ lệ thẻ hợp lệ. Sửa theo lỗi quan sát được và kiểm thử hồi quy nếu đổi mã. Docker và Mobile người dùng thực hiện riêng.
+- Kết quả: 8/8 trong cùng một đợt trên Groq `openai/gpt-oss-120b`, 25 lời đáp, 8 lần gửi thẻ, 0 Retry web. Audit 11/12 ngay lần đầu, 12/12 sau sửa. Ca hồ sơ ngân hàng đạt sau một lần sửa UI. Build, lint, typecheck, npm test (LLM 108/108) và Edge E2E 40/40 đạt. Hai đợt 20B gặp 429. Chi tiết tại docs/acceptance/adaptive-agent-ui.md.
+
+## T235 — Đổi lựa chọn qua chat và thẻ
+
+- Files: specs/002-ai-service-facade/{spec,plan,tasks}.md; packages/ai-service-facade/src/{prompt,engine,dialogue-quality,response-quality}.ts; packages/ai-service-facade/test/llm.test.ts; scripts/verify-live-context.cjs; docs/acceptance/adaptive-agent-ui.md.
+- AC: dùng Edge/Groq thật, Retry tắt và lần lượt kiểm đi chợ, thuê nhà, ngân hàng. Mỗi ca chuyển từ chat sang thẻ rồi quay lại chat. Xác nhận lựa chọn mới thay lựa chọn cũ, giữ dữ kiện liên quan và không hỏi lại điều đã rõ. Ghi lại từng thao tác và lời thoại.
+- Kết quả: market và renting đạt trên Edge/Groq 120B, Retry tắt. Banking đã hiện thẻ nhưng bị chặn khi gửi trong đợt chung. Các đợt riêng bị 429 trên cả hai model, còn mở nghiệm thu live. Bộ LLM 109/109 đạt, gồm kiểm tra Facade gửi đúng lịch sử chat và lựa chọn ngân hàng đã xác thực. Bằng chứng tại docs/acceptance/adaptive-agent-ui.md.
+
+## T237 — Tài khoản web (duyệt 2026-12-01)
+
+- Files: .specify/memory/constitution.md; specs/{000-master,001-host-shell,002-ai-service-facade}/{spec,plan,tasks}.md; specs/002-ai-service-facade/clarify.md; packages/ai-service-facade/src/{accounts,server,main,store,sqlite-store}.ts; packages/ai-service-facade/test/facade.test.ts; packages/{shared-types,facade-client}/src/index.ts; apps/host/src/{App,Account,RemoteSlot}.tsx; apps/{chat-remote,progress-remote,personalization-remote}/src/*App.tsx; docs/acceptance/web-accounts.md.
+- AC: username không phân biệt hoa thường và duy nhất, mật khẩu băm, phiên cookie, Google OIDC và liên kết khi xác thực, dữ liệu tách biệt và bền, nhập khách có xác nhận. Mobile tiếp tục dùng guest. Kiểm local và nêu rõ kết quả Google thật.
+
+T237 bổ sung Files docker-compose.yml và .env.example để truyền các biến cấu hình tài khoản tùy chọn qua Compose và giữ test nhất quán.
+
+Kết quả T237: build, lint, typecheck, npm test 248/248 và kiểm luồng Account riêng trên Edge đạt. Google xác minh bằng provider giả lập và token ký; cần OAuth client để kiểm trên Google thật. Xem docs/acceptance/web-accounts.md.

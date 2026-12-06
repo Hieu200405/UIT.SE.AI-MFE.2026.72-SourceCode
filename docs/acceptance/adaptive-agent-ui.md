@@ -105,4 +105,25 @@ Báo cáo và tám ảnh thẻ ở `test-results/t228-groq/full`. Log đối chi
 
 Đợt Edge trên Groq `openai/gpt-oss-20b`, Retry web tắt, hoàn tất 7/8 tình huống. Luồng gọi món gặp `interrupted` ở stream chính. Có 9/11 lần thử sinh UI hợp lệ sau xử lý. Hai lần phục hồi kết nối trước lời thoại do Facade thực hiện, không bấm Retry trên Edge. Báo cáo tại `test-results/t231-web/full/report.json`.
 
+### T234 — Kiểm lại để chốt Agent web
+
+Đợt đầu trên Edge với Groq `openai/gpt-oss-20b` và Retry web tắt đạt 3/8. Thuê nhà, đi chợ và đi khám gửi thẻ thành công. Ở visa, thẻ sai schema sau lượt sửa và yêu cầu kế tiếp bị ngắt trước lời thoại. Groq trả 429 ở ngân hàng với thời hạn khoảng 17 phút, làm các ca còn lại bị chặn trong đợt này. Audit ghi 3/4 thẻ hợp lệ cả trước và sau sửa. Báo cáo gốc của đợt đầu đã bị Playwright dọn khi chạy E2E với thư mục kết quả mặc định. Các số trên được ghi nhận trước lần dọn.
+
+Facade dùng lại nhánh phục hồi sớm cho stream interactive bị ngắt trước lời thoại tiếng Việt. Prompt sửa schema có ví dụ JSON ngắn và dùng temperature thấp hơn. Bộ kiểm thử Edge tách thông báo fallback khỏi lời nhân vật. Build web, lint, typecheck, `npm test` (108 ca LLM) và Edge E2E 40/40 đạt. Đợt hai trên 20B lại gặp 429 sau lượt mở đầu dù đã chờ hết cooldown trước đó. Báo cáo tại `test-results/t234-web/full-2/report.json`.
+
+Đợt kế tiếp trên Edge 158 với Groq `openai/gpt-oss-120b` **đạt 8/8 trong cùng một báo cáo**, 25 lời đáp, 8 lần gửi thẻ và 0 Retry web. Facade chạy `dev=false`, `LLM_FALLBACK=error`. Giãn 32 giây giữa yêu cầu. Audit ghi 11/12 thẻ hợp lệ ngay lần đầu (91,7%) và 12/12 sau sửa (100%). Chạy này không gặp 429 hoặc phục hồi stream. Thẻ hỏi hồ sơ ngân hàng đi qua nhánh `banking_paperwork_options` và hiển thị hai câu hoàn chỉnh về giấy tờ hoặc nơi xem hướng dẫn hồ sơ mở tài khoản, không hiển thị danh mục giấy tờ. Báo cáo và ảnh ở `test-results/t234-web/full-3-120b`, audit ở `test-results/t234-web/facade-120b.log`.
+
+### T235 — Đổi ý giữa chat và thẻ
+
+`scripts/verify-live-context.cjs` chạy theo thứ tự market, renting, banking trên Edge với Groq `openai/gpt-oss-120b` và Retry tắt. Script chọn trên thẻ do model sinh, xác nhận lựa chọn ở preview và biên nhận Sent, rồi kiểm lời thoại ở lượt tiếp theo. Báo cáo và ảnh theo ca lưu tại `test-results/t235-context`.
+
+- Market đạt lại với bản sửa: 1 kg xoài giá 120.000 đồng/kg → chọn 0,5 kg trên thẻ (60.000 đồng) → thêm túi qua chat (vẫn 60.000 đồng) → đổi lại 1 kg (120.000 đồng).
+- Renting: lượt đầu Agent nói nhầm vai khách thuê ở câu mở đầu và script đọc thiếu cách viết “4 triệu”. Facade chỉ đưa ví dụ câu của người học sau lượt mở và chỉ rõ vai ở yêu cầu mở hội thoại. Lượt sau chủ nhà chào đúng vai, nhắc đúng “gần trạm xe buýt” sau khi gửi thẻ rồi “phòng yên tĩnh” sau khi đổi qua chat, giữ trần 4 triệu đồng/tháng ở cả hai lời đáp.
+- Banking: đợt chung đã mở đúng thẻ hai dịch vụ nhưng Groq 120B trả 429 ở lượt gửi. Các đợt riêng sau thời hạn chờ tiếp tục gặp 429 trên 120B và 20B, kể cả khi giãn 65 giây. Lần cuối 20B báo chờ 1.614 giây ngay lúc mở. Kiểm thử provider giả xác nhận Facade giữ tin rút tiền cũ, gửi lựa chọn mới “Mở tài khoản” đã qua xác thực rồi gửi câu hỏi tiếp theo đúng thứ tự. Chưa có bằng chứng Groq thật cho cả lượt gửi thẻ và câu hỏi tiếp nối trong T235. Báo cáo chung ở `test-results/t235-context/final/report.json`, lần cuối ở `test-results/t235-context/banking-20b-after-cooldown/report.json`.
+- Lời thoại vẫn có câu chưa tự nhiên, ví dụ “Túi miễn phí nhé, đã cho.” Tiêu chí lượt này kiểm việc giữ lựa chọn, giá và ngân sách theo kịch bản.
+
+Build web, lint, typecheck, `npm test` và kiểm cú pháp script đều đạt. Bộ LLM chạy lại sau khi thêm ca ngân hàng đạt 109/109.
+
+Kiểm lại ngày 2026-12-01 trên Edge với Groq 120B, Retry tắt. Ở đợt giãn 78 giây, gửi thẻ “Mở tài khoản” thành công và Chat trả hai câu đúng chủ đề, về giấy tờ cần chuẩn bị và nơi tra cứu yêu cầu hồ sơ. Không hiện checklist. Groq trả 429 ở lượt gửi thẻ câu hỏi tiếp theo. Script sau đó chuyển bước yêu cầu diễn đạt lại sang chat, nhưng đợt giãn 85 giây bị 429 ngay ở lượt hỏi hồ sơ sau khi gửi lựa chọn dịch vụ. Kết quả diễn đạt lại vẫn mở. Báo cáo tại `test-results/t235-bank-dec01/edge-paced/report.json` và `test-results/t235-bank-dec01/edge-chat/report.json`.
+
 Lần kiểm riêng gọi món đạt trên Edge với Groq thật và Retry web tắt. Thẻ hợp lệ ngay lần sinh đầu (1/1). Báo cáo tại test-results/t231-web/street-food-recheck/report.json. Tám tình huống đã đạt qua hai đợt. Tiêu chí đạt cả tám trong cùng một đợt vẫn mở.

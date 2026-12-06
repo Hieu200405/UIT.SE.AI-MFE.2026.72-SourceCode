@@ -12,3 +12,5 @@
 ## AC (đã kiểm chứng ở mức PoC, xem tests/e2e-poc/smoke.py)
 AC-1 Host nạp Chat ở port 3001 · AC-2 React singleton, Hook chạy xuyên MFE · AC-3 Remote tắt → fallback, phần còn lại chạy · AC-4 Lỗi render → Error Boundary cô lập · AC-5 Retry nạp lại không reload trang.
 Chưa làm: route thật, event-bus, feature flags, CSS isolation, CI.
+
+T237: Host hiển thị Account khi Facade bật tài khoản web. Người dùng quản lý đăng nhập và xem lại hội thoại tại Account.

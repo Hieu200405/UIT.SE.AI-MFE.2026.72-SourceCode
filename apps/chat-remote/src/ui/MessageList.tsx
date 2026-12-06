@@ -40,8 +40,8 @@ export function MessageList({ items, busy, roleLabel, onStop, onPick, onForm }: 
                 <div key={p.partId} className="chat:flex chat:gap-2">
                   <Avatar />
                   <div className="chat:agent-prose">
-                    <div data-testid="agent-text">{p.text}{streaming && isLastPart && <span aria-hidden="true" className="chat:ml-1 chat:inline-block chat:h-4 chat:w-1.5 chat:animate-pulse chat:rounded-sm chat:bg-teal-700 chat:align-middle" />}</div>
-                    {p.translation ? <div data-testid="agent-translation" className="chat:agent-translation">{p.translation}</div>
+                    <div data-testid="agent-text" lang={p.partId === 'ui-fallback' ? 'en' : 'vi'}>{p.text}{streaming && isLastPart && <span aria-hidden="true" className="chat:ml-1 chat:inline-block chat:h-4 chat:w-1.5 chat:animate-pulse chat:rounded-sm chat:bg-teal-700 chat:align-middle" />}</div>
+                    {p.translation ? <div data-testid="agent-translation" lang="en" className="chat:agent-translation">{p.translation}</div>
                       : streaming && isLastPart ? <div className="chat:mt-1 chat:h-2 chat:w-32 chat:rounded chat:bg-stone-200" /> : null}
                     {item.status === 'interrupted' && isLastPart && <div className="chat:text-xs chat:text-red-700">Incomplete reply</div>}
                   </div>

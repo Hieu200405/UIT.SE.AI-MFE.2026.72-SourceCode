@@ -3,3 +3,9 @@
 @import "tailwindcss/theme.css" layer(theme) prefix(profile);
 @import "tailwindcss/utilities.css" layer(utilities) prefix(profile);
 @source "./**/*.tsx";
+
+.profile\:cutit-title { font: 800 32px/1.12 CuTitDisplay, system-ui, sans-serif; }
+
+.profile\:passport { display: flex; gap: 14px; align-items: center; border: 1px solid var(--cutit-border,#c5c4b7); border-inline-start: 4px double var(--cutit-accent,#17674e); border-radius: 17px; padding: 16px; background: var(--cutit-zone,#f4e8dc); }
+.profile\:passport p:first-child { color: var(--cutit-accent,#17674e); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+.profile\:seal { display: grid; place-items: center; flex: 0 0 48px; aspect-ratio: 1; border-radius: 50%; border: 3px double currentColor; color: var(--cutit-accent,#17674e); font: 800 21px/1 CuTitDisplay, sans-serif; }

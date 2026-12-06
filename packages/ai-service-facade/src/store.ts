@@ -1,5 +1,5 @@
 import { DEFAULT_PROFILE } from '@app/shared-types';
-import type { Profile, ProgressSnapshot, Scenario, ScenarioFormData } from '@app/shared-types';
+import type { FeedbackAudit, FeedbackItem, LearningGoal, Profile, ProgressSnapshot, Scenario, ScenarioFormData } from '@app/shared-types';
 import { computeConfidence, deriveScenarioStatus, pickRecommended } from './progress.ts';
 import type { SessionRecord } from './progress.ts';
 import type { HistoryItem } from './prompt.ts';
@@ -9,6 +9,15 @@ export interface UserRecord {
   profile: Profile; turns: Record<string, number>; markedDone: Set<string>; addressingErrors: number; sessions: SessionRecord[];
   history: Record<string, HistoryItem[]>;     // lịch sử hội thoại theo tình huống (cho LLM); reset khi vào lại tình huống
   notesShown: Record<string, string[]>;       // ghi chú văn hóa đã hiện trong buổi hiện tại
+  archive?: PracticeEntry[];
+  lessonAnswers?: Record<string, number>;
+  lessonCompletedAt?: Record<string, string>;
+  goalMinutes?: LearningGoal;
+  feedback?: { items: (FeedbackItem & { ownerId: string; sourceId?: string })[]; audit: FeedbackAudit[] };
+}
+
+export interface PracticeEntry {
+  scenarioId: string; time: string; input: string; reply: string; translation?: string; question?: string;
 }
 
 export const newUser = (): UserRecord => ({ activeForms: {}, profile: { ...DEFAULT_PROFILE }, turns: {}, markedDone: new Set(), addressingErrors: 0, sessions: [], history: {}, notesShown: {} });

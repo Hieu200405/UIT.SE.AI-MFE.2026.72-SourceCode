@@ -25,11 +25,7 @@
     "test:genconfig": "node --test tests/gen-config.test.mjs",
     "test:docker": "node --test tests/docker-consistency.test.mjs",
     "test:images": "node --test tests/image-layout.test.mjs",
-    "test:client": "node --experimental-strip-types --no-warnings --test packages/facade-client/test/utf8.test.ts",
-    "mobile:install": "npm --prefix apps/mobile install",
-    "test:mobile": "npm --prefix apps/mobile test",
-    "typecheck:mobile": "npm --prefix apps/mobile run typecheck",
-    "bundle:mobile": "npm --prefix apps/mobile run bundle"
+    "test:client": "node --experimental-strip-types --no-warnings --test packages/facade-client/test/utf8.test.ts"
   },
   "dependencies": {
     "react": "18.3.1",

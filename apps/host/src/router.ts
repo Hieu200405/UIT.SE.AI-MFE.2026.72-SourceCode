@@ -12,6 +12,5 @@ export function useRoute() {
     if (replace) window.history.replaceState({}, '', to); else window.history.pushState({}, '', to);
     setPath(to);
   }, []);
-  useEffect(() => { if (path === '/') navigate('/chat', true); }, [path, navigate]);
   return { path, navigate };
 }

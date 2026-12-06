@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
-const roots = ['apps/host/src', 'apps/chat-remote/src', 'apps/progress-remote/src', 'apps/personalization-remote/src', 'apps/mobile/src', 'apps/mobile/app', 'packages'];
+const roots = ['apps/host/src', 'apps/chat-remote/src', 'apps/progress-remote/src', 'apps/personalization-remote/src', 'packages'];
 const skip = new Set(['node_modules', 'dist', 'test', '__tests__', 'data']);
 const files = [];
 function walk(dir) {

@@ -15,11 +15,23 @@ const say = async (page: Page, text: string) => { await page.getByLabel('Your re
 const lastAgentDone = (page: Page) => expect(page.getByTestId('replying')).toHaveCount(0);
 
 // ---------------------------------------------------------------- Host / MFE
-test('routing: "/" → /chat; nav; refresh trực tiếp; 404; Back; mobile dùng bottom-nav', async ({ page }) => {
+test('routing: Landing → /chat; nav; refresh trực tiếp; 404; Back; mobile dùng bottom-nav', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Đi một vòng, học một câu.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Chợ quê' }).click();
+  await expect(page.getByRole('button', { name: 'Chợ quê' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Giao diện tối' }).click();
+  await expect(page.getByRole('button', { name: 'Giao diện tối' })).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Giao diện tối' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('link', { name: 'Bắt đầu học' }).click();
+  await page.getByRole('radio', { name: '10 phút' }).check();
+  await page.getByRole('button', { name: 'Vào lộ trình' }).click();
+  await expect(page.getByRole('heading', { name: 'Lộ trình học' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cu Tít', exact: true }).click();
   await expect(page).toHaveURL(/\/chat$/);
   await expect(page.getByRole('heading', { name: 'What do you want to practice today?' })).toBeVisible();
-  await page.getByRole('link', { name: 'Profile' }).first().click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Hồ sơ' }).click();
   await expect(page).toHaveURL(/\/personalization$/);
   await expect(page.getByTestId('profile')).toBeVisible();
   await page.goBack();
@@ -32,6 +44,29 @@ test('routing: "/" → /chat; nav; refresh trực tiếp; 404; Back; mobile dùn
   await page.goto('/chat');
   await expect(page.getByTestId('bottom-nav')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+});
+
+test('Cu Tít: trả lời, thử lại, mở chặng và giữ XP sau khi tải lại', async ({ page }) => {
+  await page.goto('/learn');
+  await expect(page.getByText('Chưa mở')).toBeVisible();
+  await page.getByRole('button', { name: 'Vào chặng' }).click();
+  await page.getByRole('radio', { name: 'Chào bạn!' }).check();
+  await page.getByRole('button', { name: 'Kiểm tra' }).click();
+  await expect(page.getByText('Thử lại nhé.')).toBeVisible();
+  await page.getByRole('radio', { name: 'Cháu chào bà ạ!' }).check();
+  await page.getByRole('button', { name: 'Kiểm tra' }).click();
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await page.getByRole('radio', { name: 'Cháu chào cô ạ!' }).check();
+  await page.getByRole('button', { name: 'Kiểm tra' }).click();
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await expect(page.getByRole('heading', { name: 'Qua chặng!' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('20 XP', { exact: true })).toBeVisible();
+  await expect(page.getByText('Chưa mở')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Luyện lại' })).toBeVisible();
+  await page.goto('/passport');
+  await expect(page.getByRole('heading', { name: 'Tem đã nhận · 20 XP' })).toBeVisible();
+  await expect(page.getByText('Bạn đã hoàn thành một chặng hôm nay.', { exact: false })).toBeVisible();
 });
 
 test('singleton: một instance React, Remote không tải React riêng, không lỗi Hook', async ({ page }) => {
@@ -76,7 +111,7 @@ test('lỗi render trong Chat ("/crash") → Error Boundary cô lập; Retry kh�
 test('Practice: 8 tình huống, lọc theo nhóm, Recommended (Renting + Meeting neighbors), badge New', async ({ page }) => {
   await page.goto('/chat');
   await expect(page.locator('[data-testid^="scenario-"]')).toHaveCount(8);
-  const street = page.getByRole('img', { name: 'A Vietnamese sidewalk phở stall and fruit stand' });
+  const street = page.getByRole('img', { name: 'Cu Tít', exact: true });
   await expect.poll(() => street.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByTestId('scenario-neighbors')).toHaveAttribute('data-scenario-group', 'social');
   await page.screenshot({ path: test.info().outputPath('vietnam-practice-desktop.png'), fullPage: true });
@@ -330,7 +365,7 @@ test('CSS: Host reset toàn cục; style Remote không đè nhau (cùng token m�
   expect(send).toBe('oklch(0.511 0.096 186.391)');   // teal-700 (Tailwind v4 trả oklch)
   expect(save).toBe(send);
   expect(await page.evaluate(() => getComputedStyle(document.body).margin)).toBe('0px');
-  expect(await page.getByRole('link', { name: 'Practice' }).first().evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');
+  expect(await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cu Tít', exact: true }).evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');
 });
 
 
@@ -444,12 +479,17 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(url);
-    const street = page.getByRole('img', { name: 'A Vietnamese sidewalk phở stall and fruit stand' });
+    const street = page.getByRole('img', { name: 'Cu Tít', exact: true });
     await expect(street).toBeVisible();
     await expect.poll(() => street.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     expect(await page.getByTestId('practice-screen').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await page.screenshot({ path: 'test-results/vietnam-practice.png', fullPage: true });
     await pick(page, 'street_food'); await lastAgentDone(page);
+    const context = page.getByRole('button', { name: 'Context', exact: true });
+    await context.click();
+    await expect(page.getByTestId('objectives')).toBeVisible();
+    await context.click();
+    await expect(page.getByTestId('objectives')).toBeHidden();
     await say(page, 'noodles'); await lastAgentDone(page);
     await say(page, 'Help me find a room'); await lastAgentDone(page);
     const receipt = page.getByTestId('scenario-form').first();

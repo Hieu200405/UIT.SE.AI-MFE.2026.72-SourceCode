@@ -116,3 +116,11 @@ Khi lời thoại đã hợp lệ và stream chính hoàn tất, lỗi chỉ ở
 ## T228 — Nghiệm thu Agent web trong một đợt
 
 Một lần chạy Edge → Host → Facade → Groq phải mở, hiển thị và gửi được thẻ do Agent sinh ở cả tám tình huống, rồi nhận phản hồi tiếp theo. Retry trên web tắt trong cả lần chạy.
+
+T234: nếu stream interactive kết thúc lỗi trước lời thoại tiếng Việt, Facade có thể dùng lượt phục hồi sớm có sẵn. Nếu đã nhận lời thoại tiếng Việt thì giữ lỗi stream hiện hành, không phát lại hoặc hoàn tất lượt lỗi.
+
+T235: cập nhật lựa chọn theo thao tác đã gửi gần nhất dù người học dùng chat hay thẻ. Giữ giá theo đơn vị, điều kiện phòng và chủ đề dịch vụ chưa đổi trong phạm vi ngữ cảnh của lượt luyện. Chỉ thẻ đã gửi mới tạo lựa chọn của người học.
+
+## T237 — Tài khoản web
+
+Duyệt username/mật khẩu và Google. Facade lấy định danh tài khoản từ phiên server. Hồ sơ, tiến độ và lịch sử lời thoại đã lưu theo tài khoản. Người học xác nhận trước khi nhập dữ liệu guest; một ID guest chỉ nhập được một lần.

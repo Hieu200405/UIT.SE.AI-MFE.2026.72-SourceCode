@@ -492,6 +492,9 @@ test('legacy client ignores LLM UI; web open can generate UI without counting a 
   assert.ok(!legacy.events.some((e) => e.type === 'ui_card' && e.card.type === 'scenario_form'));
   const open = await run(client, { requestId: 'generated-open', scenarioId: 'renting', kind: 'open', interactive: true });
   formFrom(open.events);
+  const openingPrompt = fake.requests.at(-1)!.body.messages;
+  assert.match(openingPrompt.at(-1)!.content, /Open this conversation in character as the landlord/i);
+  assert.doesNotMatch(openingPrompt[0].content, /possible line for the learner/);
   assert.equal((await client.getProgress()).totals.turns, 1);
   assert.ok(!open.events.some((e) => e.type === 'user_translation'));
 });
@@ -635,6 +638,24 @@ test('T216: network after spoken text never replays the response', async () => {
   const r = await run(client, { ...msg('Continue'), interactive: true });
   assert.equal(calls, 1); assert.equal(r.outcome, 'error'); assert.equal(viText(r.events), 'Được rồi');
   assert.equal((await client.getProgress()).totals.turns, 0);
+});
+
+test('T234: an interrupted interactive reply recovers only before Vietnamese dialogue', async () => {
+  for (const partial of ['', '<vi>Được rồi']) {
+    let calls = 0;
+    const { client } = await start({ engine: { fetchImpl: async () => {
+      if (++calls === 1) {
+        // EOF without a stop event or [DONE].
+        return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: partial } }] })}\n\n`);
+      }
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: FULL } }] })}\n\ndata: [DONE]\n\n`);
+    } } });
+    const r = await run(client, { ...msg('Continue'), interactive: true });
+    assert.equal(calls, partial ? 1 : 2);
+    assert.equal(r.outcome, partial ? 'error' : 'done');
+    assert.equal((await client.getProgress()).totals.turns, partial ? 0 : 1);
+    if (partial) assert.equal(viText(r.events), 'Được rồi');
+  }
 });
 
 test('T216: abort during network backoff prevents another provider call', async () => {
@@ -1319,6 +1340,35 @@ test('T225: banking paperwork checklist is repaired into practice questions', as
   assert.match(requests[1], /Detected issue: banking_document_checklist/);
   assert.equal(formFrom(result.events).title, safe.title);
   assert.ok(!JSON.stringify(result.events).includes('Residence certificate'));
+});
+
+test('T235: the banking follow-up receives earlier chat and the newer validated choice', async () => {
+  const service = {
+    title: 'Choose a service', description: 'Choose which service to practise.', submitLabel: 'Practise',
+    fields: [{ id: 'service', label: 'Service', kind: 'choice', required: true, options: ['Rút tiền mặt', 'Mở tài khoản'] }],
+  };
+  const requests: Array<{ role: string; content: string }[]> = [];
+  const { client } = await start({ engine: { fetchImpl: async (_url, init) => {
+    requests.push(JSON.parse(String(init?.body)).messages);
+    const content = requests.length === 2
+      ? '<vi>Bạn chọn dịch vụ muốn luyện nhé.</vi><ui>' + JSON.stringify(service) + '</ui>'
+      : '<vi>Bạn có thể luyện hỏi về dịch vụ đó.</vi>';
+    return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\ndata: [DONE]\n\n`);
+  } } });
+  const bank = (text: string) => ({ ...msg(text), scenarioId: 'banking', interactive: true });
+  const first = 'Mình muốn luyện hỏi rút tiền mặt.';
+  assert.equal((await run(client, bank(first))).outcome, 'done');
+  const form = formFrom((await run(client, bank('Cho mình chọn lại dịch vụ bằng thẻ.'))).events);
+  const chosen = await run(client, {
+    ...bank('Mở tài khoản'), interaction: { formId: form.formId, values: { service: 'Mở tài khoản' } },
+  });
+  assert.equal(chosen.outcome, 'done');
+  const followUp = 'Mình nên hỏi về giấy tờ của dịch vụ vừa chọn thế nào?';
+  assert.equal((await run(client, bank(followUp))).outcome, 'done');
+  const dialogue = requests[3].filter(message => message.role === 'user');
+  assert.equal(dialogue[0].content, first);
+  assert.equal(JSON.parse(dialogue.at(-2)!.content).answers[0].value, 'Mở tài khoản');
+  assert.equal(dialogue.at(-1)!.content, followUp);
 });
 
 for (const example of [

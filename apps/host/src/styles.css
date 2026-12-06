@@ -4,3 +4,481 @@
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css" layer(utilities) prefix(host);
 @source "./**/*.tsx";
+
+@font-face{font-family:CuTitBody;src:url('./cutit-assets/font-0.woff2') format('woff2');font-weight:400;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+2000-206F,U+2190-2212}
+@font-face{font-family:CuTitBody;src:url('./cutit-assets/font-1.woff2') format('woff2');font-weight:400;unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:CuTitBody;src:url('./cutit-assets/font-2.woff2') format('woff2');font-weight:800;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+2000-206F,U+2190-2212}
+@font-face{font-family:CuTitBody;src:url('./cutit-assets/font-3.woff2') format('woff2');font-weight:800;unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:CuTitDisplay;src:url('./cutit-assets/font-4.ttf') format('truetype');font-weight:400 800;font-style:normal;font-display:swap}
+.host\:cutit-scene[data-scene="0"] { background-image: url("./cutit-assets/scene-0.svg"); }
+.host\:cutit-scene[data-scene="0"] .host\:cutit-mascot { background-image: url("./cutit-assets/cutit-0.webp"); }
+.host\:cutit-scene[data-scene="1"] { background-image: url("./cutit-assets/scene-1.svg"); }
+.host\:cutit-scene[data-scene="1"] .host\:cutit-mascot { background-image: url("./cutit-assets/cutit-1.webp"); }
+.host\:cutit-scene[data-scene="2"] { background-image: url("./cutit-assets/scene-2.svg"); }
+.host\:cutit-scene[data-scene="2"] .host\:cutit-mascot { background-image: url("./cutit-assets/cutit-2.webp"); }
+
+.host\:cutit-shell {
+  --cutit-canvas: #faf9f5;
+  --cutit-surface: #fffdf8;
+  --cutit-text: #263751;
+  --cutit-subtle: #48566a;
+  --cutit-border: #c5c4b7;
+  --cutit-accent: #17674e;
+  --cutit-selection: #deeddf;
+  --cutit-primary: #b7e6cb;
+  --cutit-primary-ink: #173c2c;
+  --cutit-heading: #173c2c;
+  --cutit-shadow: #3022111a;
+  background: var(--cutit-canvas);
+  color: var(--cutit-text);
+  font-family: CuTitBody, system-ui, sans-serif;
+}
+.host\:cutit-shell[data-theme='dark'] {
+  color-scheme: dark;
+  --cutit-canvas: #1b1d27;
+  --cutit-surface: #272c3a;
+  --cutit-text: #f6f0e8;
+  --cutit-subtle: #cbd2e0;
+  --cutit-border: #6a7388;
+  --cutit-accent: #b7e6cb;
+  --cutit-selection: #303748;
+  --cutit-heading: #f6f0e8;
+  --cutit-shadow: #0d0f18b3;
+}
+.host\:cutit-shell[data-theme='dark'][data-landing='true'] {
+  --cutit-canvas: #211a2f;
+  --cutit-surface: #30263b;
+  --cutit-border: #896e8f;
+  --cutit-accent: #f3c99b;
+  --cutit-selection: #48334d;
+  --cutit-primary: #f4c68c;
+  --cutit-primary-ink: #38253e;
+}
+.host\:cutit-header {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  justify-content: space-between;
+  padding: 12px clamp(15px, 5vw, 70px);
+  border-bottom: 1px solid var(--cutit-border);
+  background: var(--cutit-surface);
+}
+.host\:cutit-brand { font: 800 26px/1 CuTitDisplay, sans-serif; white-space: nowrap; }
+.host\:cutit-brand span, .host\:cutit-kicker span {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  color: #173c2c;
+  background: #b7e6cb;
+}
+.host\:cutit-header-actions { display: flex; gap: 8px; align-items: center; margin-inline-start: auto; }
+.host\:cutit-quiet, .host\:cutit-primary, .host\:cutit-scene-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 5px 12px;
+  border: 1px solid var(--cutit-border);
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.host\:cutit-primary {
+  padding-inline: 20px;
+  color: var(--cutit-primary-ink);
+  background: var(--cutit-primary);
+  border-color: #519276;
+  box-shadow: 0 3px #519276;
+}
+.host\:cutit-nav-current { color: var(--cutit-accent); font-weight: 700; }
+.host\:cutit-shell :is(.host\:cutit-brand, .host\:cutit-primary, .host\:cutit-quiet, .host\:cutit-nav-link, .host\:cutit-scene-tabs button, summary):focus-visible {
+  outline: 3px solid var(--cutit-accent);
+  outline-offset: 3px;
+}
+.host\:cutit-hero {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(24px, 5.2vw, 74px);
+  padding: clamp(29px, 5.6vw, 80px) clamp(18px, 6.2vw, 89px) clamp(30px, 4.5vw, 66px);
+}
+.host\:cutit-shell[data-theme='dark'] .host\:cutit-hero {
+  background: radial-gradient(ellipse at 88% 27%, #543b5f9e, transparent 56%);
+}
+.host\:cutit-copy h1 {
+  margin: 12px 0 10px;
+  color: var(--cutit-heading);
+  font: 800 clamp(44px, 6.15vw, 88px)/1.02 CuTitDisplay, sans-serif;
+  letter-spacing: -.052em;
+}
+.host\:cutit-copy h1 em { color: var(--cutit-accent); font-style: normal; }
+.host\:cutit-kicker { font-size: 11px; letter-spacing: .11em; font-weight: 800; color: var(--cutit-accent); }
+.host\:cutit-kicker span { width: 25px; border-radius: 50%; background: #f7cd6e; }
+.host\:cutit-intro { max-width: 36ch; margin-bottom: 18px; font-size: clamp(14px, 1.28vw, 18px); color: var(--cutit-subtle); }
+.host\:cutit-footnote { margin-top: 14px; font-size: 11px; color: var(--cutit-subtle); }
+.host\:cutit-postcard {
+  position: relative;
+  margin: 0;
+  background: var(--cutit-surface);
+  border: 1px solid var(--cutit-border);
+  border-radius: 18px;
+  padding: clamp(8px, 1.1vw, 15px);
+  box-shadow: 0 5px 0 var(--cutit-border), 0 18px 30px var(--cutit-shadow);
+}
+.host\:cutit-scene {
+  position: relative;
+  overflow: hidden;
+  border-radius: 11px;
+  aspect-ratio: 1.55;
+  background: #f8e8c7 center / cover no-repeat;
+}
+.host\:cutit-mascot {
+  position: absolute;
+  inset: auto auto 3% 9%;
+  width: 28%;
+  height: 73%;
+  background: bottom / contain no-repeat;
+  filter: drop-shadow(0 2px 0 #fcf1c6) drop-shadow(0 6px 6px #4d371e39);
+  animation: cutit-arrive 730ms cubic-bezier(.18,.76,.24,1) both;
+}
+@keyframes cutit-arrive { from { opacity: .4; transform: translateX(-12px); } }
+.host\:cutit-twinkle { position: absolute; left: 35%; bottom: 38%; color: #fff6ba; font-size: 28px; text-shadow: 0 1px #614715; }
+.host\:cutit-postcard figcaption { padding: 8px 4px 2px; line-height: 1.12; }
+.host\:cutit-postcard figcaption b { display: block; font: 800 clamp(21px, 2.1vw, 29px)/1.12 CuTitDisplay, sans-serif; }
+.host\:cutit-postcard figcaption small { font-size: 11px; color: var(--cutit-subtle); }
+.host\:cutit-postmark {
+  position: absolute;
+  right: 20px;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 5vw, 70px);
+  aspect-ratio: 1;
+  border: 3px double currentColor;
+  border-radius: 50%;
+  color: var(--cutit-accent);
+  background: var(--cutit-surface);
+  transform: rotate(12deg);
+  font-size: 28px;
+}
+.host\:cutit-scene-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 14px; }
+.host\:cutit-scene-tabs button { padding-inline: 4px; font-size: clamp(10px, 1vw, 13px); background: var(--cutit-surface); }
+.host\:cutit-scene-tabs button[aria-pressed='true'] { background: var(--cutit-selection); border-color: var(--cutit-accent); box-shadow: inset 0 -2px var(--cutit-accent); }
+.host\:cutit-scene-tabs span { color: var(--cutit-subtle); font-size: .8em; }
+.host\:cutit-section { padding: clamp(22px, 3vw, 42px) clamp(18px, 6.2vw, 89px); border-top: 1px solid var(--cutit-border); }
+.host\:cutit-section h2 { font: 800 clamp(28px, 3.2vw, 48px)/1.15 CuTitDisplay, sans-serif; }
+.host\:cutit-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 3vw, 40px); margin-top: 18px; }
+.host\:cutit-steps li { padding: 16px; border: 1px solid var(--cutit-border); background: var(--cutit-surface); border-radius: 14px; }
+.host\:cutit-steps li > span { display: block; font-size: 25px; color: var(--cutit-accent); }
+.host\:cutit-steps h3 { font: 800 22px/1.2 CuTitDisplay, sans-serif; }
+.host\:cutit-steps p, .host\:cutit-faq details p { color: var(--cutit-subtle); font-size: 13px; margin-top: 5px; }
+.host\:cutit-faq { display: grid; grid-template-columns: 1fr 1.5fr; gap: 20px; }
+.host\:cutit-faq details { padding: 10px 0; border-bottom: 1px solid var(--cutit-border); }
+.host\:cutit-faq summary { cursor: pointer; font-weight: 700; }
+.host\:cutit-footer { font: 800 22px/1 CuTitDisplay, sans-serif; }
+@media (max-width: 600px) {
+  .host\:cutit-header { gap: 9px; }
+  .host\:cutit-hero, .host\:cutit-steps, .host\:cutit-faq { grid-template-columns: minmax(0, 1fr); }
+  .host\:cutit-hero { gap: 21px; padding: 22px 16px 24px; }
+  .host\:cutit-scene { aspect-ratio: 1.61; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .host\:cutit-mascot { animation: none; }
+}
+
+.host\:cutit-nav-link { align-self: center; }
+
+.host\:cutit-bottom { border-color: var(--cutit-border); background: var(--cutit-surface); }
+.host\:cutit-hero-actions { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; }
+.host\:cutit-sample { padding-block: 10px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.host\:cutit-learning { max-width: 760px; margin-inline: auto; display: grid; gap: 14px; }
+.host\:cutit-learning-hero, .host\:cutit-learning-card {
+  border: 1px solid var(--cutit-border);
+  background: var(--cutit-surface);
+  border-radius: 18px;
+  padding: clamp(12px, 2vw, 24px);
+}
+.host\:cutit-learning-hero { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: var(--cutit-selection); }
+.host\:cutit-learning-hero h1 { font: 800 clamp(30px, 5vw, 54px)/1.05 CuTitDisplay, sans-serif; }
+.host\:cutit-learning-card h2, .host\:cutit-learning-card legend { font: 800 25px/1.12 CuTitDisplay, sans-serif; }
+.host\:cutit-learning-card { display: grid; justify-items: start; gap: 12px; }
+.host\:cutit-trail { display: grid; gap: 12px; }
+.host\:cutit-trail li { grid-template-columns: 1fr auto; align-items: center; }
+.host\:cutit-learning-card fieldset { min-width: 0; width: 100%; }
+.host\:cutit-choice {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px;
+  margin-top: 6px;
+  border: 1px solid var(--cutit-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.host\:cutit-choice:has(input:checked) { background: var(--cutit-selection); border-color: var(--cutit-accent); }
+.host\:cutit-feedback { border-inline-start: 3px solid var(--cutit-accent); padding-inline-start: 8px; }
+.host\:cutit-shell :is(.host\:cutit-primary, .host\:cutit-quiet):disabled { cursor: default; opacity: .65; }
+
+.host\:cutit-workspace { min-height: calc(100dvh - 69px); }
+.host\:cutit-workspace > main { min-width: 0; width: 100%; }
+.host\:cutit-slot {
+  border: 1px solid var(--cutit-border);
+  border-radius: 18px;
+  background: var(--cutit-surface);
+}
+.host\:cutit-muted { color: var(--cutit-subtle); }
+@media (min-width: 48rem) {
+  .host\:cutit-workspace { display: grid; grid-template-columns: clamp(145px, 18vw, 220px) minmax(0, 1fr); }
+  .host\:cutit-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px 12px;
+    background: var(--cutit-surface);
+    border-inline-end: 1px solid var(--cutit-border);
+  }
+  .host\:cutit-rail a { display: block; align-self: stretch; border-radius: 9px; padding: 12px; }
+  .host\:cutit-rail a[aria-current='page'] { background: var(--cutit-selection); }
+}
+
+.host\:cutit-feedback-field { display: grid; gap: 6px; width: 100%; }
+.host\:cutit-feedback-input {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--cutit-border);
+  border-radius: 8px;
+  color: var(--cutit-text);
+  background: var(--cutit-surface);
+}
+.host\:cutit-feedback-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.host\:cutit-tool-options { display: flex; flex-wrap: wrap; gap: 7px; }
+.host\:cutit-tool-options button[aria-pressed='true'] { background: var(--cutit-selection); border-color: var(--cutit-accent); }
+.host\:cutit-settings-link { font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
+.host\:cutit-shell[data-reduce-motion='true'] { --cutit-motion-duration: 0ms; }
+.host\:cutit-mascot { animation-duration: var(--cutit-motion-duration, 730ms); }
+@media (max-width: 420px) {
+  .host\:cutit-header { padding-inline: 10px; }
+  .host\:cutit-header-actions { gap: 4px; }
+  .host\:cutit-header-actions .host\:cutit-quiet { padding-inline: 6px; }
+  .host\:cutit-settings-link { max-width: 4em; text-align: center; }
+}
+
+.host\:cutit-messages { display: grid; gap: 8px; width: 100%; }
+.host\:cutit-messages li {
+  justify-self: start;
+  width: fit-content;
+  max-width: min(94%, 48ch);
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--cutit-border);
+  overflow-wrap: anywhere;
+}
+.host\:cutit-messages li[data-mine='true'] { justify-self: end; background: var(--cutit-selection); }
+.host\:cutit-messages p { white-space: pre-wrap; }
+.host\:cutit-messages time { font-size: 11px; color: var(--cutit-subtle); }
+@media (max-width: 47.99rem) {
+  .host\:cutit-bottom { flex-wrap: wrap; }
+  .host\:cutit-bottom a { min-width: 16%; padding-inline: 3px; font-size: 10px; }
+}
+
+.host\:cutit-camera {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-height: 220px;
+  aspect-ratio: 16 / 9;
+  border: 1px dashed var(--cutit-border);
+  border-radius: 12px;
+  color: var(--cutit-accent);
+  background: var(--cutit-selection);
+  font-size: 36px;
+}
+
+.host\:cutit-report-link { margin-inline-start: 10px; text-decoration: underline; color: var(--cutit-subtle); cursor: pointer; font-size: 12px; }
+
+.host\:cutit-brand span::before, .host\:cutit-postmark::before {
+  content: '';
+  width: 64%;
+  aspect-ratio: 1;
+  background: currentColor;
+}
+.host\:cutit-brand span::before { background: url('./cutit-assets/logo-bird.svg') center / contain no-repeat; }
+.host\:cutit-postmark::before { mask: url('./cutit-assets/stamp.svg') center / contain no-repeat; }
+
+.host\:cutit-shell[data-theme="dark"] .host\:cutit-scene[data-scene="0"] { background-image: url("./cutit-assets/scene-0-night.svg"); }
+.host\:cutit-shell[data-theme="dark"] .host\:cutit-scene[data-scene="1"] { background-image: url("./cutit-assets/scene-1-night.svg"); }
+.host\:cutit-shell[data-theme="dark"] .host\:cutit-scene[data-scene="2"] { background-image: url("./cutit-assets/scene-2-night.svg"); }
+
+.host\:cutit-shell[data-theme='dark'] .host\:cutit-mascot { filter: drop-shadow(0 3px 3px #111b2e90); }
+.host\:cutit-shell[data-theme='dark'][data-landing='true'] .host\:cutit-primary { border-color: #986470; box-shadow: 0 3px #986470; }
+
+.host\:cutit-copy h1 em { font-weight: 400; }
+.host\:cutit-shell[data-theme='dark'] .host\:cutit-copy h1 em { color: #a9ddcf; }
+.host\:cutit-scene-index {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  border: 1px solid var(--cutit-border);
+  border-radius: 6px;
+  background: var(--cutit-surface);
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.host\:cutit-postmark::before { mask: none; background: url('./cutit-assets/stamp.svg') center / contain no-repeat; }
+.host\:cutit-section:has(.host\:cutit-steps) {
+  padding-block: clamp(29px, 5vw, 70px);
+  background: var(--cutit-surface);
+}
+.host\:cutit-section:has(.host\:cutit-steps) h2 { font-size: clamp(30px, 4.3vw, 60px); line-height: 1.05; }
+.host\:cutit-steps { position: relative; isolation: isolate; }
+.host\:cutit-section .host\:cutit-steps::before {
+  content: '';
+  position: absolute;
+  top: 52px;
+  inset-inline: 1% 5%;
+  z-index: -1;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--cutit-accent);
+}
+.host\:cutit-section .host\:cutit-steps li { border: 0; background: transparent; padding: 10px 10px 14px; }
+.host\:cutit-section .host\:cutit-steps h3 { font-size: clamp(21px, 2.3vw, 31px); }
+.host\:cutit-section .host\:cutit-steps p { max-width: 31ch; font-size: 15px; line-height: 1.5; }
+.host\:cutit-steps .host\:cutit-step-icon {
+  position: relative;
+  width: 86px;
+  height: 79px;
+  border-radius: 17px;
+  border: 1px solid var(--cutit-border);
+  background: var(--cutit-selection) url('./cutit-assets/card-book-prop.svg') center / 54px 52px no-repeat;
+  margin-bottom: 10px;
+}
+.host\:cutit-steps li:nth-child(2) .host\:cutit-step-icon { background-image: url('./cutit-assets/chat.svg'); }
+.host\:cutit-steps li:nth-child(3) .host\:cutit-step-icon { background-image: url('./cutit-assets/stamp.svg'); }
+.host\:cutit-step-icon b {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  border: 1px solid var(--cutit-border);
+  border-radius: 6px;
+  color: var(--cutit-subtle);
+  padding: 0 3px;
+  background: var(--cutit-surface);
+  font-size: 9px;
+}
+.host\:cutit-faq { background: var(--cutit-surface); }
+.host\:cutit-faq details { padding: 10px; border: 1px solid var(--cutit-border); border-radius: 11px; margin-bottom: 6px; }
+@media (max-width: 600px) {
+  .host\:cutit-section .host\:cutit-steps::before { inset: 9px auto 10px 29px; height: auto; width: 2px; }
+  .host\:cutit-section .host\:cutit-steps li { display: grid; grid-template-columns: 60px 1fr; gap: 1px 12px; padding: 4px 0; }
+  .host\:cutit-steps .host\:cutit-step-icon { grid-row: 1 / 3; width: 59px; height: 56px; margin: 0; background-size: 39px 39px; }
+  .host\:cutit-section .host\:cutit-steps h3 { align-self: end; }
+}
+
+.host\:cutit-workspace { --cutit-zone: #deeddf; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); }
+.host\:cutit-workspace[data-zone='practice'] { --cutit-zone: #eee7f6; }
+.host\:cutit-workspace[data-zone='story'] { --cutit-zone: #f6e7dc; }
+.host\:cutit-workspace[data-zone='friends'] { --cutit-zone: #e3edf5; }
+.host\:cutit-workspace[data-zone='passport'] { --cutit-zone: #f4e8dc; }
+.host\:cutit-shell[data-theme='dark'] .host\:cutit-workspace { --cutit-zone: #303748; }
+.host\:cutit-shell[data-theme='dark'] .host\:cutit-workspace[data-zone='practice'] { --cutit-zone: #383346; }
+.host\:cutit-shell[data-theme='dark'] .host\:cutit-workspace[data-zone='story'] { --cutit-zone: #3b313b; }
+.host\:cutit-rail { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--cutit-surface); }
+.host\:cutit-rail nav { display: grid; gap: 5px; }
+.host\:cutit-rail nav a, .host\:cutit-bottom a { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.host\:cutit-rail nav a { padding: 7px 10px; border-radius: 11px; }
+.host\:cutit-rail nav a[aria-current='page'], .host\:cutit-bottom a[aria-current='page'] { background: var(--cutit-zone); }
+.host\:cutit-rail-tools, .host\:cutit-quicklinks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.host\:cutit-rail-tools { margin-top: auto; }
+.host\:cutit-main { min-width: 0; padding: clamp(12px, 2vw, 24px); }
+.host\:cutit-quicklinks { margin-bottom: 12px; justify-content: end; }
+.host\:cutit-quicklink { color: var(--cutit-accent); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; font-weight: 700; }
+.host\:cutit-context { display: none; }
+.host\:cutit-context section { display: grid; gap: 7px; border: 1px solid var(--cutit-border); border-radius: 15px; background: var(--cutit-surface); padding: 14px; }
+.host\:cutit-context h2 { font: 800 23px/1.1 CuTitDisplay, sans-serif; }
+.host\:cutit-context section > p:not(:first-child) { color: var(--cutit-subtle); font-size: 13px; }
+.host\:cutit-bottom { display: none; }
+.host\:cutit-icon { display: inline-block; width: 24px; height: 24px; flex: 0 0 auto; background: var(--cutit-icon) center / contain no-repeat; }
+.host\:cutit-icon[data-icon='book'] { --cutit-icon: url('./cutit-assets/book.svg'); }
+.host\:cutit-icon[data-icon='repeat'] { --cutit-icon: url('./cutit-assets/repeat.svg'); }
+.host\:cutit-icon[data-icon='chat'] { --cutit-icon: url('./cutit-assets/chat.svg'); }
+.host\:cutit-icon[data-icon='people'] { --cutit-icon: url('./cutit-assets/people.svg'); }
+.host\:cutit-icon[data-icon='user'] { --cutit-icon: url('./cutit-assets/user.svg'); }
+.host\:cutit-icon[data-icon='mic'] { --cutit-icon: url('./cutit-assets/mic.svg'); }
+.host\:cutit-icon[data-icon='flag'] { --cutit-icon: url('./cutit-assets/flag.svg'); }
+.host\:cutit-workspace .host\:cutit-learning { max-width: none; }
+.host\:cutit-workspace .host\:cutit-learning-hero { background: linear-gradient(109deg, var(--cutit-zone), var(--cutit-surface)); border-inline-start: 3px solid var(--cutit-accent); padding: 12px 18px; }
+.host\:cutit-workspace .host\:cutit-learning-hero h1 { font-size: clamp(28px, 3vw, 39px); }
+.host\:cutit-notebook { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: clamp(14px, 2vw, 24px); border: 1px solid var(--cutit-border); border-inline-start: 5px double var(--cutit-accent); border-radius: 19px; background: var(--cutit-zone); }
+.host\:cutit-notebook h2 { font: 800 clamp(30px, 4vw, 47px)/1.05 CuTitDisplay, sans-serif; margin-block: 5px; }
+.host\:cutit-notebook a { margin-top: 12px; }
+.host\:cutit-thinker { width: clamp(76px, 22vw, 175px); aspect-ratio: 1; flex: 0 0 auto; background: url('./cutit-assets/cutit-think.webp') center / contain no-repeat; }
+.host\:cutit-practice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.host\:cutit-feature { display: grid; align-content: start; justify-items: start; gap: 6px; padding: 14px; border: 1px solid var(--cutit-border); border-radius: 17px 7px 17px 17px; background: var(--cutit-surface); }
+.host\:cutit-feature .host\:cutit-kicker { display: flex; align-items: center; gap: 6px; }
+.host\:cutit-feature h2 { font: 800 25px/1.1 CuTitDisplay, sans-serif; }
+.host\:cutit-feature > p:not(:first-child) { color: var(--cutit-subtle); font-size: 13px; }
+.host\:cutit-practice > a { justify-self: start; }
+@media (min-width: 48rem) {
+  .host\:cutit-workspace { grid-template-columns: clamp(145px, 16vw, 214px) minmax(0, 1fr); }
+  .host\:cutit-rail { position: sticky; top: 0; height: 100dvh; border-inline-end: 1px solid var(--cutit-border); }
+}
+@media (min-width: 73rem) {
+  .host\:cutit-workspace[data-zone] { grid-template-columns: clamp(145px, 16vw, 214px) minmax(0, 1fr) clamp(178px, 17vw, 235px); }
+  .host\:cutit-context { display: grid; align-content: start; gap: 12px; padding: 24px 16px 0 0; }
+}
+@media (max-width: 47.99rem) {
+  .host\:cutit-rail { flex-direction: row; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--cutit-border); }
+  .host\:cutit-rail nav, .host\:cutit-rail > p { display: none; }
+  .host\:cutit-rail-tools { margin: 0; }
+  .host\:cutit-main { padding-bottom: 16px; }
+  .host\:cutit-bottom { position: sticky; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); bottom: 0; z-index: 5; border-top: 1px solid var(--cutit-border); padding-bottom: env(safe-area-inset-bottom); }
+  .host\:cutit-bottom a { flex-direction: column; justify-content: center; gap: 2px; padding: 5px 2px; align-self: stretch; text-align: center; }
+  .host\:cutit-bottom .host\:cutit-icon { width: 20px; height: 20px; }
+}
+@media (max-width: 420px) { .host\:cutit-practice-grid { grid-template-columns: 1fr; } }
+
+.host\:cutit-map { border: 1px solid var(--cutit-border); border-radius: 20px; padding: clamp(14px, 3vw, 28px); background: var(--cutit-zone); }
+.host\:cutit-map-heading { min-height: 105px; background: url('./cutit-assets/home-scene.svg') right center / auto 100% no-repeat; padding-inline-end: min(36%, 185px); }
+.host\:cutit-map-heading h2 { font: 800 clamp(30px, 4vw, 48px)/1.05 CuTitDisplay, sans-serif; }
+.host\:cutit-map .host\:cutit-trail { position: relative; padding: 12px 0; }
+.host\:cutit-map .host\:cutit-trail::before { content: ''; position: absolute; inset: 22px auto 22px 22px; border-inline-start: 2px dashed var(--cutit-accent); }
+.host\:cutit-stop { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 10px; border: 1px solid var(--cutit-border); border-radius: 15px; background: var(--cutit-surface); padding: 9px; }
+.host\:cutit-stop h2 { font: 800 24px/1.1 CuTitDisplay, sans-serif; }
+.host\:cutit-stop p { font-size: 12px; color: var(--cutit-subtle); }
+.host\:cutit-pin { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--cutit-accent); color: var(--cutit-accent); background: var(--cutit-selection); }
+.host\:cutit-stop[data-status='locked'] .host\:cutit-pin { border-style: dashed; }
+.host\:cutit-stop[data-status='ready'] .host\:cutit-pin { background: var(--cutit-primary); color: var(--cutit-primary-ink); }
+.host\:cutit-account-title { font: 800 40px/1.1 CuTitDisplay, sans-serif; }
+@media (max-width: 440px) {
+  .host\:cutit-stop { grid-template-columns: 42px minmax(0, 1fr); }
+  .host\:cutit-stop button { grid-column: 2; justify-self: start; }
+}
+
+.host\:cutit-workspace[data-zone='practice'] .host\:cutit-practice { max-width: 784px; margin-inline: auto; }
+.host\:cutit-practice .host\:cutit-learning-hero { border: 0; border-bottom: 1px solid var(--cutit-border); border-radius: 0; background: none; padding: 8px 0 14px; }
+.host\:cutit-practice .host\:cutit-learning-hero .host\:cutit-kicker { display: inline-block; background: var(--cutit-zone); border-radius: 6px; padding: 2px 7px; }
+.host\:cutit-notebook { position: relative; padding-inline-start: 24px; border-inline-start: 1px solid var(--cutit-border); }
+.host\:cutit-notebook::before { content: ''; position: absolute; inset: 14px auto 14px 8px; width: 5px; border-radius: 3px; background: repeating-linear-gradient(180deg, #9b81ae 0 3px, transparent 3px 10px); }
+.host\:cutit-thinker { width: clamp(73px, 19vw, 140px); }
+.host\:cutit-feature { position: relative; min-height: 148px; border-radius: 18px; }
+.host\:cutit-feature::after { content: ''; position: absolute; inset: 0 0 auto auto; width: 20px; height: 20px; border: 1px solid var(--cutit-border); border-top: 0; border-right: 0; border-radius: 0 17px 0 9px; background: var(--cutit-canvas); pointer-events: none; }
+.host\:cutit-feature .host\:cutit-icon { width: 33px; height: 33px; background: var(--cutit-zone) var(--cutit-icon) center / 22px no-repeat; border-radius: 8px; }
+.host\:cutit-desktop-links { display: none; }
+.host\:cutit-rail-tools { margin-top: 0; }
+@media (min-width: 48rem) {
+  .host\:cutit-desktop-links { display: block; border-top: 1px solid var(--cutit-border); padding-top: 10px; }
+  .host\:cutit-desktop-links .host\:cutit-quicklinks { gap: 3px; margin: 0; justify-content: stretch; }
+  .host\:cutit-desktop-links .host\:cutit-quicklinks a { padding: 6px 10px; min-height: 36px; justify-content: flex-start; border: 0; font-size: 13px; }
+  .host\:cutit-mobile-links { display: none; }
+}
+
+@media (max-width: 47.99rem) {
+  .host\:cutit-workspace { grid-template-rows: auto 1fr auto; }
+}

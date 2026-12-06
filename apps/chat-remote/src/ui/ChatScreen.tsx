@@ -15,6 +15,7 @@ export function ChatScreen({ client, scenario, flags, idleTimeoutMs, onBack, onC
 }) {
   const { state, send, stop, retry, requestHint } = useChat({ client, scenarioId: scenario.id, idleTimeoutMs });
   const [draft, setDraft] = useState('');
+  const [showContext, setShowContext] = useState(false);
   const [mode, setMode] = useState<'llm' | 'mock' | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [status, setStatus] = useState<ScenarioStatus>('new');
@@ -53,19 +54,20 @@ export function ChatScreen({ client, scenario, flags, idleTimeoutMs, onBack, onC
   const cur = state.current;
 
   return (
-    <div data-testid="chat-screen" data-scenario-group={scenario.group} className="chat:flex chat:min-h-[32rem] chat:flex-col chat:md:flex-row">
+    <div data-testid="chat-screen" data-scenario-group={scenario.group} className="chat:practice-session chat:flex chat:min-h-[32rem] chat:flex-col chat:md:flex-row">
       <header data-scenario-group={scenario.group} className="chat:scenario-mobile-header chat:flex chat:items-center chat:gap-2 chat:border-b chat:border-stone-200 chat:px-3 chat:py-2 chat:md:hidden">
         <button aria-label="Back" onClick={onBack}><Icon name="back" /></button>
         <div className="chat:flex-1"><div className="chat:font-bold">{scenario.title}</div><div className="chat:text-xs chat:text-stone-500">{scenario.character.roleLabel}, {scenario.character.gender}, ~{scenario.character.ageApprox}{profile?.age != null ? ` · You: ${profile.age}` : ''}</div></div>
-        <button onClick={onBack} className="chat:font-semibold chat:text-teal-800">Change</button>
+        <button type="button" aria-expanded={showContext} className="chat:context-toggle"
+          onClick={() => setShowContext(value => !value)}>Context</button>
       </header>
-      <Sidebar scenario={scenario} profile={profile} status={status} onChange={onBack} onToggleDone={toggleDone} doneError={doneError} />
+      <Sidebar expanded={showContext} scenario={scenario} profile={profile} status={status} onChange={onBack} onToggleDone={toggleDone} doneError={doneError} />
       <section className="chat:workspace chat:flex chat:min-w-0 chat:flex-1 chat:flex-col chat:gap-3 chat:p-3 chat:md:p-8">
         <div className="chat:mx-auto chat:flex chat:w-full chat:max-w-2xl chat:flex-1 chat:flex-col chat:gap-3">
           <div className="chat:workspace-header">
-            <div><div lang="vi" className="chat:workspace-label">Chuyện trò</div><h2 className="chat:workspace-title">Practice conversation</h2></div>
+            <div><p className="chat:story-label" lang="vi">KHUNG TRUYỆN · CU TÍT</p><h2 className="chat:workspace-title">Practice conversation</h2><div className="chat:workspace-label">Talking with the {scenario.character.roleLabel.toLowerCase()}</div></div>
             <p data-testid="agent-mode" className="chat:mode-pill">
-              {mode === 'mock' ? 'Sample conversation · AI-generated questions unavailable' : mode === 'llm' ? 'Interactive practice · Guided by your conversation' : 'Your conversation, your pace'}
+              {mode === 'mock' ? 'Sample conversation · AI-generated questions unavailable' : mode === 'llm' ? 'Interactive practice' : 'Connecting…'}
             </p>
           </div>
           <div className="chat:flex-1">

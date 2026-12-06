@@ -13,10 +13,16 @@ const port = Number(env.PORT ?? 4000);
 const llm = env.LLM_API_KEY && env.LLM_BASE_URL && env.LLM_MODEL
   ? { baseUrl: env.LLM_BASE_URL, apiKey: env.LLM_API_KEY, model: env.LLM_MODEL, timeoutMs: Number(env.LLM_TIMEOUT_MS ?? 20_000) } : undefined;
 
+const store = env.FACADE_DB ? new SqliteStore(env.FACADE_DB) : undefined;
+if (env.AUTH_WEB_ORIGIN && !store) throw new Error('Web accounts require FACADE_DB');
+const google = env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_REDIRECT_URI
+  ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET, redirectUri: env.GOOGLE_REDIRECT_URI } : undefined;
 const server = createFacade({
   scenarios, rules: loadRules(),
   delayScale: Number(env.FACADE_DELAY_SCALE ?? 1), dev: env.FACADE_DEV === '1', corsOrigin: env.CORS_ORIGIN || '*',
-  store: env.FACADE_DB ? new SqliteStore(env.FACADE_DB) : undefined,
+  store, guestStore: store,
+  adminIds: env.CUTIT_ADMIN_IDS?.split(',').map(id => id.trim()).filter(Boolean),
+  accounts: env.AUTH_WEB_ORIGIN && env.FACADE_DB ? { database: env.FACADE_DB, webOrigin: env.AUTH_WEB_ORIGIN, google } : undefined,
   engine: { llm, uiAudit: process.argv.includes('--audit-ui'), fallback: env.LLM_FALLBACK === 'mock' ? 'mock' : 'error',
     limiter: new RateLimiter(Number(env.LLM_MAX_RPM ?? 20)),            // dưới hạn mức 30 RPM của free tier
     budget: new DailyBudget(Number(env.LLM_DAILY_TOKEN_BUDGET ?? 0)) }, // 0 = không giới hạn

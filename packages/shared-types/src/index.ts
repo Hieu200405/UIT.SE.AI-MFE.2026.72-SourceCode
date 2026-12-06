@@ -291,7 +291,9 @@ export function validateChatRequest(v: unknown): v is ChatRequest {
 
 /** Host truyền cho mọi Remote (Architecture §2: API nhỏ, có kiểu). */
 export interface RemoteFlags { hint: boolean; micButton: boolean }
-export interface RemoteProps { facadeUrl: string; flags: RemoteFlags; streamIdleTimeoutMs?: number }
+export interface RemoteProps { facadeUrl: string; flags: RemoteFlags; streamIdleTimeoutMs?: number; accountId?: string | null }
+export interface WebAccount { id: string; username: string | null; googleLinked: boolean }
+export interface AccountPracticeEntry { scenarioId: string; time: string; input: string; reply: string; translation?: string; question?: string }
 
 // ---------- SSE (dùng chung Facade và client) ----------
 export function formatSseEvent(e: StreamEvent): string {
@@ -312,4 +314,68 @@ export class SseParser {
     }
     return out;
   }
+}
+export interface LessonQuestion {
+  prompt: string;
+  context: string;
+  choices: string[];
+}
+
+export interface LessonSummary {
+  id: string;
+  title: string;
+  status: 'locked' | 'ready' | 'done';
+  xp: number;
+}
+
+export interface Lesson extends LessonSummary {
+  questions: LessonQuestion[];
+  nextQuestion: number;
+}
+
+export interface LessonAnswer {
+  correct: boolean;
+  explanation: string;
+  lessons: LessonSummary[];
+}
+export type FeedbackStatus = 'new' | 'in_review' | 'resolved';
+export interface FeedbackItem {
+  id: string;
+  kind?: 'chat_report';
+  title: string;
+  message: string;
+  createdAt: string;
+  status: FeedbackStatus;
+}
+export interface FeedbackAudit {
+  itemId: string;
+  status: FeedbackStatus;
+  changedAt: string;
+  actorId: string;
+}
+export interface FeedbackQueue {
+  items: FeedbackItem[];
+  audit: FeedbackAudit[];
+}
+export interface StudyFriend {
+  id: string;
+  username: string | null;
+  relationship: 'friend' | 'incoming' | 'outgoing';
+}
+export interface FriendMessage {
+  id: string;
+  text: string;
+  sentAt: string;
+  mine: boolean;
+}
+export interface FriendCall {
+  id: string;
+  outgoing: boolean;
+  offer: string;
+  answer: string | null;
+}
+export type LearningGoal = 5 | 10 | 15;
+export interface LearningPassport {
+  goalMinutes: LearningGoal | null;
+  stamps: { lessonId: string; title: string; completedAt: string | null; xp: number }[];
 }

@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { Store, deserializeUser, serializeUser } from './store.ts';
 import type { UserRecord } from './store.ts';
+import { DEFAULT_PROFILE } from '@app/shared-types';
 
 /**
  * Lưu bền bằng SQLite có sẵn trong Node 22 (không thêm dependency; còn ghi cảnh báo "experimental").
@@ -11,7 +12,9 @@ export class SqliteStore extends Store {
   constructor(path: string) {
     super();
     this.db = new DatabaseSync(path);
-    this.db.exec('PRAGMA journal_mode = WAL; CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL)');
+    this.db.exec(`PRAGMA journal_mode = WAL;
+      CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS imported_guests (guest_id TEXT PRIMARY KEY, account_id TEXT NOT NULL)`);
   }
   protected override load(id: string): UserRecord | null {
     const row = this.db.prepare('SELECT data FROM users WHERE id = ?').get(id) as { data: string } | undefined;
@@ -23,4 +26,51 @@ export class SqliteStore extends Store {
       .run(id, serializeUser(u), new Date().toISOString());
   }
   override close(): void { this.db.close(); }
+
+  importGuest(guestId: string, accountKey: string): boolean {
+    const guest = this.load(guestId);
+    if (!guest) return false;
+    // Maintain the live record object, since another completed turn may hold a reference.
+    const current = this.get(accountKey);
+    const merged = deserializeUser(serializeUser(current));
+    if (Object.keys(DEFAULT_PROFILE).every(key => current.profile[key as keyof typeof DEFAULT_PROFILE] === DEFAULT_PROFILE[key as keyof typeof DEFAULT_PROFILE])) {
+      merged.profile = guest.profile;
+    }
+    for (const [scenario, turns] of Object.entries(guest.turns)) merged.turns[scenario] = (merged.turns[scenario] ?? 0) + turns;
+    merged.markedDone = new Set([...merged.markedDone, ...guest.markedDone]);
+    merged.sessions = [...merged.sessions, ...guest.sessions].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+    merged.addressingErrors += guest.addressingErrors;
+    for (const [lessonId, count] of Object.entries(guest.lessonAnswers ?? {})) {
+      const answers = merged.lessonAnswers ??= {};
+      answers[lessonId] = Math.max(answers[lessonId] ?? 0, count);
+    }
+    for (const [scenario, history] of Object.entries(guest.history)) merged.history[scenario] ??= history;
+    for (const [lessonId, date] of Object.entries(guest.lessonCompletedAt ?? {})) {
+      const dates = merged.lessonCompletedAt ??= {};
+      if (!dates[lessonId] || date < dates[lessonId]) dates[lessonId] = date;
+    }
+    merged.goalMinutes ??= guest.goalMinutes;
+    const guestArchive = guest.archive ?? Object.entries(guest.history).flatMap(([scenarioId, history]) => {
+      const time = guest.sessions.filter(session => session.scenarioId === scenarioId).at(-1)?.startedAt ?? new Date().toISOString();
+      return history.flatMap((item, index) => {
+        if (item.role !== 'assistant') return [];
+        const input = history[index - 1];
+        return [{ scenarioId, time, input: input?.role === 'user' ? input.text : '', reply: item.text.split('\nInteractive question:')[0] }];
+      });
+    });
+    merged.archive = [...(merged.archive ?? []), ...guestArchive];
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const claim = this.db.prepare('INSERT OR IGNORE INTO imported_guests VALUES (?,?)').run(guestId, accountKey);
+      if (!claim.changes) {
+        this.db.exec('ROLLBACK');
+        return false;
+      }
+      this.db.prepare('INSERT INTO users VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at')
+        .run(accountKey, serializeUser(merged), new Date().toISOString());
+      this.db.exec('COMMIT');
+      Object.assign(current, merged);
+      return true;
+    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
 }

@@ -18,3 +18,7 @@ T229: đọc tiêu chí CUL-02/03 từ Test Strategy, đối chiếu nguồn và
 T230: dùng dữ liệu rule để gợi ý, giữ ngưỡng tuổi dưới dạng giả định kỹ thuật. Facade dùng chung catalog thẻ có nguồn và kiểm ngữ cảnh theo lượt trong mock và LLM. Kiểm các trường hợp dương, âm và không hiện lặp.
 
 T231/T232: dùng Facade Groq riêng cho Edge và Facade mock riêng cho Expo Go. Chuẩn bị kiểm thử Mobile local trong khi chạy web; nghiệm thu thiết bị dựa trên AND-01…08. CI/Docker sau Mobile.
+
+## Kế hoạch Cu Tít web — 2026-12-06
+
+Tách Mobile (T238), dựng giao diện và điều hướng (T239), chuyển các luồng hiện có (T240), triển khai chức năng học và công cụ (T241), triển khai chức năng xã hội và quản trị (T242). So sánh ảnh cùng viewport sáng/tối với HTML và kiểm từng luồng bằng dữ liệu thật. Dùng kiểm thử mock để tái lập hành vi Facade và ghi riêng kết quả tích hợp dịch vụ thật.

@@ -1,11 +1,15 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import type http from 'node:http';
 import type { FormValue, Scenario, ScenarioFormData, StreamEvent } from '@app/shared-types';
 import { createFacadeClient, StreamTimeoutError, FacadeError } from '@app/facade-client';
 import { createFacade } from '../src/server.ts';
+import { SqliteStore } from '../src/sqlite-store.ts';
 import { detectAddressCorrection } from '../src/mock-llm.ts';
 import { computeConfidence } from '../src/progress.ts';
 import { translateLearnerMessage } from '../src/scripts.ts';
@@ -26,6 +30,161 @@ const run = async (c: ReturnType<typeof user>, req: Parameters<typeof c.streamCh
   const events: StreamEvent[] = []; const outcome = await c.streamChat(req, { onEvent: (e) => events.push(e), ...opts }); return { events, outcome };
 };
 const msg = (text: string, id = 'r' + ++n) => ({ requestId: id, scenarioId: 'renting', kind: 'message' as const, message: text });
+
+test('T237: account identity, guest import, isolation, persistence and Google link', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'facade-accounts-'));
+  const database = join(dir, 'accounts.db');
+  const webOrigin = 'http://localhost:3000';
+  const google = { clientId: 'test-client', clientSecret: 'fixture-only', redirectUri: 'http://localhost:4000/auth/google/callback' };
+  let running: http.Server | undefined;
+  let endpoint = '';
+  const adminIds: string[] = [];
+  const close = async () => {
+    if (!running) return;
+    const current = running; running = undefined;
+    current.closeAllConnections();
+    await new Promise<void>((resolve, reject) => current.close(error => error ? reject(error) : resolve()));
+  };
+  t.after(async () => { await close(); rmSync(dir, { recursive: true, force: true }); });
+  const start = async () => {
+    const store = new SqliteStore(database);
+    running = createFacade({ scenarios, rules, delayScale: 0, store, guestStore: store, adminIds, accounts: { database, webOrigin, google } });
+    await new Promise<void>(resolve => running!.listen(0, resolve));
+    endpoint = 'http://localhost:' + (running.address() as AddressInfo).port;
+  };
+  const realFetch = globalThis.fetch;
+  const request = (path: string, body?: unknown, cookies = '', anon = 'guest-account-1234', origin = webOrigin, method = body === undefined ? 'GET' : 'POST') =>
+    realFetch(endpoint + path, {
+      method, redirect: 'manual',
+      headers: { origin, cookie: cookies, 'x-anonymous-id': anon, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  const credentials = { username: 'Learner_1', password: 'example password 237!' };
+  const cookieFrom = (response: Response, name = 'vn_session') =>
+    response.headers.getSetCookie().find(value => value.startsWith(name + '='))!.split(';')[0];
+  await start();
+  const guestTurn = await request('/chat/stream', msg('Bác ơi, tiền điện bao nhiêu ạ?'));
+  assert.equal(guestTurn.status, 200);
+  await guestTurn.text();
+  const register = await request('/auth/register', credentials);
+  assert.equal(register.status, 200);
+  assert.match(register.headers.get('set-cookie')!, /HttpOnly; SameSite=Lax/);
+  const signedIn = cookieFrom(register);
+  const { account } = await register.json();
+  assert.equal(account.username, 'learner_1');
+  const staleTab = await realFetch(endpoint + '/progress', {
+    headers: { origin: webOrigin, cookie: signedIn, 'x-anonymous-id': 'guest-account-1234', 'x-account-context': 'guest' },
+  });
+  assert.equal(staleTab.status, 409);
+  assert.equal((await request('/auth/register', { ...credentials, username: 'LEARNER_1' })).status, 409);
+  assert.equal((await request('/auth/login', { ...credentials, password: 'wrong' })).status, 401);
+  assert.equal((await request('/auth/import-guest', {}, signedIn, undefined, 'https://other.invalid')).status, 403);
+  assert.equal((await request('/auth/import-guest', {}, signedIn)).status, 200);
+  assert.equal((await request('/auth/import-guest', {}, signedIn)).status, 409);
+  assert.equal((await request('/progress', undefined, signedIn, 'different-device-456')).headers.get('cache-control'), 'private, no-store');
+  const progress = await (await request('/progress', undefined, signedIn, 'different-device-456')).json();
+  assert.ok(progress.totals.turns > 0);
+  assert.equal((await (await request('/progress', undefined, '', 'stranger-98765')).json()).totals.turns, 0);
+  assert.equal((await request('/profile', undefined, '', 'account:' + account.id)).status, 400);
+  assert.equal((await request('/auth/history')).status, 401);
+  const history = await (await request('/auth/history', undefined, signedIn)).json();
+  assert.match(history.entries[0].input, /tiền điện/);
+
+  assert.equal((await request('/feedback')).status, 401);
+  assert.equal((await request('/admin/feedback', undefined, signedIn)).status, 403);
+  const feedback = await request('/feedback', { title: 'Bài Chào hỏi', message: 'Thêm ví dụ.' }, signedIn);
+  assert.equal(feedback.status, 201);
+  const ticket = await feedback.json();
+  const other = await request('/auth/register', { ...credentials, username: 'Learner_2' });
+  const otherCookie = cookieFrom(other);
+  assert.deepEqual(await (await request('/feedback', undefined, otherCookie)).json(), []);
+  assert.equal((await request('/social/friends')).status, 401);
+  assert.equal((await (await request('/social/find?username=learner_2', undefined, signedIn)).json()).username, 'learner_2');
+  assert.equal((await request('/social/invite', { username: 'learner_2' }, signedIn)).status, 200);
+  assert.equal((await request('/social/invite', { username: 'learner_2' }, signedIn)).status, 200);
+  const otherLinks = await (await request('/social/friends', undefined, otherCookie)).json();
+  assert.equal(otherLinks.length, 1);
+  assert.equal(otherLinks[0].relationship, 'incoming');
+  const linkId = otherLinks[0].id;
+  const acceptPath = '/social/friends/' + linkId + '/accept';
+  const threadPath = '/social/threads/' + linkId;
+  assert.equal((await request(acceptPath, {}, signedIn)).status, 404);
+  assert.equal((await request(threadPath, undefined, signedIn)).status, 404);
+  assert.equal((await request(acceptPath, {}, otherCookie)).status, 200);
+  const note = { text: 'Chào bạn!', nonce: 'f0e1d2c3-a456-479a-8123-a1b2c3d4e5f6' };
+  assert.equal((await request(threadPath, note, signedIn)).status, 200);
+  assert.equal((await request(threadPath, note, signedIn)).status, 200);
+  const messages = await (await request(threadPath, undefined, otherCookie)).json();
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].text, note.text);
+  assert.equal(messages[0].mine, false);
+  const callPath = '/social/calls/' + linkId;
+  const offer = { action: 'dial', sdp: 'v=0\r\nfixture' };
+  assert.equal((await request(callPath, offer)).status, 401);
+  const dialing = await request(callPath, offer, signedIn);
+  assert.equal(dialing.status, 200);
+  const { call } = await dialing.json();
+  assert.equal((await request(callPath, offer, otherCookie)).status, 409);
+  const answer = { action: 'answer', callId: call.id, sdp: 'v=0\r\nfixture-answer' };
+  assert.equal((await request(callPath, answer, signedIn)).status, 409);
+  assert.equal((await request(callPath, answer, otherCookie)).status, 200);
+  assert.equal((await (await request(callPath, undefined, signedIn)).json()).call.answer, answer.sdp);
+  assert.equal((await request(callPath, { action: 'end', callId: call.id }, otherCookie)).status, 200);
+  assert.equal((await (await request(callPath, undefined, signedIn)).json()).call, null);
+  adminIds.push(account.id);
+  const change = { status: 'resolved' };
+  const ticketPath = '/admin/feedback/' + ticket.id;
+  assert.equal((await request(ticketPath, change, otherCookie, undefined, webOrigin, 'PUT')).status, 403);
+  assert.equal((await request(ticketPath, change, signedIn, undefined, 'https://other.invalid', 'PUT')).status, 403);
+  assert.equal((await request(ticketPath, change, signedIn, undefined, webOrigin, 'PUT')).status, 200);
+  assert.equal((await request(ticketPath, change, signedIn, undefined, webOrigin, 'PUT')).status, 200);
+  const queue = await (await request('/admin/feedback', undefined, signedIn)).json();
+  assert.equal(queue.items[0].status, 'resolved');
+  assert.equal(queue.audit.length, 1);
+
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const startLink = await request('/auth/google/start', { link: true }, signedIn);
+  assert.equal(startLink.status, 200);
+  const { url } = await startLink.json();
+  let params = new URL(url).searchParams;
+  const flowCookie = cookieFrom(startLink, 'vn_google_flow');
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
+    if (url === 'https://oauth2.googleapis.com/token') {
+      const form = init?.body as URLSearchParams;
+      assert.equal(createHash('sha256').update(form.get('code_verifier')!).digest('base64url'), params.get('code_challenge'));
+      const jwt = encode({ alg: 'RS256', kid: 'fixture' }) + '.' + encode({
+        iss: 'https://accounts.google.com', aud: google.clientId, sub: 'google-subject-237',
+        exp: Math.floor(Date.now() / 1000) + 60, nonce: params.get('nonce'),
+      });
+      return Response.json({ id_token: jwt + '.' + sign('RSA-SHA256', Buffer.from(jwt), privateKey).toString('base64url') });
+    }
+    assert.equal(url, 'https://www.googleapis.com/oauth2/v3/certs');
+    return Response.json({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'fixture' }] });
+  });
+  const callback = '/auth/google/callback?code=fixture&state=' + params.get('state');
+  assert.equal((await request(callback, undefined, signedIn + '; ' + flowCookie)).headers.get('location'), webOrigin + '/account?google=ok');
+  assert.equal((await request(callback, undefined, signedIn + '; ' + flowCookie)).headers.get('location'), webOrigin + '/account?google=failed');
+  assert.equal((await (await request('/auth/session', undefined, signedIn)).json()).account.googleLinked, true);
+  assert.equal((await request('/auth/logout', {}, signedIn)).status, 200);
+  assert.equal((await request('/profile', undefined, signedIn)).status, 401);
+  await close();
+  await start();
+  const login = await request('/auth/login', credentials);
+  assert.equal(login.status, 200);
+  assert.deepEqual(await login.json(), { account: { ...account, googleLinked: true } });
+  assert.equal((await (await request('/admin/feedback', undefined, cookieFrom(login))).json()).items[0].status, 'resolved');
+  assert.deepEqual(await (await request('/progress', undefined, cookieFrom(login))).json(), progress);
+  const startGoogle = await request('/auth/google/start', {});
+  params = new URL((await startGoogle.json()).url).searchParams;
+  const googleLogin = await request('/auth/google/callback?code=fixture&state=' + params.get('state'),
+    undefined, cookieFrom(startGoogle, 'vn_google_flow'));
+  assert.equal(googleLogin.headers.get('location'), webOrigin + '/account?google=ok');
+  const googleSession = cookieFrom(googleLogin);
+  assert.deepEqual((await (await request('/auth/session', undefined, googleSession)).json()).account, { ...account, googleLinked: true });
+  assert.deepEqual(await (await request('/progress', undefined, googleSession, 'google-device-98765')).json(), progress);
+  assert.deepEqual(await (await request('/auth/history', undefined, googleSession)).json(), history);
+});
 
 test('GET /scenarios trả 8 tình huống; thiếu anonymous id → 400', async () => {
   assert.equal((await user().getScenarios()).length, 8);
