@@ -15,7 +15,7 @@ export function useChat(opts: { client: FacadeClient; scenarioId: string; idleTi
   const newId = () => `req-${Date.now().toString(36)}-${++counter.current}`;
 
   const run = useCallback(async (req: ChatRequest) => {
-    req = { ...req, interactive: true };
+    req = { ...req, interactive: true, uiLocale: 'vi' };
     lastRequest.current = req;
     abortRef.current?.abort();                      // mỗi lúc chỉ một luồng; luồng cũ bị hủy
     const ac = new AbortController(); abortRef.current = ac;

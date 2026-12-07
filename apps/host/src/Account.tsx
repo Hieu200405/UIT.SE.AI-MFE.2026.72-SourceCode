@@ -1,3 +1,4 @@
+import { scenarioTitleVi } from '@app/shared-types/src/vi.ts';
 import React, { useEffect, useState } from 'react';
 import { FacadeError } from '@app/facade-client';
 import type { FacadeClient } from '@app/facade-client';
@@ -23,16 +24,16 @@ function PracticeHistory({ client }: { client: FacadeClient }) {
     finally { setBusy(false); }
   };
   return <section className="host:flex host:flex-col host:items-start host:gap-3">
-    <h2 className="host:text-xl host:font-semibold">Practice history</h2>
+    <h2 className="host:text-xl host:font-semibold">Lịch sử luyện tập</h2>
     {(entries === null || next !== null) && <button className={secondary} disabled={busy} onClick={() => void read()}>
-      {busy ? 'Loading…' : entries === null ? 'View history' : 'Load earlier replies'}
+      {busy ? 'Đang tải…' : entries === null ? 'Xem lịch sử' : 'Tải lượt luyện trước'}
     </button>}
-    {error && <p role="alert">Couldn’t load your history. Please try again.</p>}
-    {entries?.length === 0 && <p>No saved practice replies yet.</p>}
+    {error && <p role="alert">Chưa tải được lịch sử. Hãy thử lại.</p>}
+    {entries?.length === 0 && <p>Chưa có lượt luyện nào được lưu.</p>}
     {entries?.map((item, index) => <article key={index} className="host:w-full host:rounded-lg host:border host:border-[color:var(--cutit-border,#e7e5e4)] host:bg-[var(--cutit-surface,#fff)] host:p-3 host:break-words">
-      <div className="host:text-sm host:font-semibold host:capitalize">{item.scenarioId.replace(/[_-]/g, ' ')}</div>
-      <time className="host:text-xs host:text-[color:var(--cutit-subtle,#57534e)]" dateTime={item.time}>{new Date(item.time).toLocaleString()}</time>
-      {item.input && <p className="host:my-2"><strong>You</strong> {displayInput(item.input)}</p>}
+      <div className="host:text-sm host:font-semibold">{scenarioTitleVi(item.scenarioId)}</div>
+      <time className="host:text-xs host:text-[color:var(--cutit-subtle,#57534e)]" dateTime={item.time}>{new Date(item.time).toLocaleString('vi-VN')}</time>
+      {item.input && <p className="host:my-2"><strong>Bạn</strong> {displayInput(item.input)}</p>}
       {item.reply && <p lang="vi">{item.reply}</p>}
       {item.translation && <p lang="en" className="host:text-sm host:text-[color:var(--cutit-subtle,#57534e)]">{item.translation}</p>}
     </article>)}
@@ -67,8 +68,8 @@ export function Account({ client, account, googleEnabled, onAccount, onImport }:
     const url = new URL(window.location.href);
     const result = url.searchParams.get('google');
     if (!result) return;
-    setFeedback(result === 'ok' ? 'Google account verified.' : result === 'conflict'
-      ? 'This Google identity is already linked. Sign in with it to use that account.' : 'Google sign-in could not be completed.');
+    setFeedback(result === 'ok' ? 'Đã xác minh tài khoản Google.' : result === 'conflict'
+      ? 'Tài khoản Google này đã được liên kết. Hãy đăng nhập bằng Google để sử dụng tài khoản đó.' : 'Chưa hoàn tất đăng nhập Google.');
     url.searchParams.delete('google');
     window.history.replaceState(window.history.state, '', url);
   }, []);
@@ -78,18 +79,18 @@ export function Account({ client, account, googleEnabled, onAccount, onImport }:
     setBusy(true);
     try { await operation(); }
     catch (error) {
-      setFeedback(error instanceof FacadeError && error.status === 429 ? 'Too many attempts. Try again in a minute.' :
-        error instanceof FacadeError && error.status === 409 && action !== 'login' && failure.startsWith('Check your username')
-          ? 'This username is unavailable.' : failure);
+      setFeedback(error instanceof FacadeError && error.status === 429 ? 'Bạn đã thử quá nhiều lần. Hãy thử lại sau một phút.' :
+        error instanceof FacadeError && error.status === 409 && action !== 'login' && failure.startsWith('Kiểm tra tên đăng nhập')
+          ? 'Tên đăng nhập này không khả dụng.' : failure);
     } finally { setBusy(false); }
   };
 
   return <div className="host:mx-auto host:flex host:max-w-2xl host:flex-col host:items-start host:gap-6 host:rounded-2xl host:border host:border-[color:var(--cutit-border,#e7e5e4)] host:bg-[var(--cutit-surface,#fff)] host:p-5 host:sm:p-8">
     <div>
       <p lang="vi" className="host:cutit-kicker">CỔNG VÀO XÓM</p>
-      <h1 className="host:cutit-account-title">Account</h1>
-      {account ? <p className="host:mt-1">Signed in as {account.username ?? 'a Google user'}.</p>
-        : <p className="host:mt-1 host:text-[color:var(--cutit-subtle,#44403c)]">Sign in to keep your profile, practice history and progress across devices.</p>}
+      <h1 className="host:cutit-account-title">Tài khoản</h1>
+      {account ? <p className="host:mt-1">Đang đăng nhập với tên {account.username ?? 'người dùng Google'}.</p>
+        : <p className="host:mt-1 host:text-[color:var(--cutit-subtle,#44403c)]">Đăng nhập để đồng bộ hồ sơ, lịch sử luyện tập và tiến độ.</p>}
     </div>
     {(!account || addPassword) && <>
       <form className="host:flex host:w-full host:flex-col host:items-start host:gap-4" onSubmit={event => {
@@ -100,48 +101,48 @@ export function Account({ client, account, googleEnabled, onAccount, onImport }:
           setPassword('');
           setRegister(false);
           onAccount(result.account);
-        }, 'Check your username and password and try again.');
+        }, 'Kiểm tra tên đăng nhập và mật khẩu rồi thử lại.');
       }}>
-        <label className="host:grid host:w-full host:gap-1"><span>Username</span>
+        <label className="host:grid host:w-full host:gap-1"><span>Tên đăng nhập</span>
           <input name="username" className={input} autoComplete="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9_]{3,32}" />
         </label>
-        <label className="host:grid host:w-full host:gap-1"><span>Password</span>
+        <label className="host:grid host:w-full host:gap-1"><span>Mật khẩu</span>
           <input className={input} value={password} onChange={event => setPassword(event.target.value)}
             type="password" autoComplete={action === 'login' ? 'current-password' : 'new-password'} required minLength={action === 'login' ? 1 : 12} maxLength={128} />
         </label>
-        {action !== 'login' && <p className="host:text-sm host:text-[color:var(--cutit-subtle,#44403c)]">Use 3–32 letters, numbers or underscores for your username and at least 12 characters for your password.</p>}
-        <button className={button} disabled={busy}>{action === 'add-password' ? 'Add username and password' : register ? 'Create account' : 'Sign in'}</button>
+        {action !== 'login' && <p className="host:text-sm host:text-[color:var(--cutit-subtle,#44403c)]">Tên đăng nhập gồm 3–32 chữ cái, chữ số hoặc dấu gạch dưới. Mật khẩu có ít nhất 12 ký tự.</p>}
+        <button className={button} disabled={busy}>{action === 'add-password' ? 'Thêm tên đăng nhập và mật khẩu' : register ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
       </form>
       {!account && <button className={secondary} disabled={busy} onClick={() => { setRegister(!register); setPassword(''); setFeedback(''); }}>
-        {register ? 'Use an existing account' : 'Create a new account'}
+        {register ? 'Dùng tài khoản đã có' : 'Tạo tài khoản mới'}
       </button>}
     </>}
     {googleEnabled && !account?.googleLinked && <button className={secondary} disabled={busy} onClick={() => void run(async () => {
       const { url } = await client.accounts.google(!!account);
       window.location.assign(url);
-    }, 'Couldn’t start Google sign-in. Try again.')}>{account ? 'Link Google' : 'Continue with Google'}</button>}
+    }, 'Chưa mở được đăng nhập Google. Hãy thử lại.')}>{account ? 'Liên kết Google' : 'Tiếp tục với Google'}</button>}
     {account && <>
       <a href="/feedback" className={secondary}>Góp ý bài học</a>
-      {account.googleLinked && <p className="host:text-sm host:font-semibold host:text-[color:var(--cutit-accent,#115e59)]">Google linked</p>}
+      {account.googleLinked && <p className="host:text-sm host:font-semibold host:text-[color:var(--cutit-accent,#115e59)]">Đã liên kết Google</p>}
       <div className="host:flex host:flex-wrap host:gap-3">
-        <button className={secondary} disabled={busy} onClick={() => setConfirmImport(!confirmImport)}>Import guest progress</button>
+        <button className={secondary} disabled={busy} onClick={() => setConfirmImport(!confirmImport)}>Nhập tiến độ của khách</button>
         <button className={secondary} disabled={busy} onClick={() => void run(async () => {
           await client.accounts.logout();
           setConfirmImport(false);
           onAccount(null);
-        }, 'Couldn’t sign out. Try again.')}>Sign out</button>
+        }, 'Chưa đăng xuất được. Hãy thử lại.')}>Đăng xuất</button>
       </div>
       {confirmImport && <div className="host:flex host:flex-col host:gap-3 host:rounded-lg host:bg-[var(--cutit-selection,#f0fdfa)] host:p-4">
-        <p>Import guest activity from this browser into this account? This guest record can be imported once.</p>
+        <p>Nhập hoạt động khách từ trình duyệt này vào tài khoản? Mỗi hồ sơ khách chỉ nhập được một lần.</p>
         <div className="host:flex host:flex-wrap host:gap-2">
           <button className={button} disabled={busy} onClick={() => void run(async () => {
             await client.accounts.importGuest();
             setConfirmImport(false);
             setHistoryVersion(historyVersion + 1);
             onImport();
-            setFeedback('Guest activity imported.');
-          }, 'No guest activity is available to import, or it has already been imported.')}>Confirm import</button>
-          <button className={secondary} disabled={busy} onClick={() => setConfirmImport(false)}>Cancel</button>
+            setFeedback('Đã nhập hoạt động khách.');
+          }, 'Trình duyệt chưa có hoạt động khách hoặc dữ liệu đã được nhập.')}>Xác nhận nhập</button>
+          <button className={secondary} disabled={busy} onClick={() => setConfirmImport(false)}>Hủy</button>
         </div>
       </div>}
       <PracticeHistory key={account.id + ':' + historyVersion} client={client} />

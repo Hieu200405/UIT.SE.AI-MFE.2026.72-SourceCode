@@ -277,10 +277,11 @@ export interface ProgressSnapshot {
 }
 
 export type ChatKind = 'open' | 'message' | 'hint';
-export interface ChatRequest { requestId: string; scenarioId: string; kind: ChatKind; message?: string; interactive?: boolean; interaction?: FormInteraction }
+export interface ChatRequest { requestId: string; scenarioId: string; kind: ChatKind; message?: string; interactive?: boolean; uiLocale?: 'vi'; interaction?: FormInteraction }
 export function validateChatRequest(v: unknown): v is ChatRequest {
   return isObj(v) && isStr(v.requestId) && v.requestId.length > 0 && isStr(v.scenarioId) &&
     (v.interactive === undefined || typeof v.interactive === 'boolean') &&
+    (v.uiLocale === undefined || v.uiLocale === 'vi') &&
     (v.interaction === undefined || (v.kind === 'message' && isObj(v.interaction) && isStr(v.interaction.formId) &&
       isObj(v.interaction.values) && !Array.isArray(v.interaction.values) && Object.keys(v.interaction.values).length <= 5 &&
       Object.values(v.interaction.values).every((x) => (isStr(x) && x.length <= 300) || (Array.isArray(x) && x.length <= 8 && x.every(v=>boundedText(v,120)) && new Set(x).size===x.length)))) &&

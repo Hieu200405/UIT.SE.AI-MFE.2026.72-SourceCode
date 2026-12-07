@@ -61,12 +61,12 @@ export function App() {
   const scopedClient = useMemo(() => createFacadeClient({ baseUrl, anonymousId: guestClient.anonymousId, accountCookies: true, accountId }), [baseUrl, guestClient, accountId]);
   const slot = (name: 'chat' | 'progress' | 'personalization') => <RemoteSlot key={name + ':' + (accountId ?? 'guest') + ':' + accountVersion} name={name} accountId={accountId} />;
   let content: React.ReactNode;
-  if (session === 'loading') content = <p role="status">Loading…</p>;
-  else if (session === 'error') content = <p role="alert">Couldn’t check your sign-in status. Reload to try again.</p>;
+  if (session === 'loading') content = <p role="status">Đang tải…</p>;
+  else if (session === 'error') content = <p role="alert">Chưa kiểm tra được phiên đăng nhập. Hãy tải lại trang.</p>;
   else if (path === '/account') content = typeof session === 'object' ? <Account
     client={scopedClient} account={session.account} googleEnabled={session.googleEnabled}
     onAccount={account => setSession({ ...session, account })} onImport={() => setAccountVersion(value => value + 1)} />
-    : <p>Accounts are unavailable on this server.</p>;
+    : <p>Máy chủ này chưa bật tài khoản.</p>;
   else if (path === '/welcome' || path === '/passport') content = <Passport
     key={path + ':' + (accountId ?? 'guest') + ':' + accountVersion}
     client={typeof session === 'object' ? scopedClient : guestClient}
@@ -101,7 +101,7 @@ export function App() {
       {slot('chat')}{slot('progress')}{slot('personalization')}
     </div>);
   else if (path === '/') content = null;
-  else content = <p data-testid="not-found" className="host:p-10 host:text-center">Page not found.</p>;
+  else content = <p data-testid="not-found" className="host:p-10 host:text-center">Không tìm thấy trang.</p>;
 
   const active = TABS.find(tab => tab.path === path)
     ?? (['/progress', '/passport', '/settings', '/account', '/feedback'].includes(path) ? TABS[4]
@@ -130,6 +130,9 @@ export function App() {
     aria-label="Giao diện tối" aria-pressed={theme === 'dark'}>
     <span aria-hidden="true">{theme === 'dark' ? '☾ Tối' : '☀ Sáng'}</span>
   </button>;
+  const section = path === '/chat' ? { title: 'Nói chuyện với Cu Tít', kicker: 'GÓC TRÒ CHUYỆN', icon: 'chat' }
+    : path === '/progress' ? { title: 'Tiến độ chi tiết', kicker: 'NHẬT KÝ HỌC', icon: 'letter' }
+    : path === '/personalization' ? { title: 'Hồ sơ của bạn', kicker: 'HỘ CHIẾU · XÓM CU TÍT', icon: 'stamp' } : null;
   const navigation = () => TABS.map(tab => link(tab, on => on
     ? 'host:cutit-nav-link host:cutit-nav-current' : 'host:cutit-nav-link'));
 
@@ -153,21 +156,25 @@ export function App() {
       </header>}
       {getConfigErrors().length > 0 && (
         <p role="alert" data-testid="config-warning" className="host:bg-amber-100 host:px-6 host:py-2 host:text-sm host:text-amber-900">
-          Configuration problem – using default values. {getConfigErrors().join('; ')}
+          Cấu hình có lỗi. Đang dùng giá trị mặc định. {getConfigErrors().join('; ')}
         </p>)}
       {path === '/' ? <Landing onNavigate={navigate} /> : <div className="host:cutit-workspace" data-zone={active?.zone}>
         <aside className="host:cutit-rail">
           {brand}
           <p className="host:cutit-kicker">HỌC TIẾNG VIỆT</p>
-          <nav aria-label="Main">{navigation()}</nav>
+          <nav aria-label="Điều hướng chính">{navigation()}</nav>
           {active && <div className="host:cutit-desktop-links">{quickLinks}</div>}
           <div className="host:cutit-rail-tools">
             {themeControl}
             {typeof session === 'object' && link({ path: '/account', label: signedIn ? 'Tài khoản' : 'Đăng nhập' }, () => 'host:cutit-quiet')}
           </div>
         </aside>
-        <main className="host:cutit-main">
+        <main className="host:cutit-main" data-reference-screen={section?.icon}>
           {active && <div className="host:cutit-mobile-links">{quickLinks}</div>}
+          {section && <header className="host:cutit-reference-head" lang="vi">
+            <div><p className="host:cutit-kicker">{section.kicker}</p><h1>{section.title}</h1></div>
+            <span className="host:cutit-icon" data-icon={section.icon} aria-hidden="true" />
+          </header>}
           {content}
         </main>
         {active && <aside className="host:cutit-context" aria-label="Gợi ý học tập">
@@ -184,7 +191,7 @@ export function App() {
             <a className="host:cutit-quicklink" href="/practice#assembly">Ghép lời chào ↗</a>
           </section>
         </aside>}
-        <nav aria-label="Bottom" data-testid="bottom-nav" className="host:cutit-bottom">{navigation()}</nav>
+        <nav aria-label="Điều hướng dưới" data-testid="bottom-nav" className="host:cutit-bottom">{navigation()}</nav>
       </div>}
     </div>
   );

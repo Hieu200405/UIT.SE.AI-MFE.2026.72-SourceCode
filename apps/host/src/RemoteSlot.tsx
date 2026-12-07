@@ -14,18 +14,19 @@ class ErrorBoundary extends React.Component<{ name: string; fallback: () => Reac
 export function RemoteSlot({ name, accountId }: { name: RemoteName; accountId?: string | null }) {
   const [attempt, setAttempt] = useState(0);
   const def = getRemotes()[name];
+  const label = { chat: 'hội thoại', progress: 'tiến độ', personalization: 'hồ sơ' }[name];
   const Remote = useMemo(() => React.lazy(() => loadRemote(def)), [attempt, def]); // Retry => lazy mới
   const fallback = () => (
     <div role="alert" data-testid={`${name}-fallback`} className="host:flex host:flex-col host:items-center host:gap-2 host:p-10 host:text-center">
-      <strong className="host:text-lg">{def.label} is temporarily unavailable</strong>
-      <p className="host:cutit-muted">We couldn’t load this section. Your practice conversations and profile are not affected.</p>
-      <button className="host:rounded-lg host:bg-teal-700 host:px-5 host:py-2 host:text-white" onClick={() => setAttempt(attempt + 1)}>Retry</button>
+      <strong className="host:text-lg">Tạm thời chưa tải được {label}</strong>
+      <p className="host:cutit-muted">Chưa tải được mục này. Dữ liệu luyện tập và hồ sơ vẫn được lưu.</p>
+      <button className="host:rounded-lg host:bg-teal-700 host:px-5 host:py-2 host:text-white" onClick={() => setAttempt(attempt + 1)}>Thử lại</button>
     </div>
   );
   return (
     <div data-testid={`${name}-slot`} className="host:cutit-slot">
       <ErrorBoundary key={attempt} name={name} fallback={fallback}>
-        <Suspense fallback={<p className="host:p-4 host:cutit-muted">Loading {def.label}…</p>}><Remote {...getRemoteProps()} accountId={accountId} /></Suspense>
+        <Suspense fallback={<p className="host:p-4 host:cutit-muted">Đang tải {label}…</p>}><Remote {...getRemoteProps()} accountId={accountId} /></Suspense>
       </ErrorBoundary>
     </div>
   );

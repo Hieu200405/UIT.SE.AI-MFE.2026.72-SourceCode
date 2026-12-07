@@ -32,7 +32,7 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
   if (a.kind !== 'normal') { yield* planTurn(req, ctx); return; }
   if (a.fix) yield addressCardStep(rid, a.fix, 0);
 
-  const messages = buildMessages({ scenario: ctx.scenario, profile: ctx.profile, result: a.result, history: ctx.history, userMessage: msg, interactive, opening: req.kind === 'open' });
+  const messages = buildMessages({ scenario: ctx.scenario, profile: ctx.profile, result: a.result, history: ctx.history, userMessage: msg, interactive, uiLocale: req.uiLocale, opening: req.kind === 'open' });
   const orderIssue = (text: string) => ctx.scenario.id === 'market' ? marketIssue(text, ctx.history, msg) : null;
   const bankIssue = (text: string) => ctx.scenario.id === 'banking'
     ? bankingSpokenDocumentIssue(text) ?? bankingFeeIssue(text, ctx.history, msg) : null;
@@ -135,7 +135,7 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
       let form = complete ? parseGeneratedForm(ui) : null;
       const formIssue = (candidate: NonNullable<ReturnType<typeof parseGeneratedForm>>) =>
         (ctx.scenario.id === 'banking' ? paperworkIssue(candidate) : null) ??
-        (uiNeedsEnglish(candidate, ctx.history) ? 'ui_language' :
+        (req.uiLocale !== 'vi' && uiNeedsEnglish(candidate, ctx.history) ? 'ui_language' :
           uiConversationIssue(candidate, ctx.history, msg) ??
           orderIssue([candidate.description, ...(candidate.summary ?? []).map(r => r.label + ': ' + r.value)].join('\n')) ??
           (ctx.scenario.id === 'banking' ? bankingFormFeeIssue(candidate, ctx.history, msg) : null));
@@ -167,6 +167,9 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
             (['market', 'street_food'].includes(ctx.scenario.id) ? 'For example, Noodles mềm becomes Soft noodles and Ăn trong bát becomes Served in a bowl. ' : '') +
             'For revise, keep draft as one string and suggestions as 1–3 distinct strings inside the field, without options. Compose and sequence use only options and the standard field keys. ' +
             'Preserve agreed prices and choices. Use 1-5 fields, choice/select options must be strings. ROOT KEYS ONLY: title, description, submitLabel, fields, purpose, summary. Never generate formId. Move useful root helpText into the relevant fields entry, or omit it; helpText is never a root property. optionDetails belongs inside a choice or multi_choice field, never at the root. Omit optional metadata if uncertain. If no input is useful, return null. Do not repeat dialogue.' }];
+        if (req.uiLocale === 'vi') {
+          repairMessages.push({ role: 'user', content: 'UI locale vi overrides the examples and earlier language directions. Write visible card content in natural Vietnamese. Keep schema keys, enum values, agreed data and exact values already selected by the learner.' });
+        }
         const repairChars = repairMessages.reduce((n, m) => n + m.content.length, 0);
         let repaired = '';
         try {

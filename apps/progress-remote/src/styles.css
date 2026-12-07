@@ -8,3 +8,9 @@
 
 .progress\:journal { border: 1px solid var(--cutit-border,#c5c4b7); border-inline-start: 4px double var(--cutit-accent,#17674e); border-radius: 17px; padding: 16px; background: var(--cutit-zone,#f4e8dc); }
 .progress\:journal p:first-child { color: var(--cutit-accent,#17674e); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+
+.progress\:journal { padding-inline-end: clamp(75px, 16vw, 150px); min-height: 100px; background: var(--cutit-journal-art) right 12px bottom / auto 90% no-repeat, var(--cutit-zone,#f5ebce); }
+.progress\:journal-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.progress\:journal-metrics > div { border: 1px solid var(--cutit-border,#c5c4b7); border-radius: 10px; padding: 8px; background: var(--cutit-selection,#f5f5f4); }
+.progress\:journal-metrics dt { font-size: 12px; color: var(--cutit-subtle,#57534e); }
+.progress\:journal-metrics dd { font: 800 25px/1.1 CuTitDisplay, sans-serif; }
