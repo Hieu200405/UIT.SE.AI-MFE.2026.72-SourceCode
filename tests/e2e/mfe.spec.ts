@@ -11,7 +11,7 @@ test.afterAll(() => { progressServer?.kill(); });
 test.describe.configure({ mode: 'serial' });
 
 const pick = (page: Page, id: string) => page.getByTestId(`scenario-${id}`).click();
-const say = async (page: Page, text: string) => { await page.getByLabel('Your reply').fill(text); await page.getByTestId('send-button').click(); };
+const say = async (page: Page, text: string) => { await page.getByLabel('Câu trả lời của bạn').fill(text); await page.getByTestId('send-button').click(); };
 const lastAgentDone = (page: Page) => expect(page.getByTestId('replying')).toHaveCount(0);
 
 // ---------------------------------------------------------------- Host / MFE
@@ -28,10 +28,10 @@ test('routing: Landing → /chat; nav; refresh trực tiếp; 404; Back; mobile 
   await page.getByRole('radio', { name: '10 phút' }).check();
   await page.getByRole('button', { name: 'Vào lộ trình' }).click();
   await expect(page.getByRole('heading', { name: 'Lộ trình học' })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cu Tít', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Cu Tít', exact: true }).click();
   await expect(page).toHaveURL(/\/chat$/);
-  await expect(page.getByRole('heading', { name: 'What do you want to practice today?' })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Hồ sơ' }).click();
+  await expect(page.getByRole('heading', { name: 'Hôm nay bạn muốn luyện gì?' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Hồ sơ' }).click();
   await expect(page).toHaveURL(/\/personalization$/);
   await expect(page.getByTestId('profile')).toBeVisible();
   await page.goBack();
@@ -43,7 +43,7 @@ test('routing: Landing → /chat; nav; refresh trực tiếp; 404; Back; mobile 
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/chat');
   await expect(page.getByTestId('bottom-nav')).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+  await expect(page.getByRole('navigation', { name: 'Điều hướng chính' })).toBeHidden();
 });
 
 test('Cu Tít: trả lời, thử lại, mở chặng và giữ XP sau khi tải lại', async ({ page }) => {
@@ -86,29 +86,29 @@ test('lỗi: Progress tắt → fallback đúng vùng; Chat vẫn dùng được
   await page.goto('/lab');
   const fb = page.getByTestId('progress-fallback');
   await expect(fb).toBeVisible();
-  await expect(fb).toContainText('Progress is temporarily unavailable');
-  await expect(fb).toContainText('Your practice conversations and profile are not affected');
+  await expect(fb).toContainText('Tạm thời chưa tải được tiến độ');
+  await expect(fb).toContainText('Dữ liệu luyện tập và hồ sơ vẫn được lưu');
   await pick(page, 'renting');
   await expect(page.getByTestId('agent-text').first()).toContainText('Chào cháu');
   await startProgress();
-  await fb.getByRole('button', { name: 'Retry' }).click();
+  await fb.getByRole('button', { name: 'Thử lại' }).click();
   await expect(page.getByTestId('progress')).toBeVisible();
 });
 
 test('lỗi render trong Chat ("/crash") → Error Boundary cô lập; Retry khôi phục', async ({ page }) => {
   await page.goto('/lab');
   await pick(page, 'renting');
-  await page.getByLabel('Your reply').fill('/crash');
+  await page.getByLabel('Câu trả lời của bạn').fill('/crash');
   await page.getByTestId('send-button').click();
   await expect(page.getByTestId('chat-fallback')).toBeVisible();
   await expect(page.getByTestId('profile')).toBeVisible();
   await expect(page.getByTestId('progress')).toBeVisible();
-  await page.getByTestId('chat-fallback').getByRole('button', { name: 'Retry' }).click();
+  await page.getByTestId('chat-fallback').getByRole('button', { name: 'Thử lại' }).click();
   await expect(page.getByTestId('practice-screen')).toBeVisible();
 });
 
 // ---------------------------------------------------------------- Practice
-test('Practice: 8 tình huống, lọc theo nhóm, Recommended (Renting + Meeting neighbors), badge New', async ({ page }) => {
+test('Practice: 8 tình huống, lọc theo nhóm, Recommended (Renting + Gặp hàng xóm), badge New', async ({ page }) => {
   await page.goto('/chat');
   await expect(page.locator('[data-testid^="scenario-"]')).toHaveCount(8);
   const street = page.getByRole('img', { name: 'Cu Tít', exact: true });
@@ -118,27 +118,28 @@ test('Practice: 8 tình huống, lọc theo nhóm, Recommended (Renting + Meetin
   await expect(page.getByTestId('scenario-renting')).toHaveAttribute('data-recommended', 'true');
   await expect(page.getByTestId('scenario-neighbors')).toHaveAttribute('data-recommended', 'true');
   await expect(page.locator('[data-recommended="true"]')).toHaveCount(2);
-  await expect(page.getByTestId('scenario-doctor').getByTestId('badge')).toHaveText('New');
-  await page.getByRole('button', { name: 'Social' }).click();
+  await expect(page.getByTestId('scenario-doctor').getByTestId('badge')).toHaveText('Mới');
+  await page.getByRole('button', { name: 'Giao tiếp xã hội' }).click();
   await expect(page.locator('[data-testid^="scenario-"]')).toHaveCount(2);
 });
 
 test('Practice: Facade tắt → thông báo lỗi + Retry (Host và nav không ảnh hưởng)', async ({ page }) => {
   await page.goto('/chat?facade=http://localhost:4999');
-  await expect(page.getByTestId('practice-error')).toContainText('Scenarios are temporarily unavailable');
+  await expect(page.getByTestId('practice-error')).toContainText('Tạm thời chưa tải được tình huống');
   await expect(page.getByTestId('host-title')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
 });
 
 // ---------------------------------------------------------------- Chat theo wireframe
-test('hội thoại Renting theo wireframe: xưng hô, giả định tuổi, ngữ cảnh đưa tiền, Mark as done', async ({ page }) => {
+test('hội thoại Renting theo wireframe: xưng hô, giả định tuổi, ngữ cảnh đưa tiền, Đánh dấu hoàn thành', async ({ page }) => {
   await page.goto('/chat');
   await pick(page, 'renting');
-  const townhouse = page.getByRole('img', { name: 'A Vietnamese townhouse with painted shutters and a patterned tile doorstep' });
+  await page.getByText('Minh họa tình huống', { exact: true }).click();
+  const townhouse = page.getByRole('img', { name: 'Nhà phố Việt Nam với cửa chớp và bậc thềm lát gạch hoa' });
   await expect.poll(() => townhouse.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-  await expect(page.getByTestId('character')).toHaveText('Landlord, male, ~60');
-  await expect(page.getByTestId('ctx-age')).toHaveText('You: 28');
-  await expect(page.getByTestId('ctx-rel')).toHaveText('Relationship: landlord');
+  await expect(page.getByTestId('character')).toHaveText('Chủ nhà, Nam, ~60');
+  await expect(page.getByTestId('ctx-age')).toHaveText('Bạn: 28');
+  await expect(page.getByTestId('ctx-rel')).toHaveText('Quan hệ: chủ nhà');
   await expect(page.getByTestId('agent-text').first()).toHaveText('Chào cháu, cháu muốn hỏi gì về căn phòng?');
   await expect(page.getByTestId('agent-translation').first()).toHaveText('Hello, what would you like to ask about the room?');
   await expect(page.getByTestId('mark-done')).toBeDisabled();
@@ -146,23 +147,23 @@ test('hội thoại Renting theo wireframe: xưng hô, giả định tuổi, ng�
   await say(page, 'Bạn ơi, tiền điện bao nhiêu?');
   await expect(page.getByTestId('user-translation')).toHaveText('Hey, how much is the electricity?');   // Facade dịch tin của người học
   await expect(page.getByTestId('address-suggested')).toHaveText('Bác ơi, tiền điện bao nhiêu ạ?');
-  await expect(page.getByTestId('card-address')).toContainText('Usage may vary by region/family.');
-  await expect(page.getByTestId('card-address')).toContainText('cháu–bác is one way');
-  await expect(page.getByTestId('card-address')).toContainText('Relative age is an estimate');
+  await expect(page.getByTestId('card-address')).toContainText('Cách dùng có thể khác nhau theo vùng và gia đình.');
+  await expect(page.getByTestId('card-address')).toContainText('cháu–bác là một cách');
+  await expect(page.getByTestId('card-address')).toContainText('Tuổi tương đối là ước tính');
   await expect(page.getByTestId('agent-text').nth(1)).toHaveText('Điện ba nghìn rưỡi một số. Cháu đặt cọc một tháng nhé?');
   await expect(page.getByTestId('agent-translation').nth(1)).toContainText('3,500 VND per unit');
   await expect(page.getByTestId('card-cultural')).toHaveCount(0);
   await lastAgentDone(page);
   await say(page, 'Cháu gửi bác tiền cọc đây ạ.');
-  await expect(page.getByTestId('card-cultural')).toContainText('Handing over money');
+  await expect(page.getByTestId('card-cultural')).toContainText('Trao tiền');
   await expect(page.getByTestId('sample-badge')).toHaveCount(0);
   await lastAgentDone(page);
 
   await expect(page.getByTestId('mark-done')).toBeEnabled();      // sau ≥ 1 lượt hoàn tất
   await page.getByTestId('mark-done').click();
-  await expect(page.getByTestId('mark-done')).toContainText('Marked as done');
-  await page.getByRole('button', { name: 'Change scenario' }).click();
-  await expect(page.getByTestId('scenario-renting').getByTestId('badge')).toHaveText('Done');
+  await expect(page.getByTestId('mark-done')).toContainText('Đã hoàn thành');
+  await page.getByRole('button', { name: 'Đổi tình huống' }).click();
+  await expect(page.getByTestId('scenario-renting').getByTestId('badge')).toHaveText('Đã xong');
   await expect(page.getByTestId('scenario-renting')).toHaveAttribute('data-recommended', 'false'); // Done thì không gợi ý nữa
 });
 
@@ -174,14 +175,14 @@ test('T230: hàng xóm có thẻ riêng khi từ chối lời mời và nhận q
   await expect(page.getByTestId('agent-text').last()).toContainText('Qua nhà cô ăn cơm nhé.');
   await expect(page.getByTestId('card-cultural')).toHaveCount(0);
   await say(page, 'Dạ, cháu cảm ơn cô. Tối nay cháu bận mất rồi ạ.'); await lastAgentDone(page);
-  await expect(page.getByTestId('card-cultural').last()).toContainText('Declining an invitation');
+  await expect(page.getByTestId('card-cultural').last()).toContainText('Từ chối lời mời');
   await say(page, 'Dạ, cháu xin nhận món quà này. Cháu cảm ơn cô ạ.'); await lastAgentDone(page);
-  await expect(page.getByTestId('card-cultural').last()).toContainText('Receiving a gift');
+  await expect(page.getByTestId('card-cultural').last()).toContainText('Nhận quà');
   await expect(page.getByTestId('sample-badge')).toHaveCount(0);
-  await expect(page.getByLabel('Your reply')).toBeEnabled();
+  await expect(page.getByLabel('Câu trả lời của bạn')).toBeEnabled();
 });
 
-test('"Need a hint?" → 2 gợi ý; chọn một → điền vào ô nhập, KHÔNG gửi', async ({ page }) => {
+test('"Cần gợi ý?" → 2 gợi ý; chọn một → điền vào ô nhập, KHÔNG gửi', async ({ page }) => {
   await page.goto('/chat');
   await pick(page, 'renting');
   await expect(page.getByTestId('agent-text').first()).toBeVisible(); await lastAgentDone(page);
@@ -189,7 +190,7 @@ test('"Need a hint?" → 2 gợi ý; chọn một → điền vào ô nhập, KH
   await page.getByTestId('hint-button').click();
   await expect(page.getByTestId('suggestions').getByRole('button')).toHaveCount(2);
   await page.getByTestId('suggestions').getByRole('button').nth(1).click();
-  await expect(page.getByLabel('Your reply')).toHaveValue('Bác cho cháu xin giấy biên nhận ạ.');
+  await expect(page.getByLabel('Câu trả lời của bạn')).toHaveValue('Bác cho cháu xin giấy biên nhận ạ.');
   await expect(page.getByTestId('msg-user')).toHaveCount(0);
 });
 
@@ -200,9 +201,9 @@ test('thiếu ngữ cảnh (TC-XH-15) → thẻ hỏi làm rõ; chọn chip → 
   const card = page.getByTestId('card-clarify');
   await expect(card).toContainText('Bạn đang nói chuyện với ai? Nếu biết, họ muốn được gọi thế nào và khoảng bao nhiêu tuổi so với bạn?');
   await expect(card).toContainText('Xin phép hỏi, tôi nên xưng hô thế nào cho tiện ạ?');
-  await expect(page.getByLabel('Your reply')).toBeEnabled();
-  await card.getByRole('button', { name: 'Older than me' }).click();
-  await expect(page.getByTestId('msg-user').last()).toHaveText('Older than me');
+  await expect(page.getByLabel('Câu trả lời của bạn')).toBeEnabled();
+  await card.getByRole('button', { name: 'Lớn tuổi hơn tôi', exact: true }).click();
+  await expect(page.getByTestId('msg-user').last()).toHaveText('Lớn tuổi hơn tôi');
   await expect(card.getByRole('button')).toHaveCount(0); // đã trả lời
 });
 
@@ -220,10 +221,10 @@ test('nút Stop: dừng giữa chừng, giữ phần đã nhận, không tính l
   await expect(page.getByTestId('agent-text').first()).toContainText('Chào cháu', { timeout: 15_000 }); await lastAgentDone(page);
   await say(page, 'Bác ơi, tiền điện bao nhiêu ạ?');
   await expect(page.getByTestId('replying')).toBeVisible();
-  await page.getByRole('button', { name: /Stop/ }).click();
+  await page.getByRole('button', { name: /Dừng/ }).click();
   await expect(page.getByTestId('replying')).toHaveCount(0);
   await expect(page.getByTestId('stopped')).toBeVisible();
-  await expect(page.getByLabel('Your reply')).toBeEnabled();
+  await expect(page.getByLabel('Câu trả lời của bạn')).toBeEnabled();
   await expect(page.getByTestId('mark-done')).toBeDisabled();         // lượt bị hủy không được tính
   await page.waitForTimeout(1500);                                    // sự kiện muộn không được làm đổi nội dung
   await expect(page.getByTestId('agent-text').last()).not.toContainText('đặt cọc');
@@ -234,10 +235,10 @@ test('lỗi stream ("/error") → banner + Retry; vẫn gõ được tin mới',
   await pick(page, 'renting'); await lastAgentDone(page);
   await say(page, '/error');
   const banner = page.getByTestId('chat-error');
-  await expect(banner).toContainText('Reply interrupted');
-  await expect(page.getByText('Incomplete reply')).toBeVisible();
-  await expect(page.getByLabel('Your reply')).toBeEnabled();
-  await banner.getByRole('button', { name: 'Retry' }).click();
+  await expect(banner).toContainText('Phản hồi bị gián đoạn');
+  await expect(page.getByText('Phản hồi chưa đầy đủ')).toBeVisible();
+  await expect(page.getByLabel('Câu trả lời của bạn')).toBeEnabled();
+  await banner.getByRole('button', { name: 'Thử lại' }).click();
   await expect(page.getByTestId('chat-error')).toBeVisible();          // Facade mock lỗi lại: Retry đã gửi request mới
   await expect(page.getByTestId('msg-user')).toHaveCount(1);           // không nhân đôi tin nhắn của người học
   await say(page, 'Bác ơi, tiền điện bao nhiêu ạ?');
@@ -250,7 +251,7 @@ test('treo luồng ("/timeout") → hết idle timeout thì báo lỗi, không c
   await pick(page, 'renting'); await lastAgentDone(page);
   await say(page, '/timeout');
   await expect(page.getByTestId('replying')).toBeVisible();
-  await expect(page.getByTestId('chat-error')).toContainText('No data from the server for 1500 ms', { timeout: 6000 });
+  await expect(page.getByTestId('chat-error')).toContainText('Máy chủ phản hồi quá chậm', { timeout: 6000 });
   await expect(page.getByTestId('replying')).toHaveCount(0);
 });
 
@@ -271,7 +272,7 @@ test('Progress: rỗng → nạp dữ liệu demo → biểu đồ 8 điểm gi�
   await page.getByTestId('seed-demo').click();
   await expect(page.getByTestId('chart-point')).toHaveCount(8);
   expect(await page.getByTestId('chart-point').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-value'))))).toEqual([7, 6, 6, 4, 4, 3, 2, 1]);
-  await expect(page.getByTestId('chart-summary')).toHaveText('Down from 7 to 1 mistakes over 8 sessions.');
+  await expect(page.getByTestId('chart-summary')).toHaveText('Giảm từ 7 xuống 1 lỗi qua 8 buổi.');
   await expect(page.getByTestId('mistakes-chart')).toHaveAttribute('aria-label', /7, 6, 6, 4, 4, 3, 2, 1/);
   const first = await page.getByTestId('chart-point').first().boundingBox(); const last = await page.getByTestId('chart-point').last().boundingBox();
   expect(last!.y).toBeGreaterThan(first!.y);                                  // lỗi giảm → điểm cuối thấp hơn điểm đầu
@@ -291,36 +292,36 @@ test('event-bus + Facade xuyên Remote: Chat → Progress; Personalization → C
   await expect(page.getByTestId('progress-empty')).toBeVisible();
   await pick(page, 'renting'); await lastAgentDone(page);
   await say(page, 'Bác ơi, tiền điện bao nhiêu ạ?');
-  await expect(page.getByTestId('progress-turns')).toContainText('Turns completed: 1');
+  await expect(page.getByTestId('progress-turns')).toContainText('Lượt hoàn thành: 1');
   await expect(page.getByTestId('map-renting')).toHaveAttribute('data-status', 'in_progress');
   await expect(page.getByTestId('chart-point')).toHaveCount(1);                           // buổi luyện đầu tiên xuất hiện trên biểu đồ
   await lastAgentDone(page);
   await page.getByTestId('mark-done').click();
   await expect(page.getByTestId('map-renting')).toHaveAttribute('data-status', 'done');   // scenarioStatusChanged → Progress tải lại
 
-  await expect(page.getByTestId('ctx-age')).toHaveText('You: 28');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByTestId('profile-msg')).toHaveText('No changes');
-  await page.getByLabel('Age').fill('70');
-  await page.getByRole('button', { name: 'North' }).click();
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByTestId('profile-msg')).toHaveText('Saved (v1)');
-  await expect(page.getByTestId('ctx-age')).toHaveText('You: 70');                        // profileUpdated → Chat lấy lại từ Facade
+  await expect(page.getByTestId('ctx-age')).toHaveText('Bạn: 28');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByTestId('profile-msg')).toHaveText('Chưa có thay đổi');
+  await page.getByLabel('Tuổi').fill('70');
+  await page.getByRole('button', { name: 'Miền Bắc' }).click();
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByTestId('profile-msg')).toHaveText('Đã lưu (v1)');
+  await expect(page.getByTestId('ctx-age')).toHaveText('Bạn: 70');                        // profileUpdated → Chat lấy lại từ Facade
   await page.reload();                                                                    // Facade giữ hồ sơ theo anonymousId
-  await expect(page.getByLabel('Age')).toHaveValue('70');
-  await expect(page.getByRole('button', { name: 'North' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Tuổi')).toHaveValue('70');
+  await expect(page.getByRole('button', { name: 'Miền Bắc' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('Personalization: tuổi không hợp lệ bị chặn; lỗi Facade khi lưu → thông báo, không mất dữ liệu nhập', async ({ page }) => {
   await page.goto('/personalization');
-  await page.getByLabel('Age').fill('abc');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByTestId('profile-msg')).toContainText('between 5 and 120');
-  await page.getByLabel('Age').fill('35');
+  await page.getByLabel('Tuổi').fill('abc');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByTestId('profile-msg')).toContainText('từ 5 đến 120');
+  await page.getByLabel('Tuổi').fill('35');
   await page.route('**/profile', (r) => (r.request().method() === 'PUT' ? r.abort() : r.continue()));
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByTestId('profile-msg')).toContainText('Couldn’t save');
-  await expect(page.getByLabel('Age')).toHaveValue('35');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByTestId('profile-msg')).toContainText('Chưa lưu được hồ sơ');
+  await expect(page.getByLabel('Tuổi')).toHaveValue('35');
 });
 
 
@@ -361,11 +362,11 @@ test('CSS: Host reset toàn cục; style Remote không đè nhau (cùng token m�
   await expect(page.getByTestId('profile')).toBeVisible();
   const bg = (loc: ReturnType<typeof page.getByRole>) => loc.evaluate((el) => getComputedStyle(el).backgroundColor);
   const send = await bg(page.getByTestId('send-button'));
-  const save = await bg(page.getByRole('button', { name: 'Save' }));
+  const save = await bg(page.getByRole('button', { name: 'Lưu' }));
   expect(send).toBe('oklch(0.511 0.096 186.391)');   // teal-700 (Tailwind v4 trả oklch)
   expect(save).toBe(send);
   expect(await page.evaluate(() => getComputedStyle(document.body).margin)).toBe('0px');
-  expect(await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cu Tít', exact: true }).evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');
+  expect(await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Cu Tít', exact: true }).evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');
 });
 
 
@@ -388,7 +389,7 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     await pick(page, 'renting');
     await lastAgentDone(page);
     await expect(page.getByTestId('scenario-form')).toHaveCount(0);
-    await expect(page.getByTestId('agent-mode')).toContainText('Interactive practice');
+    await expect(page.getByTestId('agent-mode')).toContainText('Luyện tập tương tác');
     await say(page, 'I want to order noodles');
     await lastAgentDone(page);
     const form = page.getByTestId('scenario-form').last();
@@ -404,7 +405,7 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     await expect(page.getByTestId('scenario-form').first().getByRole('radio')).toHaveCount(0);
     const next = page.getByTestId('scenario-form').last();
     await expect(next).toContainText('How spicy?');
-    await expect(next).toContainText('So far in our conversation');
+    await expect(next).toContainText('Tóm tắt hội thoại');
     await next.getByLabel('Spice level').selectOption('Not spicy');
     await next.getByLabel('Try saying your order').fill('Không cay ạ.');
     await next.getByRole('button', { name: 'Continue' }).click();
@@ -429,7 +430,7 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     await form.evaluate((el) => { (el as HTMLFormElement).requestSubmit(); (el as HTMLFormElement).requestSubmit(); });
     await expect(page.getByTestId('chat-error')).toBeVisible();
     expect(submissions).toBe(1);
-    await page.getByTestId('chat-error').getByRole('button', { name: 'Retry' }).click();
+    await page.getByTestId('chat-error').getByRole('button', { name: 'Thử lại' }).click();
     await lastAgentDone(page);
     await expect(page.getByTestId('agent-text').filter({ hasText: 'Bạn chọn Bún' })).toBeVisible();
     expect(submissions).toBe(2);
@@ -440,11 +441,11 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     await page.goto(url); await pick(page, 'street_food'); await lastAgentDone(page);
     await say(page, 'slow noodles');
     await expect(page.getByTestId('replying')).toBeVisible();
-    await page.getByRole('button', { name: 'Stop' }).click();
+    await page.getByRole('button', { name: 'Dừng' }).click();
     await expect(page.getByTestId('stopped')).toBeVisible();
     await expect(page.getByTestId('scenario-form')).toHaveCount(0);
     await say(page, 'invalid ui'); await lastAgentDone(page);
-    await expect(page.getByTestId('agent-text').filter({ hasText: 'interactive question could not be displayed' })).toBeVisible();
+    await expect(page.getByTestId('agent-text').filter({ hasText: 'Chưa hiển thị được câu hỏi tương tác' })).toBeVisible();
     await expect(page.getByTestId('chat-error')).toHaveCount(0);
     await expect(page.getByTestId('scenario-form')).toHaveCount(0);
     await say(page, 'noodles'); await lastAgentDone(page);
@@ -464,8 +465,8 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     await form.getByRole('button', {name: 'Continue'}).click();
     await expect(form.getByRole('alert')).toContainText('build a sentence');
     await form.getByRole('button', {name: 'Cho tôi', exact: true}).press('Space');
-    await form.getByRole('button', {name: 'Move Cho tôi earlier'}).press('Enter');
-    await form.getByRole('button', {name: 'Move Ask about the dish earlier'}).press('Enter');
+    await form.getByRole('button', {name: 'Đưa Cho tôi lên trước'}).press('Enter');
+    await form.getByRole('button', {name: 'Đưa Ask about the dish lên trước'}).press('Enter');
     await form.getByRole('button', {name: 'Cho tôi một bát phở ạ.'}).click();
     await expect(form.getByRole('textbox', {name: /Edit your sentence/})).toHaveValue('Cho tôi một bát phở ạ.');
     await form.getByRole('textbox', {name: /Edit your sentence/}).fill('Cho mình một bát phở nhé.');
@@ -485,7 +486,7 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     expect(await page.getByTestId('practice-screen').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await page.screenshot({ path: 'test-results/vietnam-practice.png', fullPage: true });
     await pick(page, 'street_food'); await lastAgentDone(page);
-    const context = page.getByRole('button', { name: 'Context', exact: true });
+    const context = page.getByRole('button', { name: 'Bối cảnh', exact: true });
     await context.click();
     await expect(page.getByTestId('objectives')).toBeVisible();
     await context.click();
@@ -493,9 +494,9 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     await say(page, 'noodles'); await lastAgentDone(page);
     await say(page, 'Help me find a room'); await lastAgentDone(page);
     const receipt = page.getByTestId('scenario-form').first();
-    await expect(receipt).toContainText('Continued in chat');
+    await expect(receipt).toContainText('Đã tiếp tục trong hội thoại');
     await receipt.locator('summary').focus(); await page.keyboard.press('Enter');
-    await expect(receipt.getByText('This question was replaced by your next message.')).toBeVisible();
+    await expect(receipt.getByText('Tin nhắn sau của bạn đã thay thế câu hỏi này.')).toBeVisible();
     await expect(receipt.getByRole('button')).toHaveCount(0);
     const active = page.getByTestId('scenario-form').last();
     expect(await active.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
@@ -507,7 +508,7 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
 
   test('mock is visibly labeled and never appends fixed forms', async ({ page }) => {
     await page.goto('/chat'); await pick(page, 'renting'); await lastAgentDone(page);
-    await expect(page.getByTestId('agent-mode')).toContainText('Sample conversation');
+    await expect(page.getByTestId('agent-mode')).toContainText('Hội thoại mẫu');
     await expect(page.getByTestId('scenario-form')).toHaveCount(0);
     await say(page, 'I want noodles'); await lastAgentDone(page);
     await expect(page.getByTestId('scenario-form')).toHaveCount(0);
@@ -553,7 +554,7 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
       const form = page.getByTestId('scenario-form').last();
       await expect(form).toHaveAttribute('data-purpose', 'prepare');
       await expect(form).toContainText('Test-only capability fixture');
-      await expect(form).toContainText('Make it your own');
+      await expect(form).toContainText('Chọn theo nhu cầu');
       await expect(form).toContainText('Choose two things you want to include.');
       await expect(form.getByTestId('selection-preview')).toHaveCount(0);
       await expect(form.getByRole('checkbox')).toHaveCount(3);
@@ -568,7 +569,7 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
       const unit = scenario.id === 'market' ? 'kg' : 'turns';
       await form.getByRole('spinbutton').fill(value);
       const preview = form.getByTestId('selection-preview');
-      await expect(preview).toContainText('not sent yet');
+      await expect(preview).toContainText('Chưa gửi');
       await expect(preview).toContainText(scenario.topics.join(', '));
       await expect(preview).toContainText(`${value} ${unit}`);
       expect(submissions).toHaveLength(0);
@@ -601,13 +602,13 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     let submissions = 0;
     page.on('request', request => { if (request.url().endsWith('/chat/stream') && request.postDataJSON()?.interaction) submissions++; });
     await quantity.fill('1');
-    await send.click(); await expect(form.getByRole('alert')).toHaveText('Check conversation topics before continuing.');
+    await send.click(); await expect(form.getByRole('alert')).toHaveText('Kiểm tra mục conversation topics trước khi tiếp tục.');
     const first = form.getByRole('checkbox', { name: 'Check ripeness', exact: true });
     const second = form.getByRole('checkbox', { name: 'Ask the price', exact: true });
     const third = form.getByRole('checkbox', { name: 'Bring my bag', exact: true });
-    await first.check(); await expect(form).toContainText('1 selected');
+    await first.check(); await expect(form).toContainText('Đã chọn 1');
     await send.click(); await expect(form.getByRole('alert')).toBeVisible();
-    await second.check(); await expect(form).toContainText('2 selected'); await expect(third).toBeDisabled();
+    await second.check(); await expect(form).toContainText('Đã chọn 2'); await expect(third).toBeDisabled();
     await first.uncheck(); await expect(third).toBeEnabled();
     await third.check(); await expect(first).toBeDisabled();
     await expect(quantity).toHaveAttribute('min', '0.5');
@@ -615,7 +616,7 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     await expect(quantity).toHaveAttribute('step', '0.5');
     await expect(quantity).toHaveAttribute('data-unit', 'kg');
     await expect(quantity).toHaveAccessibleDescription(/Use the buttons or type a value within the range\./);
-    await expect(quantity).toHaveAccessibleDescription(/0\.5–3 kg.*steps of 0\.5/);
+    await expect(quantity).toHaveAccessibleDescription(/0\.5–3 kg.*bước 0\.5/);
     for (const [typed, canonical] of [['.5', '0.5'], ['01', '1'], ['1e0', '1']]) {
       await quantity.fill(typed); await quantity.press('Tab');
       await expect(quantity).toHaveValue(canonical);
@@ -633,8 +634,8 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
       await expect(form.getByRole('spinbutton')).toHaveValue(invalid.value);
     }
     await quantity.fill('0.5');
-    const increase = form.getByRole('button', { name: 'Increase Amount', exact: true });
-    const decrease = form.getByRole('button', { name: 'Decrease Amount', exact: true });
+    const increase = form.getByRole('button', { name: 'Tăng Amount', exact: true });
+    const decrease = form.getByRole('button', { name: 'Giảm Amount', exact: true });
     await expect(decrease).toBeDisabled();
     await increase.focus(); await page.keyboard.press('Space'); await expect(quantity).toHaveValue('1');
     await decrease.focus(); await page.keyboard.press('Enter'); await expect(quantity).toHaveValue('0.5');
@@ -668,8 +669,8 @@ test.describe('Generative Agent UI (real Facade, deterministic test provider)', 
     expect(submissions).toHaveLength(1);
     await expect(form).toContainText('Check ripeness, Ask the price · 1.5 kg');
     await form.locator('summary').click();
-    await expect(form).toContainText('If the reply is interrupted, use Retry below.');
-    await page.getByTestId('chat-error').getByRole('button', { name: 'Retry' }).click(); await lastAgentDone(page);
+    await expect(form).toContainText('Nếu phản hồi bị gián đoạn, hãy bấm Thử lại.');
+    await page.getByTestId('chat-error').getByRole('button', { name: 'Thử lại' }).click(); await lastAgentDone(page);
     expect(submissions).toHaveLength(2);
     expect(submissions[1].interaction).toEqual(submissions[0].interaction);
     expect(submissions[1].interaction.values).toEqual({ topics: ['Check ripeness', 'Ask the price'], quantity: '1.5' });

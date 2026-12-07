@@ -3,14 +3,14 @@ import type { ScenarioGroup } from '@app/shared-types';
 
 const street = new URL('../assets/vietnam-street.jpg', import.meta.url).href;
 const scenes: Record<ScenarioGroup, { src: string; alt: string }> = {
-  daily_life: { src: street, alt: 'A Vietnamese sidewalk phở stall and fruit stand' },
+  daily_life: { src: street, alt: 'Hàng phở và sạp trái cây trên vỉa hè' },
   administrative: {
     src: new URL('../assets/vietnam-townhouse.jpg', import.meta.url).href,
-    alt: 'A Vietnamese townhouse with painted shutters and a patterned tile doorstep',
+    alt: 'Nhà phố Việt Nam với cửa chớp và bậc thềm lát gạch hoa',
   },
   social: {
     src: new URL('../assets/vietnam-neighbours.jpg', import.meta.url).href,
-    alt: 'Neighbours talking in the doorway of a Vietnamese townhouse',
+    alt: 'Hàng xóm trò chuyện trước cửa nhà',
   },
 };
 

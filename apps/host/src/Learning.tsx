@@ -83,6 +83,7 @@ export function Learning({ client, sample }: { client: Client; sample: boolean }
   }
 
   const current = lesson?.questions[question];
+  const complete = lessons?.filter(item => item.status === 'done').length ?? 0;
   const xp = lessons?.reduce((total, item) => total + (item.status === 'done' ? item.xp : 0), 0);
   return (
     <section className="host:cutit-learning" lang="vi" aria-labelledby="learn-heading">
@@ -136,8 +137,19 @@ export function Learning({ client, sample }: { client: Client; sample: boolean }
         </form>
       )}
       {lessons && !lesson && !result && (
-        <div className="host:cutit-map">
-          <div className="host:cutit-map-heading"><p className="host:cutit-kicker">ĐIỂM DỪNG ĐẦU TIÊN</p><h2>Chào hỏi</h2></div>
+        <div className="host:cutit-world">
+          <header className="host:cutit-chapter">
+            <span className="host:cutit-icon" data-icon="book" aria-hidden="true" />
+            <div><p className="host:cutit-kicker">CHƯƠNG 01 · LÀNG SỚM</p><h2>Chào hỏi</h2></div>
+            <div className="host:cutit-chapter-progress">
+              <strong>{complete} / {lessons.length} chặng</strong>
+              <progress aria-label="Tiến độ chương Chào hỏi" value={complete} max={lessons.length || 1} />
+            </div>
+          </header>
+          <div className="host:cutit-map">
+            <div className="host:cutit-map-heading"><p className="host:cutit-kicker">LÀNG SỚM ✦</p></div>
+            <div className="host:cutit-map-cast" aria-hidden="true"><span /><b>Bà Năm</b></div>
+            <svg className="host:cutit-map-trail" viewBox="0 0 420 400" preserveAspectRatio="none" aria-hidden="true"><path d="M73 20 C65 50,180 43,169 99 S104 175,114 205 S295 256,269 302 S96 320,101 388" /></svg>
           <ol className="host:cutit-trail">
           {lessons.map(item => (
             <li key={item.id} data-status={item.status} className="host:cutit-stop">
@@ -145,15 +157,20 @@ export function Learning({ client, sample }: { client: Client; sample: boolean }
               <div>
                 <h2>{item.title}</h2>
                 <p>{item.status === 'locked' ? 'Chưa mở' : item.status === 'done' ? 'Đã qua · Có tem' : 'Sẵn sàng'}</p>
+                {item.status === 'ready' && <p>{item.id === 'greeting-elder' ? 'Chào bà hàng xóm và cô ngoài ngõ.' : 'Làm quen với bạn mới.'}</p>}
               </div>
               {item.status !== 'locked' && (
-                <button type="button" className="host:cutit-quiet" disabled={busy} onClick={() => void start(item.id)}>
+                <button type="button" className={item.status === 'ready' ? 'host:cutit-primary' : 'host:cutit-quiet'} disabled={busy} onClick={() => void start(item.id)}>
                   {item.status === 'done' ? 'Luyện lại' : 'Vào chặng'} <span aria-hidden="true">→</span>
                 </button>
               )}
             </li>
           ))}
           </ol>
+          <a className="host:cutit-map-reward" href="/passport"><span className="host:cutit-icon" data-icon="stamp" aria-hidden="true" />
+            <span><strong>Bưu thiếp Làng sớm</strong><small>{complete ? 'Xem tem đã nhận' : 'Nhận tem khi qua chặng'}</small></span>
+          </a>
+          </div>
         </div>
       )}
     </section>

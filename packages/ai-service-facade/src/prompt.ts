@@ -64,7 +64,7 @@ function historyContent(h: HistoryItem): string {
   } catch { return h.text.slice(0, at); }
 }
 
-export function buildMessages(a: { scenario: Scenario; profile: Profile; result: AddressingResult; history: HistoryItem[]; userMessage: string; interactive?: boolean; opening?: boolean }): LlmMessage[] {
+export function buildMessages(a: { scenario: Scenario; profile: Profile; result: AddressingResult; history: HistoryItem[]; userMessage: string; interactive?: boolean; opening?: boolean; uiLocale?: 'vi' }): LlmMessage[] {
   const c = a.scenario.character; const t = agentTerms(a.result);
   const scene = SCENE_GUIDANCE[a.scenario.id];
   const system = [
@@ -127,6 +127,7 @@ export function buildMessages(a: { scenario: Scenario; profile: Profile; result:
       'UI may collect fictional practice preferences; do not ask for passwords, IDs, payment details, medical records or perform real transactions. Do not invent address/cultural rules in UI, mark cultural content verified, grade proficiency or mark objectives done.',
       ...(a.scenario.id === 'banking' ? ['BANKING PAPERWORK: After a form submission selecting a service or question, acknowledge the selection in one short Vietnamese statement and help the learner practise. Do not repeat the selected question, promise a list of documents, or recite an actual or example list. If the learner explicitly asks to choose among several ways to ask about account-opening paperwork, show a single choice field with at least two complete Vietnamese questions. Every option must explicitly name both giấy tờ or hồ sơ and mở tài khoản. For example: Tôi cần chuẩn bị giấy tờ gì để mở tài khoản ạ? and Tôi có thể kiểm tra yêu cầu về hồ sơ mở tài khoản ở đâu ạ? Vary the phrasing to fit this conversation. Use an English field label such as Practice question.'] : []),
     ] : []),
+    ...(a.uiLocale === 'vi' && a.interactive ? ['WEB LOCALE vi: This overrides any earlier UI language instructions. Write all learner-facing text in the <ui> JSON in natural Vietnamese with accents, including titles, descriptions, labels, options, badges, help text, facts and button copy. Keep property names, IDs, and enum values unchanged. Preserve the separate English dialogue translations in <en> and <user_en>.'] : []),
     `Before answering, silently check the spoken Vietnamese: <vi> is this character speaking, not the learning assistant. Keep self="${t.self}" and learner="${t.learner}" throughout, or omit the pronoun naturally; a form submission does not change these address terms. Every noun phrase and question must be complete. Do not narrate this check.`,
   ].join('\n');
   // Bound by characters as well as count: UI metadata can be much larger than dialogue.

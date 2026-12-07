@@ -482,3 +482,45 @@
 @media (max-width: 47.99rem) {
   .host\:cutit-workspace { grid-template-rows: auto 1fr auto; }
 }
+
+.host\:cutit-main[data-reference-screen] { --cutit-journal-art: url('./cutit-assets/cutit-think.webp'); --cutit-seal-art: url('./cutit-assets/stamp.svg'); }
+.host\:cutit-main[data-reference-screen='letter'], .host\:cutit-main[data-reference-screen='stamp'] { --cutit-zone: light-dark(#f5ebce, #303748); }
+.host\:cutit-reference-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 12px 16px; border: 1px solid var(--cutit-border); border-inline-start: 3px solid var(--cutit-border); border-radius: 16px; background: light-dark(var(--cutit-zone), var(--cutit-canvas)); }
+.host\:cutit-reference-head h1 { font: 800 clamp(28px, 3.5vw, 42px)/1.1 CuTitDisplay, sans-serif; }
+.host\:cutit-reference-head .host\:cutit-icon { width: 46px; height: 46px; border: 1px solid var(--cutit-border); border-radius: 11px; background-size: 30px; }
+.host\:cutit-icon[data-icon='letter'] { --cutit-icon: url('./cutit-assets/letter-note-prop.svg'); }
+.host\:cutit-icon[data-icon='stamp'] { --cutit-icon: url('./cutit-assets/stamp.svg'); }
+@media (min-width: 73rem) { .host\:cutit-main[data-reference-screen] > :not(.host\:cutit-mobile-links) { max-width: 784px; margin-inline: auto; } }
+
+.host\:cutit-world { display: grid; gap: 12px; }
+.host\:cutit-chapter { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--cutit-border); border-radius: 17px; background: var(--cutit-zone); }
+.host\:cutit-chapter .host\:cutit-icon { width: 45px; height: 45px; background-size: 28px; background-color: var(--cutit-surface); border: 1px solid var(--cutit-border); border-radius: 12px; }
+.host\:cutit-chapter h2 { font: 800 clamp(28px, 4vw, 43px)/1 CuTitDisplay, sans-serif; }
+.host\:cutit-chapter-progress { margin-inline-start: auto; display: grid; gap: 5px; text-align: end; font-size: 13px; }
+.host\:cutit-chapter-progress progress { width: clamp(70px, 15vw, 130px); accent-color: var(--cutit-accent); }
+.host\:cutit-world .host\:cutit-map { position: relative; isolation: isolate; min-height: 390px; display: grid; align-content: center; gap: 16px; background: radial-gradient(ellipse at 75% 20%, var(--cutit-zone), transparent 65%), var(--cutit-canvas); overflow: clip; }
+.host\:cutit-world .host\:cutit-map-heading { position: absolute; inset: 14px 12px auto; min-height: 145px; opacity: .75; }
+.host\:cutit-map-cast { position: absolute; inset: 42px 8% auto auto; display: grid; justify-items: center; font: 800 21px/1 CuTitDisplay, sans-serif; }
+.host\:cutit-map-cast span { width: clamp(70px, 13vw, 155px); height: clamp(85px, 15vw, 170px); background: url('./cutit-assets/ba-nam.webp') center / contain no-repeat; }
+.host\:cutit-map-trail { position: absolute; inset: 26px 0 0 0; z-index: -1; width: 100%; height: calc(100% - 26px); fill: none; stroke: var(--cutit-border); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 3 9; }
+.host\:cutit-world .host\:cutit-trail { margin-top: 62px; max-width: min(72%, 520px); }
+.host\:cutit-world .host\:cutit-trail::before { display: none; }
+.host\:cutit-world .host\:cutit-stop[data-status='ready'] { border: 2px solid var(--cutit-accent); box-shadow: 0 4px 0 var(--cutit-selection); }
+.host\:cutit-map-reward { position: relative; justify-self: end; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--cutit-border); border-radius: 10px; background: var(--cutit-surface); }
+.host\:cutit-map-reward small { display: block; color: var(--cutit-subtle); }
+@media (max-width: 600px) {
+  .host\:cutit-world .host\:cutit-trail { max-width: none; margin-top: 115px; }
+  .host\:cutit-map-cast { inset-block-start: 14px; }
+  .host\:cutit-world .host\:cutit-map-heading { background-position: left bottom; background-size: auto 75%; }
+}
+
+.host\:cutit-workspace[data-zone='trail'] .host\:cutit-learning { max-width: 784px; margin-inline: auto; }
+.host\:cutit-world .host\:cutit-stop { grid-template-columns: 46px minmax(0, 1fr) auto; }
+.host\:cutit-world .host\:cutit-stop[data-status='ready'] { grid-template-columns: 46px minmax(0, 1fr); }
+.host\:cutit-world .host\:cutit-stop[data-status='ready'] button { grid-column: 2; justify-self: stretch; margin-bottom: 3px; }
+.host\:cutit-chapter-progress progress { height: 7px; border: 0; border-radius: 8px; overflow: hidden; background: var(--cutit-surface); }
+.host\:cutit-chapter-progress progress::-webkit-progress-bar { background: var(--cutit-surface); border-radius: inherit; }
+.host\:cutit-chapter-progress progress::-webkit-progress-value { background: var(--cutit-accent); border-radius: inherit; }
+@media (max-width: 440px) {
+  .host\:cutit-world .host\:cutit-stop { grid-template-columns: 42px minmax(0, 1fr); }
+}

@@ -9,3 +9,8 @@
 .profile\:passport { display: flex; gap: 14px; align-items: center; border: 1px solid var(--cutit-border,#c5c4b7); border-inline-start: 4px double var(--cutit-accent,#17674e); border-radius: 17px; padding: 16px; background: var(--cutit-zone,#f4e8dc); }
 .profile\:passport p:first-child { color: var(--cutit-accent,#17674e); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
 .profile\:seal { display: grid; place-items: center; flex: 0 0 48px; aspect-ratio: 1; border-radius: 50%; border: 3px double currentColor; color: var(--cutit-accent,#17674e); font: 800 21px/1 CuTitDisplay, sans-serif; }
+
+.profile\:passport { position: relative; padding-inline-end: 58px; }
+.profile\:passport::after { content: ''; position: absolute; inset: 12px 13px auto auto; width: 34px; height: 34px; border: 2px double var(--cutit-border,#c5c4b7); border-radius: 50%; background: var(--cutit-seal-art) center / 19px no-repeat; transform: rotate(12deg); }
+.profile\:passport-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.profile\:passport-links a { padding: 7px 11px; border-radius: 9px; border: 1px solid var(--cutit-border,#c5c4b7); background: var(--cutit-surface,#fffdf8); color: var(--cutit-accent,#17674e); font-size: 13px; font-weight: 700; }
