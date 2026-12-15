@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { formatSseEvent, validateChatRequest, validateProfile } from '@app/shared-types';
-import type { Scenario, ScenarioFormData, StreamEvent } from '@app/shared-types';
+import type { PracticeToolId, Scenario, ScenarioFormData, StreamEvent } from '@app/shared-types';
 import type { AddressRule } from '../../rules-xung-ho/src/index.ts';
 import { runTurn } from './engine.ts';
 import { interactionMessage, validInteraction } from './interactive.ts';
@@ -10,6 +10,7 @@ import { Store, buildSnapshot, pushHistory, recordTurn, seedDemo, startSession }
 import { Accounts } from './accounts.ts';
 import { Social } from './social.ts';
 import { findLesson, lessonSummaries } from './lessons.ts';
+import { isLocalDay, learningActivitySnapshot } from './learning-activity.ts';
 import type { AccountsOptions } from './accounts.ts';
 import type { SqliteStore } from './sqlite-store.ts';
 
@@ -239,8 +240,66 @@ export function createFacade(opts: FacadeOptions): http.Server {
         return reply(res, 200, { ok: true });
       }
 
+      if (url.pathname === '/learning/activity') {
+        res.setHeader('Cache-Control', 'private, no-store');
+        if (req.method !== 'POST') return reply(res, 405, { error: 'unsupported_method' });
+        let body: unknown;
+        try { body = await readJson(req); } catch { return reply(res, 400, { error: 'invalid_activity' }); }
+        if (!body || typeof body !== 'object' || !('sessionId' in body) ||
+          typeof body.sessionId !== 'string' || !/^[\w-]{8,64}$/.test(body.sessionId) ||
+          !('date' in body) || !isLocalDay(body.date) ||
+          !('totalSeconds' in body) || typeof body.totalSeconds !== 'number' ||
+          !Number.isInteger(body.totalSeconds) || body.totalSeconds < 0 || body.totalSeconds > 28_800) {
+          return reply(res, 400, { error: 'invalid_activity' });
+        }
+        const sessions = user.learningActivitySessions ??= {};
+        const previous = sessions[body.sessionId];
+        if (previous && previous.date !== body.date) return reply(res, 409, { error: 'activity_session_date_changed' });
+        const previousSeconds = previous?.totalSeconds ?? 0;
+        if (body.totalSeconds > previousSeconds) {
+          const delta = body.totalSeconds - previousSeconds;
+          if (delta > 120) return reply(res, 400, { error: 'activity_delta_too_large' });
+          const before = previous;
+          sessions[body.sessionId] = { date: body.date, totalSeconds: body.totalSeconds, goalMinutes: user.goalMinutes ?? null };
+          try { store.save(id); }
+          catch (error) {
+            if (before) sessions[body.sessionId] = before;
+            else delete sessions[body.sessionId];
+            throw error;
+          }
+        }
+        const dailySeconds = Object.values(sessions).filter(session => session.date === body.date)
+          .reduce((sum, session) => sum + session.totalSeconds, 0);
+        return reply(res, 200, { accepted: true, sessionSeconds: Math.max(previousSeconds, body.totalSeconds), todaySeconds: dailySeconds });
+      }
+      if (url.pathname === '/learning/practice') {
+        res.setHeader('Cache-Control', 'private, no-store');
+        const attempts = user.practiceAttempts ??= [];
+        if (req.method === 'GET') {
+          return reply(res, 200, {
+            total: attempts.length,
+            correct: attempts.filter(item => item.correct).length,
+            recent: attempts.slice(-20).reverse(),
+          });
+        }
+        if (req.method !== 'POST') return reply(res, 405, { error: 'unsupported_method' });
+        let body: unknown;
+        try { body = await readJson(req); } catch { return reply(res, 400, { error: 'invalid_practice_attempt' }); }
+        const tools: PracticeToolId[] = ['assembly', 'tones', 'dialect', 'culture', 'review'];
+        if (!body || typeof body !== 'object' || !('toolId' in body) || !tools.includes(body.toolId as PracticeToolId) ||
+          !('correct' in body) || typeof body.correct !== 'boolean') return reply(res, 400, { error: 'invalid_practice_attempt' });
+        const before = attempts.slice();
+        const attempt = { id: randomUUID(), toolId: body.toolId as PracticeToolId, correct: body.correct, attemptedAt: new Date().toISOString() };
+        attempts.push(attempt);
+        if (attempts.length > 1000) attempts.splice(0, attempts.length - 1000);
+        try { store.save(id); } catch (error) { user.practiceAttempts = before; throw error; }
+        return reply(res, 201, { attempt, total: attempts.length, correct: attempts.filter(item => item.correct).length });
+      }
       if (url.pathname === '/learning/passport') {
         res.setHeader('Cache-Control', 'private, no-store');
+        const requestedDay = url.searchParams.get('date');
+        if (requestedDay !== null && !isLocalDay(requestedDay)) return reply(res, 400, { error: 'invalid_date' });
+        const day = requestedDay ?? new Date().toISOString().slice(0, 10);
         if (req.method === 'PUT') {
           let body: unknown;
           try { body = await readJson(req); } catch { return reply(res, 400, { error: 'invalid_goal' }); }
@@ -259,7 +318,11 @@ export function createFacade(opts: FacadeOptions): http.Server {
             lessonId: lesson.id, title: lesson.title, xp: lesson.xp,
             completedAt: user.lessonCompletedAt?.[lesson.id] ?? null,
           }));
-        return reply(res, 200, { goalMinutes: user.goalMinutes ?? null, stamps });
+        return reply(res, 200, {
+          goalMinutes: user.goalMinutes ?? null,
+          activity: learningActivitySnapshot(user.learningActivitySessions, user.goalMinutes ?? null, day),
+          stamps,
+        });
       }
       if (req.method === 'GET' && url.pathname === '/lessons') {
         res.setHeader('Cache-Control', 'private, no-store');

@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CameraVocabulary, Pronunciation } from './DevicePractice';
+import type { createFacadeClient } from '@app/facade-client';
+import type { PracticeStats, PracticeToolId } from '@app/shared-types';
+
+type Client = ReturnType<typeof createFacadeClient>;
 
 const words = ['bà', 'ạ!', 'chào', 'Cháu'];
 const dialects = [
@@ -27,7 +31,7 @@ const readExercise = () => {
   return id === 'assembly' || exercises.some(item => item.id === id) ? id : '';
 };
 
-export function PracticeTools() {
+export function PracticeTools({ client }: { client: Client }) {
   const [view, setView] = useState(readExercise);
   const content = useRef<HTMLElement>(null);
   const moved = useRef(false);
@@ -49,6 +53,22 @@ export function PracticeTools() {
   const [tone, setTone] = useState<number>();
   const [region, setRegion] = useState(0);
   const [person, setPerson] = useState(0);
+  const [stats, setStats] = useState<PracticeStats>();
+  const [saveProblem, setSaveProblem] = useState('');
+  const [saveStatus, setSaveStatus] = useState('');
+  useEffect(() => {
+    let current = true;
+    void client.getPracticeStats().then(value => { if (current) setStats(value); }).catch(() => { if (current) setSaveProblem('Chưa tải được lịch sử luyện tập. Hãy thử lại.'); });
+    return () => { current = false; };
+  }, [client]);
+  const recordAttempt = async (toolId: PracticeToolId, correct: boolean) => {
+    setSaveProblem('');
+    try {
+      await client.recordPracticeAttempt(toolId, correct);
+      setStats(await client.getPracticeStats());
+      setSaveStatus(correct ? 'Đã lưu lượt làm đúng.' : 'Đã lưu lượt cần ôn thêm.');
+    } catch { setSaveProblem('Chưa lưu được lượt luyện. Hãy thử lại.'); }
+  };
   return (
     <section className="host:cutit-learning host:cutit-practice" lang="vi" ref={content} aria-labelledby="practice-tools">
       <header className="host:cutit-learning-hero">
@@ -59,6 +79,18 @@ export function PracticeTools() {
         <a className="host:cutit-quicklink" href="/chat">Hội thoại với Cu Tít ↗</a>
       </header>
       {!view && <>
+        {stats && <div className="host:cutit-learning-card" aria-live="polite">
+          <p>Sổ luyện của bạn · {stats.total} lượt · {stats.total ? Math.round(stats.correct / stats.total * 100) : 0}% đúng</p>
+          {stats.recent.length > 0 && <details>
+            <summary>Lượt luyện gần đây</summary>
+            <ol>{stats.recent.slice(0, 5).map(attempt => <li key={attempt.id}>
+              {({ assembly: 'Ghép lời chào', tones: 'Thanh điệu', dialect: 'Phương ngữ', culture: 'Cách xưng hô', review: 'Thẻ ôn' } as const)[attempt.toolId]}
+              {' · '}{attempt.correct ? 'Đã nhớ' : 'Cần ôn thêm'}{' · '}
+              <time dateTime={attempt.attemptedAt}>{new Date(attempt.attemptedAt).toLocaleString('vi-VN')}</time>
+            </li>)}</ol>
+          </details>}
+        </div>}
+        {saveProblem && <p role="alert">{saveProblem}</p>}
         <div className="host:cutit-notebook">
           <div><p className="host:cutit-kicker">MỘT LƯỢT ÔN NGẮN</p>
             <h2>Ghép lời chào</h2><p>Sắp xếp các từ để chào bà Năm.</p>
@@ -79,7 +111,8 @@ export function PracticeTools() {
           </article>)}
         </div>
       </>}
-      {view && <a className="host:cutit-quiet" href="#">← Luyện tập</a>}
+      {view && <><a className="host:cutit-quiet" href="#">← Luyện tập</a>
+        {saveProblem && <p role="alert">{saveProblem}</p>}{saveStatus && <p role="status">{saveStatus}</p>}</>}
       {view === 'assembly' && <div className="host:cutit-learning-card">
         <h2 tabIndex={-1}>Ghép một lời chào lễ phép</h2>
         <p>Bà Năm hỏi “Ôi, cháu tới chơi à?”</p>
@@ -98,13 +131,16 @@ export function PracticeTools() {
         {checked && <p role="status">{phrase.join(' ') === 'Cháu chào bà ạ!'
           ? 'Đúng rồi! “Cháu chào bà ạ!”'
           : 'Chưa đúng thứ tự. Bấm vào từng từ để gỡ rồi thử lại.'}</p>}
-        <button className="host:cutit-primary" type="button" disabled={phrase.length !== words.length} onClick={() => setChecked(true)}>Kiểm tra câu</button>
+        <button className="host:cutit-primary" type="button" disabled={phrase.length !== words.length} onClick={() => {
+          setChecked(true);
+          void recordAttempt('assembly', phrase.join(' ') === 'Cháu chào bà ạ!');
+        }}>Kiểm tra câu</button>
       </div>}
       {view === 'tones' && <div className="host:cutit-learning-card">
         <h2 tabIndex={-1}>Từ nào mang thanh sắc?</h2>
         <div className="host:cutit-tool-options" role="group" aria-label="Chọn tiếng có thanh sắc">
           {tones.map((word, index) => <button className="host:cutit-quiet" type="button" key={word}
-            aria-pressed={tone === index} onClick={() => setTone(index)}>{word}</button>)}
+            aria-pressed={tone === index} onClick={() => { setTone(index); void recordAttempt('tones', index === 1); }}>{word}</button>)}
         </div>
         {tone !== undefined && <p role="status">{tone === 1 ? 'Đúng! “Má” có dấu sắc.' : 'Thử lại nhé. Tìm dấu sắc (´).'}</p>}
       </div>}
@@ -131,6 +167,8 @@ export function PracticeTools() {
         {greetings.map(item => <details key={item.person}>
           <summary>Bạn chào {item.person.toLocaleLowerCase('vi-VN')} thế nào?</summary>
           <p>{item.phrase}</p>
+          <button type="button" className="host:cutit-quiet" onClick={() => void recordAttempt('review', true)}>Mình nhớ được</button>
+          <button type="button" className="host:cutit-quiet" onClick={() => void recordAttempt('review', false)}>Ôn thêm lần nữa</button>
         </details>)}
       </div>}
       {view === 'voice' && <Pronunciation />}

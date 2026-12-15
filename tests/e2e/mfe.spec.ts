@@ -66,7 +66,23 @@ test('Cu Tít: trả lời, thử lại, mở chặng và giữ XP sau khi tải
   await expect(page.getByRole('button', { name: 'Luyện lại' })).toBeVisible();
   await page.goto('/passport');
   await expect(page.getByRole('heading', { name: 'Tem đã nhận · 20 XP' })).toBeVisible();
-  await expect(page.getByText('Bạn đã hoàn thành một chặng hôm nay.', { exact: false })).toBeVisible();
+  await expect(page.getByText('phút để đạt mục tiêu', { exact: false })).toBeVisible();
+});
+
+test('T241: Sổ luyện ghi lại lượt làm và bài ôn có thao tác tự đánh giá', async ({ page }) => {
+  await page.goto('/practice');
+  await expect(page.getByText('Sổ luyện của bạn · 0 lượt · 0% đúng')).toBeVisible();
+  await page.getByRole('link', { name: 'Ghép câu' }).click();
+  for (const word of ['Cháu', 'chào', 'bà', 'ạ!']) await page.getByRole('button', { name: word, exact: true }).click();
+  await page.getByRole('button', { name: 'Kiểm tra câu' }).click();
+  await expect(page.getByText('Đúng rồi!', { exact: false })).toBeVisible();
+  await expect(page.getByText('Đã lưu lượt làm đúng.')).toBeVisible();
+  await page.getByRole('link', { name: '← Luyện tập' }).click();
+  await expect(page.getByText('Sổ luyện của bạn · 1 lượt · 100% đúng')).toBeVisible();
+  await page.getByRole('link', { name: 'Mở thẻ' }).click();
+  await page.locator('details').first().locator('summary').click();
+  await page.getByRole('button', { name: 'Ôn thêm lần nữa' }).first().click();
+  await expect(page.getByText('Đã lưu lượt cần ôn thêm.')).toBeVisible();
 });
 
 test('singleton: một instance React, Remote không tải React riêng, không lỗi Hook', async ({ page }) => {

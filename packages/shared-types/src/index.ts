@@ -378,5 +378,10 @@ export interface FriendCall {
 export type LearningGoal = 5 | 10 | 15;
 export interface LearningPassport {
   goalMinutes: LearningGoal | null;
+  activity: { todaySeconds: number; goalMet: boolean; streak: number };
   stamps: { lessonId: string; title: string; completedAt: string | null; xp: number }[];
 }
+
+export type PracticeToolId = 'assembly' | 'tones' | 'dialect' | 'culture' | 'review';
+export interface PracticeAttempt { id: string; toolId: PracticeToolId; correct: boolean; attemptedAt: string }
+export interface PracticeStats { total: number; correct: number; recent: PracticeAttempt[] }

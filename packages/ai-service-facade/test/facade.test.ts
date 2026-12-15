@@ -31,6 +31,46 @@ const run = async (c: ReturnType<typeof user>, req: Parameters<typeof c.streamCh
 };
 const msg = (text: string, id = 'r' + ++n) => ({ requestId: id, scenarioId: 'renting', kind: 'message' as const, message: text });
 
+test('T241: hoạt động học theo ngày, mục tiêu và lượt luyện được lưu riêng theo người học', async () => {
+  const learner = user();
+  const otherLearner = user();
+  const date = '2026-12-15';
+  const before = await learner.getPassport(date);
+  assert.equal(before.activity.todaySeconds, 0);
+  await learner.setGoal(5, date);
+  for (let seconds = 15; seconds <= 300; seconds += 15) {
+    await learner.recordLearningActivity('study-session-241', date, seconds);
+  }
+  const passport = await learner.getPassport(date);
+  assert.equal(passport.activity.todaySeconds, 300);
+  assert.equal(passport.activity.goalMet, true);
+  assert.equal(passport.activity.streak, 1);
+  assert.equal((await otherLearner.getPassport(date)).activity.todaySeconds, 0);
+
+  await learner.recordPracticeAttempt('tones', false);
+  await learner.recordPracticeAttempt('assembly', true);
+  const stats = await learner.getPracticeStats();
+  assert.equal(stats.total, 2);
+  assert.equal(stats.correct, 1);
+  assert.equal(stats.recent.length, 2);
+  assert.equal((await otherLearner.getPracticeStats()).total, 0);
+
+  const lessons = await learner.getLessons();
+  assert.deepEqual(lessons.map(item => item.status), ['ready', 'locked', 'locked', 'locked', 'locked', 'locked']);
+  assert.equal(lessons[2].title, 'Hỏi giá ở chợ');
+  await learner.getLesson('greeting-elder');
+  await learner.answerLesson('greeting-elder', 0, 1);
+  await learner.answerLesson('greeting-elder', 1, 0);
+  await learner.answerLesson('greeting-peer', 0, 0);
+  await learner.answerLesson('greeting-peer', 1, 1);
+  assert.equal((await learner.getLessons())[2].status, 'ready', 'Chợ quê opens when Làng sớm is complete');
+  const stamps = (await learner.getPassport(date)).stamps;
+  assert.equal(stamps.length, 2);
+  assert.equal(stamps.reduce((total, stamp) => total + stamp.xp, 0), 40);
+  await learner.answerLesson('greeting-elder', 0, 1);
+  assert.equal((await learner.getPassport(date)).stamps.reduce((total, stamp) => total + stamp.xp, 0), 40, 'replaying an answer cannot duplicate XP');
+});
+
 test('T237: account identity, guest import, isolation, persistence and Google link', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'facade-accounts-'));
   const database = join(dir, 'accounts.db');

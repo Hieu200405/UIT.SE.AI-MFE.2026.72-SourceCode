@@ -66,3 +66,17 @@ T240 (2026-12-07): đối chiếu trực tiếp Hội thoại, Tiến độ và 
 T240 (Việt hóa và chỉnh tab Học): bổ sung Files `packages/shared-types/src/vi.ts` cho danh mục hiển thị tiếng Việt dùng chung, `packages/shared-types/src/index.ts`, `packages/ai-service-facade/src/{prompt,engine}.ts` cho tùy chọn ngôn ngữ thẻ AI của web. Giữ ID, dữ liệu gốc, kiểu lựa chọn, bản dịch tiếng Anh và hợp đồng mặc định của các client hiện tại.
 
 T240 — Kết quả Việt hóa: build, lint, typecheck và 248 npm test đạt. 44 ca Edge E2E đạt qua các lượt chạy hồi quy và chạy lại theo nhóm. Kiểm bốn màn Học, Hội thoại, Tiến độ, Hồ sơ ở 320/390/810/1440 px và hai theme; kiểm nút Vào chặng giữ vị trí khi đổi theme. Xác minh hợp đồng locale vi và mặc định cũ. Bản demo vẫn dùng AI mô phỏng; nội dung sinh thực tế từ nhà cung cấp chưa nghiệm thu trong đợt này.
+
+T240 — Kiểm tra hội thoại LLM thật: khởi chạy `npm run facade` (health `mode=llm`, `dev=false`) và Host/Remotes trên Edge. Lần đầu phát hiện title/description/nút của thẻ tiếng Anh do prompt UI cũ mâu thuẫn với locale web. Đã sửa prompt để nhánh `uiLocale=vi` không nhận chỉ dẫn UI English-only, thêm ví dụ form tiếng Việt và hồi quy trong `test:llm`. Chạy lại thật: lời thoại Việt có bản dịch Anh bên dưới; thẻ Chợ hiển thị “Chọn loại xoài”, mô tả, lựa chọn và nút “Xác nhận” bằng tiếng Việt, bố cục không lỗi, không có lỗi trang. Ảnh: `test-results/t240-live-ai-market-after.png`. Lượt gửi thẻ tiếp theo bị provider trả HTTP 429 nên chưa kiểm được phản hồi sau chọn. `test:llm` 110/110, lint/CSS 8/8, typecheck và build bốn app đạt. Không đọc `.env`; health không báo fallback.
+
+### Audit phần tính năng T241–T242 (2026-12-15)
+
+Đã xác định các luồng server-backed gồm bài học hiện có, lưu mục tiêu cấu hình, hồ sơ/tem, phát âm nghe mẫu–ghi âm–nghe lại, bạn bè/tin nhắn/cuộc gọi, góp ý và quản trị. Khoảng trống chức năng tập trung ở tracking phút/streak, các công cụ Sổ luyện thiếu lịch sử/lịch ôn, và hai chặng Chợ quê/Bến sông mới là xem trước. Camera xem trước là chủ ý đã được người dùng chốt. Quy tắc thời gian và toàn bộ phạm vi đề xuất đã được người dùng xác nhận; xem quyết định tại `specs/000-master/clarify.md`.
+
+### T241 — Chuyển các phần vỏ thành luồng học có dữ liệu (2026-12-15)
+
+Host ghi thời gian học Học/Luyện tập/Hội thoại qua Facade theo guest/tài khoản; tab ẩn hoặc vắng thao tác 60 giây thì dừng. Hộ chiếu hiển thị số phút, tiến độ, đạt mục tiêu và streak theo ngày đạt mục tiêu. Facade giới hạn thời lượng mỗi lần cập nhật, lưu SQLite và gộp bản ghi guest theo session ID.
+
+Sổ luyện lưu thống kê và 20 lượt gần nhất theo người học; bài ghép câu, thanh điệu và tự đánh giá thẻ ôn ghi kết quả qua Facade. Lộ trình có sáu bài chấm đáp án, mở khóa tuần tự, lưu câu trả lời/tem/XP; Chợ quê và Bến sông dạy hội thoại thực dụng, không thêm nhận định văn hóa hoặc phương ngữ chưa duyệt. Camera vẫn là bản xem trước.
+
+Kiểm chứng: `npm run typecheck`, `npm run lint`, `npm run poc:build`, `npm run test:facade` và `npm test` đạt. Có test Facade về thời gian, mục tiêu, lượt luyện và cô lập giữa người học. Đã cập nhật E2E cho Hộ chiếu/Sổ luyện nhưng chưa chạy E2E sau chỉnh sửa.

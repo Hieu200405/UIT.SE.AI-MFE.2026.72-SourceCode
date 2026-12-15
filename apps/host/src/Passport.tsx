@@ -3,20 +3,10 @@ import type { FacadeClient } from '@app/facade-client';
 import type { LearningGoal, LearningPassport } from '@app/shared-types';
 
 const goals: LearningGoal[] = [5, 10, 15];
-
-function activity(stamps: LearningPassport['stamps']) {
-  const days = new Set(stamps.flatMap(stamp =>
-    stamp.completedAt ? [new Date(stamp.completedAt).toDateString()] : []));
-  const date = new Date();
-  const studiedToday = days.has(date.toDateString());
-  if (!studiedToday) date.setDate(date.getDate() - 1);
-  let streak = 0;
-  while (days.has(date.toDateString())) {
-    streak += 1;
-    date.setDate(date.getDate() - 1);
-  }
-  return { studiedToday, streak };
-}
+const localDay = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
 
 export function Passport({ client, welcome, onContinue }: { client: FacadeClient; welcome: boolean; onContinue: () => void }) {
   const [passport, setPassport] = useState<LearningPassport>();
@@ -30,7 +20,7 @@ export function Passport({ client, welcome, onContinue }: { client: FacadeClient
     let current = true;
     async function load() {
       try {
-        const data = await client.getPassport();
+        const data = await client.getPassport(localDay());
         if (current) {
           setPassport(data);
           setGoal(data.goalMinutes ?? 5);
@@ -49,7 +39,7 @@ export function Passport({ client, welcome, onContinue }: { client: FacadeClient
     setProblem('');
     setSaved(false);
     try {
-      setPassport(await client.setGoal(goal));
+      setPassport(await client.setGoal(goal, localDay()));
       setSaved(true);
       if (welcome) onContinue();
     } catch {
@@ -59,7 +49,9 @@ export function Passport({ client, welcome, onContinue }: { client: FacadeClient
     }
   }
 
-  const progress = passport ? activity(passport.stamps) : undefined;
+  const learnedMinutes = Math.floor((passport?.activity.todaySeconds ?? 0) / 60);
+  const progressPercent = passport?.goalMinutes
+    ? Math.min(100, Math.round(passport.activity.todaySeconds / (passport.goalMinutes * 60) * 100)) : 0;
 
   return <section className="host:cutit-learning" lang="vi" aria-labelledby="passport-heading">
     <header className="host:cutit-learning-hero">
@@ -77,7 +69,11 @@ export function Passport({ client, welcome, onContinue }: { client: FacadeClient
         <form className="host:cutit-learning-card" onSubmit={event => void save(event)}>
           <h2>Mục tiêu hôm nay</h2>
           <p>Chọn số phút bạn muốn dành cho tiếng Việt mỗi ngày.</p>
-          {!welcome && progress && <p>{progress.studiedToday ? 'Bạn đã hoàn thành một chặng hôm nay.' : 'Chưa hoàn thành chặng mới hôm nay.'} · {progress.streak} ngày liên tiếp</p>}
+          {!welcome && passport && <>
+            <p>{learnedMinutes}/{passport.goalMinutes ?? goal} phút hôm nay · {passport.activity.streak} ngày liên tiếp</p>
+            <progress max={100} value={progressPercent} aria-label="Tiến độ mục tiêu học hôm nay" />
+            <p role="status">{passport.activity.goalMet ? 'Bạn đã đạt mục tiêu hôm nay!' : `Còn ${Math.max(0, (passport.goalMinutes ?? goal) - learnedMinutes)} phút để đạt mục tiêu.`}</p>
+          </>}
           <fieldset disabled={pending}>
             <legend>Thời gian học</legend>
             {goals.map(value => (

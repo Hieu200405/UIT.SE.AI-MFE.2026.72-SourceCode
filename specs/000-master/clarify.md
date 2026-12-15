@@ -40,3 +40,25 @@ Người dùng giao Codex duyệt biên tập D1–D4 theo tiêu chí nói tự 
 CuTit-Toi-De-Doc.html là bản chuẩn web cho theme sáng và tối. Phạm vi bao gồm toàn bộ nhóm tính năng Cu Tít web trong bản tham chiếu và tài liệu bàn giao, gồm cả các luồng hiện đang mô phỏng. Hai thành viên đã đồng ý cập nhật hiến chương. Native Mobile đã có repo riêng và được gỡ khỏi repo này. Web responsive vẫn thuộc phạm vi. Hai tệp FIG/CSV ngoài phạm vi.
 
 Người dùng chốt camera ở mức giao diện xem trước, không yêu cầu quyền thiết bị. Phát âm gồm nghe mẫu, ghi âm và nghe lại bản ghi.
+
+## Rà soát phần giao diện vỏ trong T241–T242 — 2026-12-15
+
+### Đã kiểm tra trong mã hiện tại
+
+- Có luồng thật: hai bài Làng sớm có câu hỏi/chấm đáp án, lưu tiến độ qua Facade và cấp tem/XP; mục tiêu 5/10/15 phút được lưu; phát âm có nghe mẫu/ghi âm/nghe lại; kết bạn, nhắn tin, WebRTC signaling/cuộc gọi; góp ý, hàng đợi quản trị và nhật ký thao tác có endpoint/lưu trữ.
+- Chưa trọn luồng: mục tiêu phút chưa đo thời gian học; streak hiện tính từ ngày nhận tem, không dựa trên số phút mục tiêu.
+- Nội dung còn dạng ví dụ tương tác cục bộ: ghép câu, thanh điệu, tra phương ngữ, cách xưng hô và hộp thẻ chưa ghi kết quả/lịch ôn qua Facade. Các ví dụ phương ngữ/xưng hô cần nguồn đã duyệt trước khi mở rộng thành nội dung sản phẩm.
+- Bản đồ chỉ có hai chặng Làng sớm hoạt động; nội dung Chợ quê và Bến sông vẫn là bưu thiếp xem trước.
+- Camera giữ nguyên ở mức giao diện xem trước theo quyết định đã chốt 2026-12-06.
+
+### Đề xuất thiết kế tiếp theo
+
+1. Hoàn thiện vòng mục tiêu: ghi thời gian học chủ động, tổng hợp theo ngày, tính đạt mục tiêu/streak theo một quy tắc được chốt và lưu theo tài khoản/guest trong Facade.
+2. Biến Sổ luyện thành luồng học có ngân hàng bài/flashcard, phản hồi đúng sai, lưu lịch sử và hàng đợi ôn lại; nội dung xưng hô/phương ngữ phải gắn nguồn được duyệt.
+3. Mở Chợ quê và Bến sông thành chặng học có câu hỏi, mở khóa, tiến độ và phần thưởng chống ghi trùng; không thay đổi chính sách camera.
+
+### Quyết định đã chốt
+
+Người dùng đồng ý phương án A: chỉ cộng thời gian khi trang Học/Luyện tập/Hội thoại mở, tab đang hiển thị và có tương tác trong 60 giây gần nhất; dừng khi tab ẩn hoặc quá thời gian đó. Đạt mục tiêu là đủ số phút đã chọn trong ngày; streak tính theo các ngày liên tiếp đạt mục tiêu. Người dùng đồng ý triển khai toàn bộ nhóm tính năng đã đề xuất trong T241–T242.
+
+Nội dung mới cho Chợ quê/Bến sông chỉ dạy câu tiếng Việt thực dụng (hỏi giá/số lượng/thanh toán; hỏi đường/giờ/vé), không thêm nhận định văn hóa hoặc phương ngữ chưa có nguồn được duyệt. Camera tiếp tục là bản xem trước theo quyết định trước đó.

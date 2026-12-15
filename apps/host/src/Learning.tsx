@@ -3,6 +3,11 @@ import type { createFacadeClient } from '@app/facade-client';
 import type { Lesson, LessonAnswer, LessonSummary } from '@app/shared-types';
 
 type Client = ReturnType<typeof createFacadeClient>;
+const chapters = [
+  { ids: ['greeting-elder', 'greeting-peer'], number: '01', name: 'Làng sớm', title: 'Chào hỏi', intro: 'Chào bà Năm và làm quen với bạn mới.' },
+  { ids: ['market-quantity', 'market-payment'], number: '02', name: 'Chợ quê', title: 'Mua sắm', intro: 'Hỏi giá, chọn số lượng và thanh toán.' },
+  { ids: ['riverside-direction', 'riverside-ticket'], number: '03', name: 'Bến sông', title: 'Hỏi đường và giờ đi', intro: 'Hỏi vị trí, giờ khởi hành và mua vé.' },
+];
 
 export function Learning({ client, sample }: { client: Client; sample: boolean }) {
   const [lessons, setLessons] = useState<LessonSummary[]>();
@@ -89,9 +94,9 @@ export function Learning({ client, sample }: { client: Client; sample: boolean }
     <section className="host:cutit-learning" lang="vi" aria-labelledby="learn-heading">
       <header className="host:cutit-learning-hero">
         <div>
-          <p className="host:cutit-kicker">LÀNG SỚM</p>
+          <p className="host:cutit-kicker">{chapters.find(chapter => chapter.ids.includes(lesson?.id ?? result?.id ?? ''))?.name.toLocaleUpperCase('vi-VN') ?? 'LỘ TRÌNH CU TÍT'}</p>
           <h1 id="learn-heading">{result ? 'Qua chặng!' : lesson ? lesson.title : 'Lộ trình học'}</h1>
-          <p>{lesson ? 'Chọn lời đáp phù hợp với tình huống.' : 'Chào hỏi · Làm quen'}</p>
+          <p>{lesson ? 'Chọn lời đáp phù hợp với tình huống.' : 'Học theo chặng · Lưu tiến độ và nhận XP'}</p>
         </div>
         {xp !== undefined && <strong>{xp} XP</strong>}
       </header>
@@ -102,7 +107,7 @@ export function Learning({ client, sample }: { client: Client; sample: boolean }
       {result && (
         <div className="host:cutit-learning-card">
           <h2>{result.title}</h2>
-          <p>Tem Làng sớm đã lưu · {result.xp} XP cho chặng này</p>
+          <p>Tem đã lưu · {result.xp} XP cho chặng này</p>
           <button type="button" className="host:cutit-primary" onClick={back}>Về lộ trình →</button>
         </div>
       )}
@@ -138,12 +143,17 @@ export function Learning({ client, sample }: { client: Client; sample: boolean }
       )}
       {lessons && !lesson && !result && (
         <div className="host:cutit-world">
+          {chapters.map(chapter => {
+            const chapterLessons = lessons.filter(item => chapter.ids.includes(item.id));
+            if (!chapterLessons.length) return null;
+            const chapterComplete = chapterLessons.filter(item => item.status === 'done').length;
+            return <section key={chapter.number} aria-labelledby={'chapter-' + chapter.number}>
           <header className="host:cutit-chapter">
             <span className="host:cutit-icon" data-icon="book" aria-hidden="true" />
-            <div><p className="host:cutit-kicker">CHƯƠNG 01 · LÀNG SỚM</p><h2>Chào hỏi</h2></div>
+            <div><p className="host:cutit-kicker">CHƯƠNG {chapter.number} · {chapter.name.toLocaleUpperCase('vi-VN')}</p><h2 id={'chapter-' + chapter.number}>{chapter.title}</h2></div>
             <div className="host:cutit-chapter-progress">
-              <strong>{complete} / {lessons.length} chặng</strong>
-              <progress aria-label="Tiến độ chương Chào hỏi" value={complete} max={lessons.length || 1} />
+              <strong>{chapterComplete} / {chapterLessons.length} chặng</strong>
+              <progress aria-label={'Tiến độ chương ' + chapter.name} value={chapterComplete} max={chapterLessons.length} />
             </div>
           </header>
           <div className="host:cutit-map">
@@ -151,13 +161,13 @@ export function Learning({ client, sample }: { client: Client; sample: boolean }
             <div className="host:cutit-map-cast" aria-hidden="true"><span /><b>Bà Năm</b></div>
             <svg className="host:cutit-map-trail" viewBox="0 0 420 400" preserveAspectRatio="none" aria-hidden="true"><path d="M73 20 C65 50,180 43,169 99 S104 175,114 205 S295 256,269 302 S96 320,101 388" /></svg>
           <ol className="host:cutit-trail">
-          {lessons.map(item => (
+          {chapterLessons.map(item => (
             <li key={item.id} data-status={item.status} className="host:cutit-stop">
               <span className="host:cutit-pin" aria-hidden="true">{item.status === 'done' ? '✓' : item.status === 'ready' ? '▶' : '·'}</span>
               <div>
                 <h2>{item.title}</h2>
                 <p>{item.status === 'locked' ? 'Chưa mở' : item.status === 'done' ? 'Đã qua · Có tem' : 'Sẵn sàng'}</p>
-                {item.status === 'ready' && <p>{item.id === 'greeting-elder' ? 'Chào bà hàng xóm và cô ngoài ngõ.' : 'Làm quen với bạn mới.'}</p>}
+                {item.status === 'ready' && <p>{chapter.intro}</p>}
               </div>
               {item.status !== 'locked' && (
                 <button type="button" className={item.status === 'ready' ? 'host:cutit-primary' : 'host:cutit-quiet'} disabled={busy} onClick={() => void start(item.id)}>
@@ -168,9 +178,11 @@ export function Learning({ client, sample }: { client: Client; sample: boolean }
           ))}
           </ol>
           <a className="host:cutit-map-reward" href="/passport"><span className="host:cutit-icon" data-icon="stamp" aria-hidden="true" />
-            <span><strong>Bưu thiếp Làng sớm</strong><small>{complete ? 'Xem tem đã nhận' : 'Nhận tem khi qua chặng'}</small></span>
+            <span><strong>Hộ chiếu Cu Tít</strong><small>{complete ? `${complete}/${lessons.length} chặng đã qua` : 'Nhận tem khi qua chặng'}</small></span>
           </a>
           </div>
+          </section>;
+          })}
         </div>
       )}
     </section>

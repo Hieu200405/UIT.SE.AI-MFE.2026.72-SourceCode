@@ -11,6 +11,7 @@ import { Feedback } from './Feedback';
 import { PracticeTools } from './PracticeTools';
 import { Friends } from './Friends';
 import { Passport } from './Passport';
+import { LearningActivityTracker } from './LearningActivityTracker';
 
 const TABS = [
   { path: '/learn', label: 'Học', icon: 'book', zone: 'trail' },
@@ -59,6 +60,7 @@ export function App() {
   const signedIn = typeof session === 'object' ? session.account : null;
   const accountId = typeof session === 'object' ? signedIn?.id ?? null : undefined;
   const scopedClient = useMemo(() => createFacadeClient({ baseUrl, anonymousId: guestClient.anonymousId, accountCookies: true, accountId }), [baseUrl, guestClient, accountId]);
+  const activityClient = typeof session === 'object' ? scopedClient : guestClient;
   const slot = (name: 'chat' | 'progress' | 'personalization') => <RemoteSlot key={name + ':' + (accountId ?? 'guest') + ':' + accountVersion} name={name} accountId={accountId} />;
   let content: React.ReactNode;
   if (session === 'loading') content = <p role="status">Đang tải…</p>;
@@ -79,7 +81,7 @@ export function App() {
     : <p lang="vi">Bạn cần <a href="/account" className="host:underline">đăng nhập</a> để mở trang này.</p>;
   else if (path === '/learn' || path === '/learn/sample') content = <Learning
     key={path + ':' + (accountId ?? 'guest') + ':' + accountVersion} client={typeof session === 'object' ? scopedClient : guestClient} sample={path.endsWith('/sample')} />;
-  else if (path === '/practice') content = <PracticeTools />;
+  else if (path === '/practice') content = <PracticeTools client={activityClient} />;
   else if (path === '/settings') content = (
     <section className="host:cutit-learning" lang="vi" aria-labelledby="cutit-settings">
       <header className="host:cutit-learning-hero">
@@ -147,6 +149,7 @@ export function App() {
 
   return (
     <div className="host:cutit-shell host:min-h-screen" data-theme={theme} data-reduce-motion={reduceMotion} data-landing={path === '/'}>
+      <LearningActivityTracker path={path} client={activityClient} enabled={session !== 'loading' && session !== 'error'} />
       {path === '/' && <header className="host:cutit-header">
         {brand}
         <div className="host:cutit-header-actions">
