@@ -53,7 +53,25 @@ test('T241: hoạt động học theo ngày, mục tiêu và lượt luyện đ�
   assert.equal(stats.total, 2);
   assert.equal(stats.correct, 1);
   assert.equal(stats.recent.length, 2);
+  assert.equal(stats.reviewCards.filter(card => card.due).length, 3, 'new cards are due immediately');
   assert.equal((await otherLearner.getPracticeStats()).total, 0);
+
+  await learner.recordPracticeAttempt('review', false, 'elder-greeting');
+  let review = (await learner.getPracticeStats()).reviewCards.find(card => card.cardId === 'elder-greeting')!;
+  assert.equal(review.due, true);
+  assert.equal(review.intervalDays, 0);
+  for (const days of [1, 3, 7, 14, 14]) {
+    await learner.recordPracticeAttempt('review', true, 'elder-greeting');
+    review = (await learner.getPracticeStats()).reviewCards.find(card => card.cardId === 'elder-greeting')!;
+    assert.equal(review.intervalDays, days);
+    assert.equal(review.due, false);
+  }
+  assert.equal((await otherLearner.getPracticeStats()).reviewCards.find(card => card.cardId === 'elder-greeting')?.due, true,
+    'review schedule is isolated by learner');
+  const invalidReview = await fetch(base + '/learning/practice', { method: 'POST', headers: {
+    'Content-Type': 'application/json', 'x-anonymous-id': 'test-user-invalid-abcdef',
+  }, body: JSON.stringify({ toolId: 'review', correct: true, reviewCardId: 'unlisted-card' }) });
+  assert.equal(invalidReview.status, 400);
 
   const lessons = await learner.getLessons();
   assert.deepEqual(lessons.map(item => item.status), ['ready', 'locked', 'locked', 'locked', 'locked', 'locked']);
@@ -69,6 +87,40 @@ test('T241: hoạt động học theo ngày, mục tiêu và lượt luyện đ�
   assert.equal(stamps.reduce((total, stamp) => total + stamp.xp, 0), 40);
   await learner.answerLesson('greeting-elder', 0, 1);
   assert.equal((await learner.getPassport(date)).stamps.reduce((total, stamp) => total + stamp.xp, 0), 40, 'replaying an answer cannot duplicate XP');
+});
+
+test('T243: lịch ôn thẻ tồn tại sau khi khởi động lại SQLite', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'facade-review-'));
+  const database = join(dir, 'review.db');
+  const learnerId = 'review-owner-123456';
+  let running: http.Server | undefined;
+  let store: SqliteStore | undefined;
+  let endpoint = '';
+  const stop = async () => {
+    if (running) {
+      const current = running; running = undefined;
+      current.closeAllConnections();
+      await new Promise<void>((resolve, reject) => current.close(error => error ? reject(error) : resolve()));
+    }
+    store = undefined; // createFacade closes its store with the HTTP server
+  };
+  const start = async () => {
+    store = new SqliteStore(database);
+    running = createFacade({ scenarios, rules, delayScale: 0, store, guestStore: store });
+    await new Promise<void>(resolve => running!.listen(0, resolve));
+    endpoint = 'http://localhost:' + (running.address() as AddressInfo).port;
+  };
+  t.after(async () => { await stop(); rmSync(dir, { recursive: true, force: true }); });
+  await start();
+  await createFacadeClient({ baseUrl: endpoint, anonymousId: learnerId }).recordPracticeAttempt('review', true, 'elder-greeting');
+  await stop();
+  await start();
+  const stats = await createFacadeClient({ baseUrl: endpoint, anonymousId: learnerId }).getPracticeStats();
+  const card = stats.reviewCards.find(item => item.cardId === 'elder-greeting')!;
+  assert.equal(card.intervalDays, 1);
+  assert.equal(card.repetitions, 1);
+  assert.equal(card.due, false);
+  assert.equal(stats.recent[0].reviewCardId, 'elder-greeting');
 });
 
 test('T237: account identity, guest import, isolation, persistence and Google link', async (t) => {
@@ -116,11 +168,14 @@ test('T237: account identity, guest import, isolation, persistence and Google li
     headers: { origin: webOrigin, cookie: signedIn, 'x-anonymous-id': 'guest-account-1234', 'x-account-context': 'guest' },
   });
   assert.equal(staleTab.status, 409);
+  assert.equal((await request('/learning/practice', { toolId: 'review', correct: true, reviewCardId: 'peer-greeting' })).status, 201);
   assert.equal((await request('/auth/register', { ...credentials, username: 'LEARNER_1' })).status, 409);
   assert.equal((await request('/auth/login', { ...credentials, password: 'wrong' })).status, 401);
   assert.equal((await request('/auth/import-guest', {}, signedIn, undefined, 'https://other.invalid')).status, 403);
   assert.equal((await request('/auth/import-guest', {}, signedIn)).status, 200);
   assert.equal((await request('/auth/import-guest', {}, signedIn)).status, 409);
+  const importedReviews = await (await request('/learning/practice', undefined, signedIn, 'different-device-456')).json();
+  assert.equal(importedReviews.reviewCards.find((card: { cardId: string }) => card.cardId === 'peer-greeting').intervalDays, 1);
   assert.equal((await request('/progress', undefined, signedIn, 'different-device-456')).headers.get('cache-control'), 'private, no-store');
   const progress = await (await request('/progress', undefined, signedIn, 'different-device-456')).json();
   assert.ok(progress.totals.turns > 0);

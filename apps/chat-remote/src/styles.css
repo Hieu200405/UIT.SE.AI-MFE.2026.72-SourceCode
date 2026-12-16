@@ -287,3 +287,24 @@
 .chat\:workspace-title { font-size: clamp(22px, 2.5vw, 29px); }
 
 .chat\:scene-photo summary { min-height: 36px; cursor: pointer; font-weight: 700; font-size: 13px; color: var(--cutit-accent,#17674e); }
+
+/* Cu Tít web: compact story banner so Chat shares the reference's rhythm. */
+.chat\:practice-vietnam { gap: 14px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.chat\:vietnam-hero { grid-template-columns: minmax(0, 1fr) 76px; min-height: 86px; border-radius: 12px; background: var(--cutit-zone,#f6e7dc); }
+.chat\:hero-copy { min-width: 0; gap: 4px; padding: 10px 14px; }
+.chat\:hero-copy .chat\:story-label, .chat\:story-label { font-size: 10px; }
+.chat\:hero-greeting { color: var(--cutit-heading,#193829); font-size: clamp(20px, 2.2vw, 27px); line-height: 1.15; }
+.chat\:hero-copy p { margin: 0; color: var(--cutit-subtle,#4c6154); font-size: 12px; line-height: 1.45; }
+.chat\:catalog-link { min-height: 36px; padding: 5px 11px; border-radius: 9px; background: var(--cutit-primary,#286344); color: var(--cutit-primary-ink,#fffdf6); font-size: 12px; }
+.chat\:hero-art { min-height: 0; padding: 4px 8px 0 0; place-items: end center; }
+.chat\:story-guide { width: auto; max-width: 58px; max-height: 76px; }
+.chat\:practice-intro h2 { color: var(--cutit-heading,#193829); font-size: 23px; }
+.chat\:scenario-grid { gap: 10px; }
+.chat\:scenario-tile { border: 1px solid var(--cutit-border,#dadccb); border-radius: 12px; background: var(--cutit-surface,#fffdf6); }
+@media (max-width: 767px) {
+  .chat\:vietnam-hero { grid-template-columns: minmax(0, 1fr) 64px; }
+  .chat\:hero-copy { padding: 9px 10px; }
+  .chat\:hero-greeting { font-size: clamp(19px, 5vw, 23px); }
+  .chat\:hero-art { min-height: 0; padding: 4px 5px 0 0; }
+  .chat\:story-guide { max-width: 50px; max-height: 64px; }
+}

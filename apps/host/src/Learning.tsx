@@ -10,6 +10,7 @@ const chapters = [
 ];
 
 export function Learning({ client, sample }: { client: Client; sample: boolean }) {
+  const [selectedChapter, setSelectedChapter] = useState(0);
   const [lessons, setLessons] = useState<LessonSummary[]>();
   const [lesson, setLesson] = useState<Lesson>();
   const [question, setQuestion] = useState(0);
@@ -90,6 +91,9 @@ export function Learning({ client, sample }: { client: Client; sample: boolean }
   const current = lesson?.questions[question];
   const complete = lessons?.filter(item => item.status === 'done').length ?? 0;
   const xp = lessons?.reduce((total, item) => total + (item.status === 'done' ? item.xp : 0), 0);
+  const chapter = chapters[selectedChapter];
+  const chapterLessons = lessons?.filter(item => chapter.ids.includes(item.id)) ?? [];
+  const chapterComplete = chapterLessons.filter(item => item.status === 'done').length;
   return (
     <section className="host:cutit-learning" lang="vi" aria-labelledby="learn-heading">
       <header className="host:cutit-learning-hero">
@@ -143,46 +147,49 @@ export function Learning({ client, sample }: { client: Client; sample: boolean }
       )}
       {lessons && !lesson && !result && (
         <div className="host:cutit-world">
-          {chapters.map(chapter => {
-            const chapterLessons = lessons.filter(item => chapter.ids.includes(item.id));
-            if (!chapterLessons.length) return null;
-            const chapterComplete = chapterLessons.filter(item => item.status === 'done').length;
-            return <section key={chapter.number} aria-labelledby={'chapter-' + chapter.number}>
+          <nav className="host:cutit-districts" aria-label="Chọn khu vực trên bản đồ">
+            {chapters.map((item, index) => {
+              const group = lessons.filter(lessonItem => item.ids.includes(lessonItem.id));
+              const opened = group.some(lessonItem => lessonItem.status !== 'locked');
+              return <button key={item.number} type="button" aria-pressed={selectedChapter === index}
+                data-locked={!opened} onClick={() => setSelectedChapter(index)}>
+                <span>{item.number}</span><b>{item.name}</b><small>{opened ? `${group.filter(lessonItem => lessonItem.status === 'done').length}/${group.length} chặng` : 'Chưa mở'}</small>
+              </button>;
+            })}
+          </nav>
           <header className="host:cutit-chapter">
             <span className="host:cutit-icon" data-icon="book" aria-hidden="true" />
-            <div><p className="host:cutit-kicker">CHƯƠNG {chapter.number} · {chapter.name.toLocaleUpperCase('vi-VN')}</p><h2 id={'chapter-' + chapter.number}>{chapter.title}</h2></div>
+            <div><p className="host:cutit-kicker">CHƯƠNG {chapter.number} · {chapter.name.toLocaleUpperCase('vi-VN')}</p><h2>{chapter.title}</h2></div>
             <div className="host:cutit-chapter-progress">
               <strong>{chapterComplete} / {chapterLessons.length} chặng</strong>
-              <progress aria-label={'Tiến độ chương ' + chapter.name} value={chapterComplete} max={chapterLessons.length} />
+              <progress aria-label={'Tiến độ chương ' + chapter.name} value={chapterComplete} max={chapterLessons.length || 1} />
             </div>
           </header>
-          <div className="host:cutit-map">
-            <div className="host:cutit-map-heading"><p className="host:cutit-kicker">LÀNG SỚM ✦</p></div>
-            <div className="host:cutit-map-cast" aria-hidden="true"><span /><b>Bà Năm</b></div>
+          <section className="host:cutit-map" data-chapter={chapter.number} aria-label={'Bản đồ ' + chapter.name}>
+            <div className="host:cutit-map-heading"><p className="host:cutit-kicker">{chapter.name.toLocaleUpperCase('vi-VN')} ✦</p></div>
+            <div className="host:cutit-map-cast" aria-hidden="true"><span /><b>{selectedChapter === 0 ? 'Bà Năm' : 'Cu Tít'}</b></div>
             <svg className="host:cutit-map-trail" viewBox="0 0 420 400" preserveAspectRatio="none" aria-hidden="true"><path d="M73 20 C65 50,180 43,169 99 S104 175,114 205 S295 256,269 302 S96 320,101 388" /></svg>
-          <ol className="host:cutit-trail">
-          {chapterLessons.map(item => (
-            <li key={item.id} data-status={item.status} className="host:cutit-stop">
-              <span className="host:cutit-pin" aria-hidden="true">{item.status === 'done' ? '✓' : item.status === 'ready' ? '▶' : '·'}</span>
-              <div>
-                <h2>{item.title}</h2>
-                <p>{item.status === 'locked' ? 'Chưa mở' : item.status === 'done' ? 'Đã qua · Có tem' : 'Sẵn sàng'}</p>
-                {item.status === 'ready' && <p>{chapter.intro}</p>}
-              </div>
-              {item.status !== 'locked' && (
-                <button type="button" className={item.status === 'ready' ? 'host:cutit-primary' : 'host:cutit-quiet'} disabled={busy} onClick={() => void start(item.id)}>
-                  {item.status === 'done' ? 'Luyện lại' : 'Vào chặng'} <span aria-hidden="true">→</span>
-                </button>
-              )}
-            </li>
-          ))}
-          </ol>
-          <a className="host:cutit-map-reward" href="/passport"><span className="host:cutit-icon" data-icon="stamp" aria-hidden="true" />
-            <span><strong>Hộ chiếu Cu Tít</strong><small>{complete ? `${complete}/${lessons.length} chặng đã qua` : 'Nhận tem khi qua chặng'}</small></span>
-          </a>
-          </div>
-          </section>;
-          })}
+            <ol className="host:cutit-trail">
+              {chapterLessons.map(item => (
+                <li key={item.id} data-status={item.status} className="host:cutit-stop">
+                  <span className="host:cutit-pin" aria-hidden="true">{item.status === 'done' ? '✓' : item.status === 'ready' ? '▶' : '·'}</span>
+                  <div>
+                    <h2>{item.title}</h2>
+                    <p>{item.status === 'locked' ? 'Chưa mở' : item.status === 'done' ? 'Đã qua · Có tem' : 'Sẵn sàng'}</p>
+                    {item.status === 'ready' && <p>{chapter.intro}</p>}
+                  </div>
+                  {item.status !== 'locked' && (
+                    <button type="button" className={item.status === 'ready' ? 'host:cutit-primary' : 'host:cutit-quiet'} disabled={busy} onClick={() => void start(item.id)}>
+                      {item.status === 'done' ? 'Luyện lại' : 'Vào chặng'} <span aria-hidden="true">→</span>
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ol>
+            <a className="host:cutit-map-reward" href="/passport"><span className="host:cutit-icon" data-icon="stamp" aria-hidden="true" />
+              <span><strong>Hộ chiếu Cu Tít</strong><small>{complete ? `${complete}/${lessons.length} chặng đã qua` : 'Nhận tem khi qua chặng'}</small></span>
+            </a>
+          </section>
         </div>
       )}
     </section>

@@ -383,5 +383,7 @@ export interface LearningPassport {
 }
 
 export type PracticeToolId = 'assembly' | 'tones' | 'dialect' | 'culture' | 'review';
-export interface PracticeAttempt { id: string; toolId: PracticeToolId; correct: boolean; attemptedAt: string }
-export interface PracticeStats { total: number; correct: number; recent: PracticeAttempt[] }
+export type ReviewCardId = 'elder-greeting' | 'aunt-greeting' | 'peer-greeting';
+export interface PracticeAttempt { id: string; toolId: PracticeToolId; correct: boolean; attemptedAt: string; reviewCardId?: ReviewCardId }
+export interface ReviewCardProgress { cardId: ReviewCardId; dueAt: string | null; intervalDays: number; repetitions: number; due: boolean }
+export interface PracticeStats { total: number; correct: number; recent: PracticeAttempt[]; reviewCards: ReviewCardProgress[] }

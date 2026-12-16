@@ -14,3 +14,9 @@
 .progress\:journal-metrics > div { border: 1px solid var(--cutit-border,#c5c4b7); border-radius: 10px; padding: 8px; background: var(--cutit-selection,#f5f5f4); }
 .progress\:journal-metrics dt { font-size: 12px; color: var(--cutit-subtle,#57534e); }
 .progress\:journal-metrics dd { font: 800 25px/1.1 CuTitDisplay, sans-serif; }
+.progress\:journal-summary { display: block; margin-top: 3px; color: var(--cutit-text,#193829); font: 700 15px/1.45 "Be Vietnam Pro", system-ui, sans-serif; }
+
+@media (max-width: 600px) {
+  .progress\:journal { min-height: 86px; padding: 12px; padding-inline-end: 82px; background-size: auto 72%; }
+  .progress\:journal-summary { font-size: 13px; }
+}

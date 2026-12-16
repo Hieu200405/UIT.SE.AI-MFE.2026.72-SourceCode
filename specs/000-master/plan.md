@@ -22,3 +22,7 @@ T231/T232: dùng Facade Groq riêng cho Edge và Facade mock riêng cho Expo Go.
 ## Kế hoạch Cu Tít web — 2026-12-06
 
 Tách Mobile (T238), dựng giao diện và điều hướng (T239), chuyển các luồng hiện có (T240), triển khai chức năng học và công cụ (T241), triển khai chức năng xã hội và quản trị (T242). So sánh ảnh cùng viewport sáng/tối với HTML và kiểm từng luồng bằng dữ liệu thật. Dùng kiểm thử mock để tái lập hành vi Facade và ghi riêng kết quả tích hợp dịch vụ thật.
+
+## T243 — Lịch ôn thẻ
+
+Giữ tiến độ ôn trong UserRecord/SQLite theo danh tính hiện tại; Facade kiểm định mã thẻ và cập nhật lượt cùng lịch trong một lần ghi. Chỉ dùng bộ thẻ hiện có. Kiểm cách ly người học, hạn ôn cho kết quả nhớ/chưa nhớ, client và UI đến hạn/kế tiếp; chạy kiểm thử hồi quy, typecheck, lint, build và E2E liên quan.

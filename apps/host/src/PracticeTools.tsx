@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CameraVocabulary, Pronunciation } from './DevicePractice';
 import type { createFacadeClient } from '@app/facade-client';
-import type { PracticeStats, PracticeToolId } from '@app/shared-types';
+import type { PracticeStats, PracticeToolId, ReviewCardId } from '@app/shared-types';
 
 type Client = ReturnType<typeof createFacadeClient>;
 
@@ -13,10 +13,10 @@ const dialects = [
 ];
 const tones = ['ma', 'má', 'mà'];
 const greetings = [
-  { person: 'Bà', phrase: 'Cháu chào bà ạ!' },
-  { person: 'Cô', phrase: 'Cháu chào cô ạ!' },
-  { person: 'Bạn', phrase: 'Chào bạn!' },
-];
+  { id: 'elder-greeting', person: 'Bà', phrase: 'Cháu chào bà ạ!' },
+  { id: 'aunt-greeting', person: 'Cô', phrase: 'Cháu chào cô ạ!' },
+  { id: 'peer-greeting', person: 'Bạn', phrase: 'Chào bạn!' },
+] as const;
 
 const exercises = [
   { id: 'tones', icon: 'mic', tag: 'THANH ĐIỆU', title: 'Phòng thanh điệu', description: 'Phân biệt thanh ngang, sắc và huyền.', action: 'Thử thanh điệu' },
@@ -61,10 +61,10 @@ export function PracticeTools({ client }: { client: Client }) {
     void client.getPracticeStats().then(value => { if (current) setStats(value); }).catch(() => { if (current) setSaveProblem('Chưa tải được lịch sử luyện tập. Hãy thử lại.'); });
     return () => { current = false; };
   }, [client]);
-  const recordAttempt = async (toolId: PracticeToolId, correct: boolean) => {
+  const recordAttempt = async (toolId: PracticeToolId, correct: boolean, reviewCardId?: ReviewCardId) => {
     setSaveProblem('');
     try {
-      await client.recordPracticeAttempt(toolId, correct);
+      await client.recordPracticeAttempt(toolId, correct, reviewCardId);
       setStats(await client.getPracticeStats());
       setSaveStatus(correct ? 'Đã lưu lượt làm đúng.' : 'Đã lưu lượt cần ôn thêm.');
     } catch { setSaveProblem('Chưa lưu được lượt luyện. Hãy thử lại.'); }
@@ -76,13 +76,10 @@ export function PracticeTools({ client }: { client: Client }) {
           <p className="host:cutit-kicker">SỔ LUYỆN NHANH</p>
           <h1 id="practice-tools" tabIndex={-1}>Luyện tập</h1>
         </div>
-        <a className="host:cutit-quicklink" href="/chat">Hội thoại với Cu Tít ↗</a>
-      </header>
-      {!view && <>
-        {stats && <div className="host:cutit-learning-card" aria-live="polite">
-          <p>Sổ luyện của bạn · {stats.total} lượt · {stats.total ? Math.round(stats.correct / stats.total * 100) : 0}% đúng</p>
+        {stats && <div className="host:cutit-practice-stats" aria-live="polite">
+          <span>{stats.total} lượt · {stats.total ? Math.round(stats.correct / stats.total * 100) : 0}% đúng · {stats.reviewCards.filter(card => card.due).length} thẻ đến hạn</span>
           {stats.recent.length > 0 && <details>
-            <summary>Lượt luyện gần đây</summary>
+            <summary>Lịch sử</summary>
             <ol>{stats.recent.slice(0, 5).map(attempt => <li key={attempt.id}>
               {({ assembly: 'Ghép lời chào', tones: 'Thanh điệu', dialect: 'Phương ngữ', culture: 'Cách xưng hô', review: 'Thẻ ôn' } as const)[attempt.toolId]}
               {' · '}{attempt.correct ? 'Đã nhớ' : 'Cần ôn thêm'}{' · '}
@@ -90,6 +87,9 @@ export function PracticeTools({ client }: { client: Client }) {
             </li>)}</ol>
           </details>}
         </div>}
+        <a className="host:cutit-quicklink" href="/chat">Hội thoại với Cu Tít ↗</a>
+      </header>
+      {!view && <>
         {saveProblem && <p role="alert">{saveProblem}</p>}
         <div className="host:cutit-notebook">
           <div><p className="host:cutit-kicker">MỘT LƯỢT ÔN NGẮN</p>
@@ -164,12 +164,17 @@ export function PracticeTools({ client }: { client: Client }) {
       </div>}
       {view === 'review' && <div className="host:cutit-learning-card">
         <h2 tabIndex={-1}>Hộp thẻ ôn</h2>
-        {greetings.map(item => <details key={item.person}>
+        <p>Thẻ nhớ được sẽ quay lại sau 1, 3, 7 rồi tối đa 14 ngày. Thẻ cần ôn thêm sẽ ở lại hàng đợi hôm nay.</p>
+        {greetings.map(item => {
+          const schedule = stats?.reviewCards.find(card => card.cardId === item.id);
+          return <details key={item.id}>
           <summary>Bạn chào {item.person.toLocaleLowerCase('vi-VN')} thế nào?</summary>
           <p>{item.phrase}</p>
-          <button type="button" className="host:cutit-quiet" onClick={() => void recordAttempt('review', true)}>Mình nhớ được</button>
-          <button type="button" className="host:cutit-quiet" onClick={() => void recordAttempt('review', false)}>Ôn thêm lần nữa</button>
-        </details>)}
+          <p className="host:cutit-review-status" aria-live="polite">{schedule?.due ? 'Đến hạn ôn hôm nay' : schedule?.dueAt ? `Ôn lại ngày ${new Date(schedule.dueAt).toLocaleDateString('vi-VN')}` : 'Thẻ mới · đến hạn hôm nay'}</p>
+          <button type="button" className="host:cutit-quiet" onClick={() => void recordAttempt('review', true, item.id)}>Mình nhớ được</button>
+          <button type="button" className="host:cutit-quiet" onClick={() => void recordAttempt('review', false, item.id)}>Ôn thêm lần nữa</button>
+        </details>;
+        })}
       </div>}
       {view === 'voice' && <Pronunciation />}
       {view === 'camera' && <CameraVocabulary />}

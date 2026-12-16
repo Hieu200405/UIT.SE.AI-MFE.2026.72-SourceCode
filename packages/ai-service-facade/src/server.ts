@@ -17,6 +17,8 @@ import type { SqliteStore } from './sqlite-store.ts';
 const json = (res: http.ServerResponse, cors: Record<string, string>, code: number, body: unknown) => {
   res.writeHead(code, { 'Content-Type': 'application/json', ...cors }); res.end(JSON.stringify(body));
 };
+const REVIEW_CARD_IDS: ReviewCardId[] = ['elder-greeting', 'aunt-greeting', 'peer-greeting'];
+const REVIEW_INTERVALS = [1, 3, 7, 14];
 const readJson = (req: http.IncomingMessage): Promise<unknown> => new Promise((resolve, reject) => {
   const chunks: Buffer[] = [];
   let bytes = 0;
@@ -276,10 +278,16 @@ export function createFacade(opts: FacadeOptions): http.Server {
         res.setHeader('Cache-Control', 'private, no-store');
         const attempts = user.practiceAttempts ??= [];
         if (req.method === 'GET') {
+          const now = new Date();
           return reply(res, 200, {
             total: attempts.length,
             correct: attempts.filter(item => item.correct).length,
             recent: attempts.slice(-20).reverse(),
+            reviewCards: REVIEW_CARD_IDS.map(cardId => {
+              const state = user.reviewCards?.[cardId];
+              return { cardId, dueAt: state?.dueAt ?? null, intervalDays: state?.intervalDays ?? 0,
+                repetitions: state?.repetitions ?? 0, due: !state?.dueAt || new Date(state.dueAt).getTime() <= now.getTime() };
+            }),
           });
         }
         if (req.method !== 'POST') return reply(res, 405, { error: 'unsupported_method' });
@@ -288,11 +296,31 @@ export function createFacade(opts: FacadeOptions): http.Server {
         const tools: PracticeToolId[] = ['assembly', 'tones', 'dialect', 'culture', 'review'];
         if (!body || typeof body !== 'object' || !('toolId' in body) || !tools.includes(body.toolId as PracticeToolId) ||
           !('correct' in body) || typeof body.correct !== 'boolean') return reply(res, 400, { error: 'invalid_practice_attempt' });
+        const toolId = body.toolId as PracticeToolId;
+        const cardId = 'reviewCardId' in body && body.reviewCardId !== undefined ? body.reviewCardId : undefined;
+        if ((toolId === 'review' && (typeof cardId !== 'string' || !REVIEW_CARD_IDS.includes(cardId as ReviewCardId))) ||
+          (toolId !== 'review' && cardId !== undefined)) return reply(res, 400, { error: 'invalid_practice_attempt' });
         const before = attempts.slice();
-        const attempt = { id: randomUUID(), toolId: body.toolId as PracticeToolId, correct: body.correct, attemptedAt: new Date().toISOString() };
+        const beforeReviewCards = user.reviewCards ? structuredClone(user.reviewCards) : undefined;
+        const attemptedAt = new Date().toISOString();
+        const attempt = { id: randomUUID(), toolId, correct: body.correct, attemptedAt,
+          ...(cardId ? { reviewCardId: cardId as ReviewCardId } : {}) };
         attempts.push(attempt);
+        if (toolId === 'review' && cardId) {
+          const id = cardId as ReviewCardId;
+          const previous = user.reviewCards?.[id];
+          const repetitions = body.correct ? (previous?.repetitions ?? 0) + 1 : 0;
+          const intervalDays = body.correct ? REVIEW_INTERVALS[Math.min(repetitions - 1, REVIEW_INTERVALS.length - 1)] : 0;
+          const dueAt = body.correct ? new Date(Date.parse(attemptedAt) + intervalDays * 86_400_000).toISOString() : attemptedAt;
+          (user.reviewCards ??= {})[id] = { dueAt, intervalDays, repetitions };
+        }
         if (attempts.length > 1000) attempts.splice(0, attempts.length - 1000);
-        try { store.save(id); } catch (error) { user.practiceAttempts = before; throw error; }
+        try { store.save(id); } catch (error) {
+          user.practiceAttempts = before;
+          if (beforeReviewCards) user.reviewCards = beforeReviewCards;
+          else delete user.reviewCards;
+          throw error;
+        }
         return reply(res, 201, { attempt, total: attempts.length, correct: attempts.filter(item => item.correct).length });
       }
       if (url.pathname === '/learning/passport') {

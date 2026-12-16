@@ -48,7 +48,7 @@ test('routing: Landing → /chat; nav; refresh trực tiếp; 404; Back; mobile 
 
 test('Cu Tít: trả lời, thử lại, mở chặng và giữ XP sau khi tải lại', async ({ page }) => {
   await page.goto('/learn');
-  await expect(page.getByText('Chưa mở')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Bản đồ Làng sớm' }).getByText('Chưa mở', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Vào chặng' }).click();
   await page.getByRole('radio', { name: 'Chào bạn!' }).check();
   await page.getByRole('button', { name: 'Kiểm tra' }).click();
@@ -62,7 +62,7 @@ test('Cu Tít: trả lời, thử lại, mở chặng và giữ XP sau khi tải
   await expect(page.getByRole('heading', { name: 'Qua chặng!' })).toBeVisible();
   await page.reload();
   await expect(page.getByText('20 XP', { exact: true })).toBeVisible();
-  await expect(page.getByText('Chưa mở')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Bản đồ Làng sớm' }).getByText('Chưa mở', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Luyện lại' })).toBeVisible();
   await page.goto('/passport');
   await expect(page.getByRole('heading', { name: 'Tem đã nhận · 20 XP' })).toBeVisible();
@@ -71,18 +71,50 @@ test('Cu Tít: trả lời, thử lại, mở chặng và giữ XP sau khi tải
 
 test('T241: Sổ luyện ghi lại lượt làm và bài ôn có thao tác tự đánh giá', async ({ page }) => {
   await page.goto('/practice');
-  await expect(page.getByText('Sổ luyện của bạn · 0 lượt · 0% đúng')).toBeVisible();
+  await expect(page.getByText('0 lượt · 0% đúng')).toBeVisible();
   await page.getByRole('link', { name: 'Ghép câu' }).click();
   for (const word of ['Cháu', 'chào', 'bà', 'ạ!']) await page.getByRole('button', { name: word, exact: true }).click();
   await page.getByRole('button', { name: 'Kiểm tra câu' }).click();
   await expect(page.getByText('Đúng rồi!', { exact: false })).toBeVisible();
   await expect(page.getByText('Đã lưu lượt làm đúng.')).toBeVisible();
   await page.getByRole('link', { name: '← Luyện tập' }).click();
-  await expect(page.getByText('Sổ luyện của bạn · 1 lượt · 100% đúng')).toBeVisible();
+  await expect(page.getByText('1 lượt · 100% đúng')).toBeVisible();
   await page.getByRole('link', { name: 'Mở thẻ' }).click();
-  await page.locator('details').first().locator('summary').click();
+  await page.getByText('Bạn chào bà thế nào?', { exact: true }).click();
   await page.getByRole('button', { name: 'Ôn thêm lần nữa' }).first().click();
   await expect(page.getByText('Đã lưu lượt cần ôn thêm.')).toBeVisible();
+  await expect(page.getByText('Đến hạn ôn hôm nay')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Mình nhớ được' }).first().click();
+  await expect(page.getByText(/Ôn lại ngày/)).toBeVisible();
+});
+
+test('T241: Chợ quê và Bến sông mở tuần tự, lưu kết quả cả sáu chặng', async ({ page }) => {
+  await page.goto('/learn');
+  const finish = async (answers: number[]) => {
+    await page.getByRole('button', { name: 'Vào chặng' }).click();
+    for (const answer of answers) {
+      await page.getByRole('radio').nth(answer).check();
+      await page.getByRole('button', { name: 'Kiểm tra' }).click();
+      await expect(page.getByText('Chính xác!')).toBeVisible();
+      await page.getByRole('button', { name: /Tiếp tục/ }).click();
+    }
+    await expect(page.getByRole('heading', { name: 'Qua chặng!' })).toBeVisible();
+    await page.getByRole('button', { name: /Về lộ trình/ }).click();
+  };
+
+  await finish([1, 0]);
+  await finish([0, 1]);
+  await page.getByRole('button', { name: /Chợ quê/ }).click();
+  await finish([0, 0]);
+  await finish([0, 0]);
+  await page.getByRole('button', { name: /Bến sông/ }).click();
+  await finish([0, 0]);
+  await finish([0, 0]);
+  await expect(page.getByText('120 XP', { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /Bến sông/ }).click();
+  await expect(page.getByText('2 / 2 chặng')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Luyện lại' })).toHaveCount(2);
 });
 
 test('singleton: một instance React, Remote không tải React riêng, không lỗi Hook', async ({ page }) => {
@@ -379,7 +411,7 @@ test('CSS: Host reset toàn cục; style Remote không đè nhau (cùng token m�
   const bg = (loc: ReturnType<typeof page.getByRole>) => loc.evaluate((el) => getComputedStyle(el).backgroundColor);
   const send = await bg(page.getByTestId('send-button'));
   const save = await bg(page.getByRole('button', { name: 'Lưu' }));
-  expect(send).toBe('oklch(0.511 0.096 186.391)');   // teal-700 (Tailwind v4 trả oklch)
+  expect(send).toBe('rgb(40, 99, 68)');   // token xanh rừng của Cu Tít
   expect(save).toBe(send);
   expect(await page.evaluate(() => getComputedStyle(document.body).margin)).toBe('0px');
   expect(await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Cu Tít', exact: true }).evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');

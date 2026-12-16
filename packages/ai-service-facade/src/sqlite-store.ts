@@ -60,6 +60,14 @@ export class SqliteStore extends Store {
     for (const item of guest.practiceAttempts ?? []) if (!attemptIds.has(item.id)) attempts.push(item);
     attempts.sort((a, b) => a.attemptedAt.localeCompare(b.attemptedAt));
     if (attempts.length > 1000) attempts.splice(0, attempts.length - 1000);
+    for (const [cardId, state] of Object.entries(guest.reviewCards ?? {})) {
+      const schedules = merged.reviewCards ??= {};
+      const current = schedules[cardId as keyof typeof schedules];
+      if (!current || state.repetitions > current.repetitions ||
+        (state.repetitions === current.repetitions && (!state.dueAt || (current.dueAt !== null && state.dueAt < current.dueAt)))) {
+        schedules[cardId as keyof typeof schedules] = state;
+      }
+    }
     const guestArchive = guest.archive ?? Object.entries(guest.history).flatMap(([scenarioId, history]) => {
       const time = guest.sessions.filter(session => session.scenarioId === scenarioId).at(-1)?.startedAt ?? new Date().toISOString();
       return history.flatMap((item, index) => {

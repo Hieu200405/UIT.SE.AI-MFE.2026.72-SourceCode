@@ -1,5 +1,5 @@
 import { DEFAULT_PROFILE } from '@app/shared-types';
-import type { FeedbackAudit, FeedbackItem, LearningGoal, PracticeAttempt, Profile, ProgressSnapshot, Scenario, ScenarioFormData } from '@app/shared-types';
+import type { FeedbackAudit, FeedbackItem, LearningGoal, PracticeAttempt, Profile, ProgressSnapshot, ReviewCardId, Scenario, ScenarioFormData } from '@app/shared-types';
 import { computeConfidence, deriveScenarioStatus, pickRecommended } from './progress.ts';
 import type { SessionRecord } from './progress.ts';
 import type { HistoryItem } from './prompt.ts';
@@ -16,6 +16,7 @@ export interface UserRecord {
   goalMinutes?: LearningGoal;
   learningActivitySessions?: Record<string, LearningActivitySession>;
   practiceAttempts?: PracticeAttempt[];
+  reviewCards?: Partial<Record<ReviewCardId, { dueAt: string | null; intervalDays: number; repetitions: number }>>;
   feedback?: { items: (FeedbackItem & { ownerId: string; sourceId?: string })[]; audit: FeedbackAudit[] };
 }
 

@@ -1,5 +1,5 @@
 import { SseParser, parseStreamEvent } from '@app/shared-types';
-import type { AccountPracticeEntry, ChatRequest, FeedbackItem, FeedbackQueue, FeedbackStatus, FriendCall, FriendMessage, StudyFriend, LearningGoal, LearningPassport, Lesson, LessonAnswer, LessonSummary, PracticeStats, PracticeToolId, Profile, ProgressSnapshot, Scenario, StreamEvent, WebAccount } from '@app/shared-types';
+import type { AccountPracticeEntry, ChatRequest, FeedbackItem, FeedbackQueue, FeedbackStatus, FriendCall, FriendMessage, StudyFriend, LearningGoal, LearningPassport, Lesson, LessonAnswer, LessonSummary, PracticeStats, PracticeToolId, Profile, ProgressSnapshot, ReviewCardId, Scenario, StreamEvent, WebAccount } from '@app/shared-types';
 import { Utf8StreamDecoder } from './utf8.ts';
 export { Utf8StreamDecoder } from './utf8.ts';
 
@@ -103,8 +103,8 @@ export function createFacadeClient(cfg: { baseUrl: string; anonymousId?: string;
       method: 'POST', body: JSON.stringify({ sessionId, date, totalSeconds }),
     }),
     getPracticeStats: () => call<PracticeStats>('/learning/practice'),
-    recordPracticeAttempt: (toolId: PracticeToolId, correct: boolean) => call<{ total: number; correct: number }>('/learning/practice', {
-      method: 'POST', body: JSON.stringify({ toolId, correct }),
+    recordPracticeAttempt: (toolId: PracticeToolId, correct: boolean, reviewCardId?: ReviewCardId) => call<{ attempt: { id: string }; total: number; correct: number }>('/learning/practice', {
+      method: 'POST', body: JSON.stringify({ toolId, correct, ...(reviewCardId ? { reviewCardId } : {}) }),
     }),
     getLessons: () => call<LessonSummary[]>('/lessons'),
     getLesson: (id: string) => call<Lesson>('/lessons/' + encodeURIComponent(id)),

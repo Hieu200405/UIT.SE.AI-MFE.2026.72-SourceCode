@@ -50,3 +50,7 @@ T237 bổ sung tài khoản web theo phạm vi duyệt ngày 2026-12-01; xem spe
 ## Phạm vi hiện hành từ 2026-12-06
 
 Cu Tít là ứng dụng web responsive. CuTit-Toi-De-Doc.html là chuẩn thị giác sáng/tối. Bao gồm Landing, onboarding và tài khoản, bản đồ/bài học/luyện tập, hội thoại AI/văn hóa, công cụ phát âm/phương ngữ/camera, phần thưởng/mục tiêu, hồ sơ/cài đặt, bạn bè/thư/chat/cuộc gọi, góp ý và quản trị. T238–T242 theo dõi chuyển đổi. Baseline Mobile ở trên là lịch sử.
+
+## T243 — Lịch ôn thẻ theo kết quả
+
+Thẻ ôn hiện có cần trở thành vòng ôn cá nhân: mỗi thẻ có trạng thái đến hạn riêng theo người học; tự đánh giá “nhớ được” lên lịch ôn sau 1, 3, 7 rồi tối đa 14 ngày; “ôn thêm” đưa thẻ về trạng thái cần ôn ngay. Lượt và lịch lưu qua Facade; giao diện nêu rõ thẻ đến hạn và lần ôn kế tiếp. Không thêm nội dung văn hóa mới.

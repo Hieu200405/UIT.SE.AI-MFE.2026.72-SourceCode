@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { eventBus } from '@app/event-bus';
 import { createFacadeClient } from '@app/facade-client';
-import type { Profile, ProfileGender, RemoteProps, Region, ResidencePurpose } from '@app/shared-types';
+import type { LearningPassport, Profile, ProfileGender, RemoteProps, Region, ResidencePurpose } from '@app/shared-types';
 import './styles.css';
 
 (window.__reactCopies ||= []).push(React);
@@ -12,7 +12,7 @@ const GENDERS: Array<[ProfileGender, string]> = [['unknown', 'Không muốn tr�
 let version = 0; // chỉ để đánh số event trong phiên
 
 const chip = (on: boolean) => 'profile:rounded-xl profile:border profile:px-4 profile:py-2 ' +
-  (on ? 'profile:border-2 profile:border-teal-700 profile:bg-[var(--cutit-selection,#f0fdfa)] profile:font-semibold profile:text-[color:var(--cutit-accent,#115e59)]' : 'profile:border-[color:var(--cutit-border,#d6d3d1)] profile:bg-[var(--cutit-surface,#fff)]');
+  (on ? 'profile:border-2 profile:border-[color:var(--cutit-primary,#286344)] profile:bg-[var(--cutit-selection,#e6eedf)] profile:font-semibold profile:text-[color:var(--cutit-primary,#286344)]' : 'profile:border-[color:var(--cutit-border,#dadccb)] profile:bg-[var(--cutit-surface,#fffdf6)]');
 
 export default function PersonalizationApp(props: Partial<RemoteProps>) {
   const facadeUrl = props.facadeUrl ?? 'http://localhost:4000';
@@ -23,16 +23,18 @@ export default function PersonalizationApp(props: Partial<RemoteProps>) {
   const [load, setLoad] = useState<'loading' | 'ready' | 'error'>('loading');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err' | 'info'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [passport, setPassport] = useState<LearningPassport>();
 
   const fetchProfile = () => { setLoad('loading'); client.getProfile().then((x) => { setSaved(x); setP(x); setAge(x.age == null ? '' : String(x.age)); setLoad('ready'); }).catch(() => setLoad('error')); };
   useEffect(fetchProfile, [client]);
+  useEffect(() => { let active = true; void client.getPassport().then(data => { if (active) setPassport(data); }).catch(() => undefined); return () => { active = false; }; }, [client]);
 
   if (load === 'loading') return <section data-testid="profile-loading" className="profile:p-4"><div className="profile:h-6 profile:w-32 profile:rounded profile:bg-[var(--cutit-selection,#e7e5e4)]" /><div className="profile:mt-3 profile:h-40 profile:rounded profile:bg-[var(--cutit-selection,#e7e5e4)]" /></section>;
   if (load === 'error' || !p || !saved) return (
     <section role="alert" data-testid="profile-error" className="profile:p-10 profile:text-center">
       <strong className="profile:text-lg">Tạm thời chưa tải được hồ sơ</strong>
       <p className="profile:text-[color:var(--cutit-subtle,#57534e)]">Chưa tải được hồ sơ. Bạn vẫn có thể tiếp tục luyện hội thoại.</p>
-      <button onClick={fetchProfile} className="profile:mt-3 profile:rounded-lg profile:bg-teal-700 profile:px-5 profile:py-2 profile:text-white">Thử lại</button>
+      <button onClick={fetchProfile} className="profile:mt-3 profile:rounded-lg profile:bg-[var(--cutit-primary,#286344)] profile:px-5 profile:py-2 profile:text-[color:var(--cutit-primary-ink,#fffdf6)]">Thử lại</button>
     </section>);
 
   const save = async () => {
@@ -58,6 +60,10 @@ export default function PersonalizationApp(props: Partial<RemoteProps>) {
         <div><p lang="vi">HỘ CHIẾU · HỒ SƠ</p><h2 className="profile:cutit-title" lang="vi">Bạn học tiếng Việt</h2>
           <p>Chia sẻ thông tin để Cu Tít đề xuất bài luyện phù hợp.</p></div>
       </header>
+      <dl className="profile:passport-metrics" lang="vi">
+        <div><dt>Chuỗi ngày học</dt><dd>{passport?.activity.streak ?? 0} ngày</dd></div>
+        <div><dt>Điểm đã nhận</dt><dd>{passport?.stamps.reduce((total, stamp) => total + stamp.xp, 0) ?? 0} XP</dd></div>
+      </dl>
       <nav className="profile:passport-links" aria-label="Hộ chiếu và cài đặt" lang="vi">
         <a href="/passport">Bộ sưu tập</a>
         <a href="/progress">Tiến độ</a>
@@ -83,7 +89,7 @@ export default function PersonalizationApp(props: Partial<RemoteProps>) {
         </div>
         <p className="profile:mt-1 profile:text-sm profile:text-[color:var(--cutit-subtle,#57534e)]">Giúp Cu Tít chọn từ ngữ địa phương phù hợp.</p></div>
       <div className="profile:flex profile:flex-wrap profile:items-center profile:gap-3">
-        <button disabled={saving} onClick={save} className="profile:rounded-xl profile:bg-teal-700 profile:px-6 profile:py-2 profile:font-semibold profile:text-white profile:disabled:opacity-60">{saving ? 'Đang lưu…' : 'Lưu'}</button>
+        <button disabled={saving} onClick={save} className="profile:rounded-xl profile:bg-[var(--cutit-primary,#286344)] profile:px-6 profile:py-2 profile:font-semibold profile:text-[color:var(--cutit-primary-ink,#fffdf6)] profile:disabled:opacity-60">{saving ? 'Đang lưu…' : 'Lưu'}</button>
         <span className="profile:text-sm profile:text-[color:var(--cutit-subtle,#57534e)]">Dùng để gợi ý tình huống và cách xưng hô.</span>
         {msg && <span data-testid="profile-msg" role={msg.kind === 'err' ? 'alert' : 'status'} className={'profile:text-sm ' + (msg.kind === 'err' ? 'profile:text-red-700' : 'profile:text-[color:var(--cutit-accent,#115e59)]')}>{msg.text}</span>}
       </div>

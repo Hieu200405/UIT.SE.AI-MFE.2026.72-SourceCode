@@ -79,4 +79,17 @@ Host ghi thời gian học Học/Luyện tập/Hội thoại qua Facade theo gue
 
 Sổ luyện lưu thống kê và 20 lượt gần nhất theo người học; bài ghép câu, thanh điệu và tự đánh giá thẻ ôn ghi kết quả qua Facade. Lộ trình có sáu bài chấm đáp án, mở khóa tuần tự, lưu câu trả lời/tem/XP; Chợ quê và Bến sông dạy hội thoại thực dụng, không thêm nhận định văn hóa hoặc phương ngữ chưa duyệt. Camera vẫn là bản xem trước.
 
-Kiểm chứng: `npm run typecheck`, `npm run lint`, `npm run poc:build`, `npm run test:facade` và `npm test` đạt. Có test Facade về thời gian, mục tiêu, lượt luyện và cô lập giữa người học. Đã cập nhật E2E cho Hộ chiếu/Sổ luyện nhưng chưa chạy E2E sau chỉnh sửa.
+Kiểm chứng: `npm run typecheck`, `npm run lint`, `npm run poc:build`, `npm run test:facade` và `npm test` đạt. Có test Facade về thời gian, mục tiêu, lượt luyện và cô lập giữa người học. E2E Edge sau chỉnh sửa đạt 46/46; kiểm đường học sáu chặng, Hộ chiếu, Sổ luyện, giao diện và các luồng xã hội hai tài khoản.
+
+### T240 — Rà soát độ đồng nhất giao diện (2026-12-15)
+
+Đối chiếu CuTit-Toi-De-Doc.html và CuTit-Design-Handoff.md với các màn Học, Luyện tập, Hội thoại, Tiến độ và Hồ sơ trên Host/Remote. Đồng bộ token sáng theo giấy ấm và mực xanh rừng, giữ tối theo nền than chì và CTA bạc hà. Bản đồ Học nay chỉ trình bày khu vực được chọn, vẫn cho chuyển giữa ba chương; thống kê Sổ luyện được thu về cạnh tiêu đề và mở lịch sử khi cần. Banner Hội thoại gọn lại, Tiến độ bỏ tiêu đề nội bộ trùng với Host, Hồ sơ có số ngày học và XP từ hộ chiếu thật. Không thay luồng học, biểu đồ, form hồ sơ hay danh sách tình huống.
+
+Kiểm chứng: `npm run typecheck`, `npm run lint` (gồm CSS isolation) và `npm run poc:build` đạt. Đã xem trực tiếp năm màn trên Edge ở 1440px với sáng/tối; giữ dev server đang chạy để người dùng tiếp tục xem. Chưa chạy E2E trong lượt rà soát này.
+
+## T243 — Lịch ôn thẻ theo kết quả
+
+- Files: `packages/shared-types/src/index.ts`; `packages/facade-client/src/index.ts`; `packages/ai-service-facade/src/{store,server,sqlite-store}.ts`; `packages/ai-service-facade/test/facade.test.ts`; `apps/host/src/{PracticeTools.tsx,styles.css}`; `tests/e2e/mfe.spec.ts`; `specs/000-master/{spec,plan,tasks}.md`.
+- AC: lịch ôn riêng theo người học và lưu cùng lượt qua Facade/SQLite; thẻ mới/chưa nhớ đến hạn ngay; nhớ được lên lịch sau 1, 3, 7, tối đa 14 ngày; giao diện phân biệt thẻ đến hạn và thời điểm ôn sau; dữ liệu sai không ghi; nội dung thẻ giữ nguyên. E2E xác nhận lộ trình sáu chặng mở tuần tự, gồm Chợ quê và Bến sông, và giữ tiến độ sau tải lại.
+- Không thêm dependency, nội dung văn hóa, hoặc lưu lịch ở client.
+- Kết quả: typecheck, lint, build, `npm test`, kiểm SQLite khởi động lại/nhập guest và E2E Edge 46/46 đạt. Nút gửi Chat đồng bộ token màu Cu Tít; ca kiểm CSS đạt.

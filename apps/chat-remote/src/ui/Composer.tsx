@@ -19,7 +19,7 @@ export function Composer({ draft, setDraft, busy, flags, onSend, onHint }: {
         <button type="button" disabled={busy} onClick={onHint} data-testid="hint-button"
           aria-label="Cần gợi ý?" className="chat:order-first chat:sm:order-none chat:inline-flex chat:shrink-0 chat:items-center chat:gap-1 chat:whitespace-nowrap chat:rounded-full chat:border chat:border-stone-300 chat:bg-white chat:px-3 chat:py-2 chat:font-semibold chat:text-teal-800 chat:disabled:opacity-50"><Icon name="bulb" size={16} /><span className="chat:sm:hidden">Gợi ý</span><span className="chat:hidden chat:sm:inline">Cần gợi ý?</span></button>)}
       <button type="button" aria-label="Gửi" disabled={busy || !draft.trim()} onClick={onSend} data-testid="send-button"
-        className="chat:flex chat:h-10 chat:w-10 chat:shrink-0 chat:items-center chat:justify-center chat:rounded-full chat:bg-teal-700 chat:text-white chat:disabled:opacity-50"><Icon name="send" size={18} /></button>
+        className="chat:flex chat:h-10 chat:w-10 chat:shrink-0 chat:items-center chat:justify-center chat:rounded-full chat:bg-[var(--cutit-primary,#286344)] chat:text-[color:var(--cutit-primary-ink,#fffdf6)] chat:disabled:opacity-50"><Icon name="send" size={18} /></button>
     </div>
   );
 }
