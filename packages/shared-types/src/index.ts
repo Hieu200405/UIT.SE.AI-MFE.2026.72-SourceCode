@@ -249,7 +249,6 @@ export function parseBusEvent(v: unknown): BusEvent | null {
   }
 }
 
-declare global { interface Window { __reactCopies?: unknown[] } }
 
 // ---------- Profile, Progress, Chat request, props Remote (v0.4.0) ----------
 export type ProfileGender = 'unknown' | 'male' | 'female';

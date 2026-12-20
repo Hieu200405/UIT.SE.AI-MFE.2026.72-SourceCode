@@ -1,16 +1,12 @@
 # CuTit · Bàn giao thiết kế & hướng dẫn MotionSites
 *Cập nhật 04/12/2026 · Prototype thiết kế, không phải ứng dụng production*
 
-## 1. Mở gì, sửa ở đâu?
+## 1. Tài liệu thiết kế
 
-| Tệp | Dùng để làm gì |
-|---|---|
-| `CuTit-Sang-Toi-Dong-Bo.html` | **Mốc giao diện mới nhất.** Mở bằng Chrome/Edge, không cần mạng. Chọn Landing / App học / Quản trị; bật Sáng/Tối ngay trên cùng màn. Chọn Mobile để giả lập hoặc mở trực tiếp trên trình duyệt điện thoại. Vào mục lục bản thử để duyệt màn. |
-| `CuTit-UI-OpenPencil-v2.fig` | **Bộ khung chỉnh sửa, phiên bản trước** (288 khung/19 trang, có phác thảo). Import vào OpenPencil khi cần chỉnh layer. Không phải bản đồng bộ của HTML và không có motion runtime. Đối chiếu HTML khi dựng lại những phần đã đổi. |
-| `CuTit-Design-Handoff.md` | Quyết định thiết kế, khung viết prompt MotionSites 10 mục, thông số motion và prompt CuTit có thể copy. |
-| `CuTit-Route-Inventory.csv` | 31 mẫu route của app dùng để rà phạm vi. Một số route có màn mẫu, không đồng nghĩa đã triển khai; Landing và Quản trị duyệt riêng. |
+- `CuTit-Toi-De-Doc.html` là bản duyệt giao diện tương tác sáng/tối cho Landing, App học và Quản trị.
+- `CuTit-Design-Handoff.md` ghi quyết định thiết kế, bố cục, chuyển động và tiêu chí responsive.
 
-Bộ này không ghi đè tài liệu OpenPencil hiện có và không thay đổi GitHub. HTML là bản duyệt tương tác; có thể sửa bằng trình soạn mã, không import nó như một file thiết kế vào OpenPencil. Bản CSV lưu UTF-8 có BOM để dễ mở bằng Excel.
+Mở HTML bằng trình duyệt để đối chiếu giao diện. Mã ứng dụng triển khai các luồng và dữ liệu thực.
 
 ## 2. Quyết định thiết kế từ các vòng trao đổi
 
@@ -24,7 +20,7 @@ Bộ này không ghi đè tài liệu OpenPencil hiện có và không thay đ�
 - Token tối trong prototype: canvas `#1b1d27`, nav `#202331`, card `#272c3a`, lớp nổi `#303748`, input `#222633`; chữ chính `#f6f0e8`, phụ `#cbd2e0`, CTA mint `#b7e6cb`; hổ phách cho thưởng/focus nếu tương phản phù hợp.
 - Dùng token ngữ nghĩa `canvas/surface/elevated/input/text/subtle/border/focus/primary/success/warning/danger`, không chỉnh từng nút cho “sáng hơn”. Trạng thái có chữ/icon, không dựa vào màu. Khi tích hợp, đo tương phản theo nền thực tế: chữ thường 4.5:1, chữ lớn 3:1 và dấu hiệu đồ họa/điều khiển cần thiết 3:1 theo điều kiện WCAG tương ứng. Không xem bảng màu là bằng chứng đạt toàn bộ WCAG.
 
-**Responsive:** Cùng thành phần, cùng trạng thái, khác cách sắp xếp. Desktop dùng cột phụ cho thông tin (không lặp CTA), menu bên và bảng rộng. Mobile ưu tiên một cột, điều hướng trong tầm tay, phần tử tương tác chạm được, bảng chuyển thành mục tóm tắt/chi tiết khi cần. Hover là bổ trợ, không là điều kiện để phát hiện chức năng. Khung HTML trên điện thoại không phải bản build Android/iOS.
+**Responsive:** Cùng thành phần, cùng trạng thái, khác cách sắp xếp. Desktop dùng cột phụ cho thông tin (không lặp CTA), menu bên và bảng rộng. Mobile ưu tiên một cột, điều hướng trong tầm tay, phần tử tương tác chạm được, bảng chuyển thành mục tóm tắt/chi tiết khi cần. Hover là bổ trợ, không là điều kiện để phát hiện chức năng.
 
 ## 3. Blueprint cho từng nhóm màn
 
@@ -87,14 +83,15 @@ Nhịp thoát mềm trong mẫu: `cubic-bezier(.18,.76,.24,1)`; overshoot nhẹ 
 >
 > **Assets:** Dùng cùng bộ nhân vật/pose, bối cảnh Làng–Chợ–Bến và icon/vector gốc. Chi tiết dồn vào bưu thiếp, biển chỉ đường, phần thưởng; không đặt ảnh rực dưới chữ. Ghi file nào dùng cho mục nào, tỉ lệ, giấy phép và poster. Không hotlink asset ví dụ; chỉ thêm MP4/HLS nếu có mục tiêu rõ.
 >
-> **Constraints & runtime:** Không sửa bản sáng, không thao tác gì với bản OpenPencil chính hay GitHub nếu chỉ xuất prototype. Không thêm dependency animation/video nếu CSS và asset tĩnh đủ. Có kiểm tra responsive, nền tối, bàn phím, giảm chuyển động, offline và lỗi asset.
+> **Constraints & runtime:** Giữ bố cục và thao tác nhất quán giữa hai theme. Không thêm dependency animation/video nếu CSS và asset tĩnh đủ. Có kiểm tra responsive, nền tối, bàn phím, giảm chuyển động, offline và lỗi asset.
 >
 > **Đầu ra:** Prototype chạy được + bảng inventory nêu từng màn/trạng thái và phần mô phỏng + bảng motion theo sự kiện. Kèm checklist và nếu có file thiết kế, ghi rõ phiên bản nào đồng bộ với prototype. Không tự đánh dấu bản UI tối là đã được duyệt.
 
 ## 7. Checklist sử dụng lại
 
 - So Sáng/Tối **trên cùng màn và cùng viewport**: vị trí CTA, kích thước typography, chiều rộng cột và wrapping không đổi vì đổi theme. Tập trung thử đọc Lesson và bảng Quản trị, không chỉ hero.
-- Thử 320/390/810/1440 px trong trình duyệt; kiểm một tay, zoom, bàn phím, focus, nhãn trạng thái, bảng dài. Kiểm máy Android/iOS thật trước khi nói đã hỗ trợ native.
 - Thử đổi ba cảnh nhanh, cuộn vào reveal, đúng/sai/thử lại, thưởng và đổi trạng thái admin. Kiểm cả giảm chuyển động hệ thống và app, ảnh lỗi, không mạng. Không dùng chỉ số tương phản vài mẫu để kết luận mọi màn đều đạt.
 - Kiểm trạng thái, copy có dấu và vật phẩm nhận diện cho từng nhóm; nếu là màn mẫu hoặc chưa phủ, ghi rõ thay vì đánh dấu hoàn tất.
 - Tham chiếu: [MotionSites](https://motionsites.ai/) và khung 10 mục bạn gửi; [Material 3 color system](https://m3.material.io/styles/color/the-color-system/); [WCAG: Contrast Minimum](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), [Non-text Contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html), [Animation from Interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
+
+Kiểm tra web ở 320/390/810/1440 px, gồm thao tác chạm, zoom, bàn phím, focus và bảng dài.

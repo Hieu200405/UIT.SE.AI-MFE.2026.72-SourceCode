@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -66,17 +67,25 @@ for (const app of ['chat-remote', 'progress-remote', 'personalization-remote']) 
     assert.equal(r.status, 200); assert.equal(r.headers.get('access-control-allow-origin'), '*');
   });
 }
-test('image facade: chỉ thư mục packages + symlink @app/shared-types (KHÔNG có node_modules gốc) vẫn chạy; dữ liệu lưu bền ở /data', async () => {
+test('image facade: chỉ thư mục packages + symlink @app/shared-types vẫn chạy với LLM fixture và SQLite', async (t) => {
+  const provider = createHttpServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    const content = '<vi>Dạ, tiền điện tính theo số ạ.</vi><en>Electricity is metered.</en>';
+    res.end('data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\ndata: [DONE]\n\n');
+  });
+  await new Promise((resolve) => provider.listen(0, '127.0.0.1', resolve));
+  t.after(() => { provider.closeAllConnections?.(); provider.close(); });
   const d = tmp(), port = await freePort();
   cpSync('packages', join(d, 'packages'), { recursive: true, filter: (s) => !s.includes('node_modules') });
   mkdirSync(join(d, 'node_modules/@app'), { recursive: true });
   const target = process.platform === 'win32' ? join(d, 'packages/shared-types') : '../../packages/shared-types';
   symlinkSync(target, join(d, 'node_modules/@app/shared-types'), process.platform === 'win32' ? 'junction' : 'dir');
   mkdirSync(join(d, 'data'));
-  const env = { PATH: process.env.PATH, PORT: String(port), FACADE_DB: join(d, 'data/facade.db'), CORS_ORIGIN: 'https://app.demo.dev' };
+  const env = { PATH: process.env.PATH, PORT: String(port), FACADE_DB: join(d, 'data/facade.db'), CORS_ORIGIN: 'https://app.demo.dev',
+    LLM_BASE_URL: 'http://127.0.0.1:' + provider.address().port + '/v1', LLM_API_KEY: 'fixture', LLM_MODEL: 'fixture' };
   start('node', ['--experimental-strip-types', '--no-warnings', 'packages/ai-service-facade/src/main.ts'], { cwd: d, env });
   await waitUp(`http://localhost:${port}/health`);
-  const h = await (await fetch(`http://localhost:${port}/health`)).json(); assert.deepEqual(h, { ok: true, dev: false, mode: 'mock' });
+  const h = await (await fetch(`http://localhost:${port}/health`)).json(); assert.deepEqual(h, { ok: true, mode: 'llm' });
   const id = { 'x-anonymous-id': 'layout-user-12345' };
   const sc = await (await fetch(`http://localhost:${port}/scenarios`, { headers: id })).json(); assert.equal(sc.scenarios.length, 8);
   const res = await fetch(`http://localhost:${port}/chat/stream`, { method: 'POST', headers: { ...id, 'content-type': 'application/json' }, body: JSON.stringify({ requestId: 'r1', scenarioId: 'renting', kind: 'message', message: 'Bạn ơi, tiền điện bao nhiêu?' }) });

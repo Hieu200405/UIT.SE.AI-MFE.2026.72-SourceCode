@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { createFacadeClient } from '@app/facade-client';
 import type { Lesson, LessonAnswer, LessonSummary } from '@app/shared-types';
 
@@ -9,7 +9,7 @@ const chapters = [
   { ids: ['riverside-direction', 'riverside-ticket'], number: '03', name: 'Bến sông', title: 'Hỏi đường và giờ đi', intro: 'Hỏi vị trí, giờ khởi hành và mua vé.' },
 ];
 
-export function Learning({ client, sample }: { client: Client; sample: boolean }) {
+export function Learning({ client, autoOpenFirst }: { client: Client; autoOpenFirst: boolean }) {
   const [selectedChapter, setSelectedChapter] = useState(0);
   const [lessons, setLessons] = useState<LessonSummary[]>();
   const [lesson, setLesson] = useState<Lesson>();
@@ -26,7 +26,7 @@ export function Learning({ client, sample }: { client: Client; sample: boolean }
     async function load() {
       try {
         const items = await client.getLessons();
-        const preview = sample && items[0] ? await client.getLesson(items[0].id) : undefined;
+        const preview = autoOpenFirst && items[0] ? await client.getLesson(items[0].id) : undefined;
         if (!active) return;
         setLessons(items);
         if (preview) {
@@ -39,7 +39,7 @@ export function Learning({ client, sample }: { client: Client; sample: boolean }
     }
     void load();
     return () => { active = false; };
-  }, [client, sample, attempt]);
+  }, [client, autoOpenFirst, attempt]);
 
   async function start(id: string) {
     setBusy(true);

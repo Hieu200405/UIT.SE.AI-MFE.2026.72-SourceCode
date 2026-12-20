@@ -7,7 +7,7 @@ import { join } from 'node:path';
 const webOrigin = 'http://localhost:3000';
 const fixture = `
   import { readFileSync } from 'node:fs';
-  import { createFacade } from './packages/ai-service-facade/src/server.ts';
+  import { createTestFacade as createFacade } from './tests/fixtures/test-facade.ts';
   import { SqliteStore } from './packages/ai-service-facade/src/sqlite-store.ts';
   const [database, webOrigin] = process.argv.slice(1);
   const scenarios = JSON.parse(readFileSync('./packages/ai-service-facade/data/scenarios.json', 'utf8')).scenarios;

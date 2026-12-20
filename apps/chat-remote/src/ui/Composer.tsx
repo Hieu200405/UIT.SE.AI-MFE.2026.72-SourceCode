@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import type { RemoteFlags } from '@app/shared-types';
 import { Icon } from './Icons';
 

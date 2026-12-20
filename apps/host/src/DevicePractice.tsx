@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { loadSpeechVoices, speakVietnamese, stopSpeech } from '@app/ai-service-facade/src/browser-speech.ts';
 
 const examples = ['ma', 'má', 'mà'];

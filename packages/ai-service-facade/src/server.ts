@@ -6,7 +6,7 @@ import type { AddressRule } from '../../rules-xung-ho/src/index.ts';
 import { runTurn } from './engine.ts';
 import { interactionMessage, validInteraction } from './interactive.ts';
 import type { EngineOptions } from './engine.ts';
-import { Store, buildSnapshot, pushHistory, recordTurn, seedDemo, startSession } from './store.ts';
+import { Store, buildSnapshot, pushHistory, recordTurn, startSession } from './store.ts';
 import { Accounts } from './accounts.ts';
 import { Social } from './social.ts';
 import { findLesson, lessonSummaries } from './lessons.ts';
@@ -39,9 +39,9 @@ const readJson = (req: http.IncomingMessage): Promise<unknown> => new Promise((r
 });
 
 export interface FacadeOptions {
-  scenarios: Scenario[]; rules: AddressRule[]; delayScale?: number; dev?: boolean;
+  scenarios: Scenario[]; rules: AddressRule[]; delayScale?: number;
   store?: Store;                 // mặc định: bộ nhớ; production: SqliteStore
-  engine?: EngineOptions;        // có `llm` → chế độ LLM thật
+  engine: EngineOptions;
   corsOrigin?: string;           // mặc định '*' (dev); production: origin của Host
   accounts?: AccountsOptions;
   guestStore?: SqliteStore;
@@ -49,12 +49,12 @@ export interface FacadeOptions {
 }
 
 /** Facade: điểm truy cập duy nhất tới LLM + rule engine + store (Constitution #4). Không lộ stack trace, khóa hay chi tiết nhà cung cấp. */
-export function createFacade(opts: FacadeOptions): http.Server {
+export function createFacade(opts: FacadeOptions, executeTurn: typeof runTurn = runTurn): http.Server {
+  if (!opts.engine?.llm) throw new Error('LLM configuration is required');
   const store = opts.store ?? new Store();
   const accounts = opts.accounts ? new Accounts(opts.accounts) : null;
   const social = opts.accounts ? new Social(opts.accounts.database) : null;
   const scale = opts.delayScale ?? 1;
-  const mode = opts.engine?.llm ? 'llm' : 'mock';
   const activeTurns = new Map<string, AbortController>();
   const guestCors = {
     'Access-Control-Allow-Origin': opts.corsOrigin ?? '*',
@@ -73,7 +73,7 @@ export function createFacade(opts: FacadeOptions): http.Server {
       const url = new URL(req.url ?? '/', 'http://x');
       const guestId = String(req.headers['x-anonymous-id'] ?? '');
       const validGuest = /^[\w-]{8,64}$/.test(guestId);
-      if (url.pathname === '/health') return reply(res, 200, { ok: true, dev: !!opts.dev, mode, ...(accounts ? { accounts: true } : {}) });
+      if (url.pathname === '/health') return reply(res, 200, { ok: true, mode: 'llm', ...(accounts ? { accounts: true } : {}) });
       const account = accounts?.session(req);
       const accountContext = req.headers['x-account-context'];
       if (accountContext !== undefined && accountContext !== (account?.id ?? 'guest')) {
@@ -411,10 +411,6 @@ export function createFacade(opts: FacadeOptions): http.Server {
           user.profile = body.profile; store.save(id); return reply(res, 200, { profile: user.profile });
         }
       }
-      if (req.method === 'POST' && url.pathname === '/dev/seed') { // CHỈ môi trường phát triển; phải bỏ khỏi bản chạy thật
-        if (!opts.dev) return reply(res, 404, { error: 'not_found' });
-        seedDemo(user); store.save(id); return reply(res, 200, buildSnapshot(opts.scenarios, user));
-      }
       if (req.method === 'GET' && url.pathname === '/progress') return reply(res, 200, buildSnapshot(opts.scenarios, user));
       const m = url.pathname.match(/^\/progress\/scenarios\/([\w-]+)\/done$/);
       if (m && req.method === 'PUT') {
@@ -450,15 +446,11 @@ export function createFacade(opts: FacadeOptions): http.Server {
         const clearHeartbeat = () => clearInterval(heartbeat);
         ac.signal.addEventListener('abort', clearHeartbeat, { once: true });
         const shown = new Set(user.notesShown[scenario.id] ?? []);
-        const ctx = { scenario, profile: user.profile, turnIndex: user.turns[scenario.id] ?? 0, rules: opts.rules, devTriggers: !!opts.dev,
+        const ctx = { scenario, profile: user.profile, turnIndex: user.turns[scenario.id] ?? 0, rules: opts.rules,
           history: user.history[scenario.id] ?? [], notesShown: shown };
         let corrections = 0; let replyText = ''; let translation = ''; let generatedForm: ScenarioFormData | undefined;
         try {
-          for await (const step of runTurn({ ...body, message: input }, ctx, opts.engine ?? {}, ac.signal)) {
-            if ('stall' in step) {
-              if (!ac.signal.aborted) await new Promise<void>((resolve) => ac.signal.addEventListener('abort', () => resolve(), { once: true }));
-              res.end(); return;
-            }
+          for await (const step of executeTurn({ ...body, message: input }, ctx, opts.engine, ac.signal)) {
             await sleep(step.delayMs);
             if (ac.signal.aborted) { res.end(); return; }             // client hủy: dừng, KHÔNG tính lượt
             const e: StreamEvent = step.event;

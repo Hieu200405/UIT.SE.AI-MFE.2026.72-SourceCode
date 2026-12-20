@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { scenarioFieldUsesArray, validScenarioFieldValue } from '@app/shared-types';
 import type { FormInteraction, FormValue, ScenarioField, ScenarioFormData } from '@app/shared-types';
 import { Icon } from './Icons';

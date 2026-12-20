@@ -1,5 +1,5 @@
 # Chạy cả hệ thống: docker compose up --build   (rồi mở http://localhost:3000)
-# Cấu hình: sao chép .env.example thành .env (KHÔNG commit). Không có LLM_API_KEY → Facade chạy chế độ mock.
+# Cấu hình LLM_API_KEY, LLM_BASE_URL và LLM_MODEL trong môi trường trước khi chạy.
 name: ai-mfe
 
 x-static-health: &static-health
@@ -21,13 +21,11 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
-      FACADE_DEV: ${FACADE_DEV:-0}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MAX_RPM: ${LLM_MAX_RPM:-20}
       LLM_DAILY_TOKEN_BUDGET: ${LLM_DAILY_TOKEN_BUDGET:-0}
-      LLM_FALLBACK: ${LLM_FALLBACK:-error}
       LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-20000}
     volumes: [facade-data:/data]
     healthcheck:

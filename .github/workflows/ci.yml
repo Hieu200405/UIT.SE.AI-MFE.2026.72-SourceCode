@@ -37,7 +37,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build
-      - run: docker compose up -d --wait --wait-timeout 120
+      - name: Start containers for health smoke test
+        env:
+          LLM_BASE_URL: http://127.0.0.1:9/v1
+          LLM_MODEL: ci-health-only
+          LLM_API_KEY: ci-placeholder
+        run: docker compose up -d --wait --wait-timeout 120
       - name: Smoke test
         run: |
           curl -fsS http://localhost:3000/config.json

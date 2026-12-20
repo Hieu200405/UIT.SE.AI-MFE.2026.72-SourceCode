@@ -1,5 +1,5 @@
 import { scenarioVi, characterGenderVi } from '@app/shared-types/src/vi.ts';
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { eventBus } from '@app/event-bus';
 import type { FacadeClient } from '@app/facade-client';
 import type { Profile, RemoteFlags, Scenario, ScenarioStatus } from '@app/shared-types';
@@ -11,13 +11,13 @@ import { MessageList } from './MessageList';
 import { Sidebar } from './Sidebar';
 import { Icon } from './Icons';
 
-export function ChatScreen({ client, scenario, flags, idleTimeoutMs, onBack, onCrash }: {
-  client: FacadeClient; scenario: Scenario; flags: RemoteFlags; idleTimeoutMs?: number; onBack: () => void; onCrash: () => void;
+export function ChatScreen({ client, scenario, flags, idleTimeoutMs, onBack }: {
+  client: FacadeClient; scenario: Scenario; flags: RemoteFlags; idleTimeoutMs?: number; onBack: () => void;
 }) {
   const { state, send, stop, retry, requestHint } = useChat({ client, scenarioId: scenario.id, idleTimeoutMs });
   const [draft, setDraft] = useState('');
   const [showContext, setShowContext] = useState(false);
-  const [mode, setMode] = useState<'llm' | 'mock' | null>(null);
+  const [mode, setMode] = useState<'llm' | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [status, setStatus] = useState<ScenarioStatus>('new');
   const [doneError, setDoneError] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export function ChatScreen({ client, scenario, flags, idleTimeoutMs, onBack, onC
   useEffect(loadProfile, [loadProfile]);
   useEffect(() => {
     let active = true;
-    client.getHealth().then((health) => { if (active) setMode(health.mode ?? null); }).catch(() => {});
+    client.getHealth().then((health) => { if (active) setMode(health.mode === 'llm' ? 'llm' : null); }).catch(() => {});
     return () => { active = false; };
   }, [client]);
   useEffect(loadStatus, [loadStatus]);
@@ -49,7 +49,6 @@ export function ChatScreen({ client, scenario, flags, idleTimeoutMs, onBack, onC
   };
   const submit = () => {
     const text = draft.trim(); if (!text || busy) return;
-    if (text === '/crash') return onCrash();            // chỉ dùng để thử Error Boundary khi phát triển
     setDraft(''); send(text);
   };
   const cur = state.current;
@@ -68,7 +67,7 @@ export function ChatScreen({ client, scenario, flags, idleTimeoutMs, onBack, onC
           <div className="chat:workspace-header">
             <div><p className="chat:story-label" lang="vi">HỘI THOẠI · CU TÍT</p><h2 className="chat:workspace-title">Luyện hội thoại</h2><div className="chat:workspace-label">Đang trò chuyện với {scenarioVi(scenario).role.toLocaleLowerCase('vi-VN')}</div></div>
             <p data-testid="agent-mode" className="chat:mode-pill">
-              {mode === 'mock' ? 'Hội thoại mẫu · Chưa có câu hỏi do AI tạo' : mode === 'llm' ? 'Luyện tập tương tác' : 'Đang kết nối…'}
+              {mode === 'llm' ? 'Luyện tập tương tác' : 'Đang kết nối…'}
             </p>
           </div>
           <div className="chat:flex-1">

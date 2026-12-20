@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 const scenes = [
   { name: 'Làng sớm', description: 'Chào hỏi · Có chặng chơi thử' },

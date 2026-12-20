@@ -2,6 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "allowImportingTsExtensions": true
   },
   "include": [
@@ -13,7 +15,7 @@
     "packages/rules-xung-ho/src/engine.ts",
     "packages/rules-xung-ho/src/types.ts",
     "packages/ai-service-facade/src/scripts.ts",
-    "packages/ai-service-facade/src/mock-llm.ts",
+    "packages/ai-service-facade/src/turn-context.ts",
     "packages/ai-service-facade/src/store.ts",
     "packages/ai-service-facade/src/progress.ts",
     "packages/ai-service-facade/src/llm.ts",

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Utf8StreamDecoder, createFacadeClient, getAnonymousIdAsync } from '../src/index.ts';
+import { Utf8StreamDecoder, createFacadeClient } from '../src/index.ts';
 import { formatSseEvent } from '@app/shared-types';
 import type { StreamEvent } from '@app/shared-types';
 
@@ -26,18 +26,11 @@ test('Utf8StreamDecoder: byte sai/cụt thành U+FFFD giống TextDecoder (khôn
     const u = Uint8Array.from(raw); assert.equal(decodeAll(u, []), td.decode(u), JSON.stringify(raw));
   }
 });
-test('streamChat: chữ tiếng Việt bị cắt giữa ký tự ở ranh giới chunk vẫn nguyên vẹn (rủi ro TextDecoder trên native)', async () => {
+test('streamChat: chữ tiếng Việt bị cắt giữa ký tự ở ranh giới chunk vẫn nguyên vẹn', async () => {
   const ev: StreamEvent[] = [{ type: 'text_delta', requestId: 'r', partId: 'p', text: 'Điện ba nghìn rưỡi, cháu đặt cọc nhé?' }, { type: 'done', requestId: 'r' }];
   const wire = enc.encode(ev.map(formatSseEvent).join(''));
   const body = new ReadableStream<Uint8Array>({ start(c) { for (let i = 0; i < wire.length; i += 5) c.enqueue(wire.slice(i, i + 5)); c.close(); } }); // 5 byte/chunk: cắt giữa ký tự 2–3 byte
   const client = createFacadeClient({ baseUrl: 'http://x', anonymousId: 'test-user-12345', fetchImpl: async () => new Response(body) });
   const got: StreamEvent[] = []; const outcome = await client.streamChat({ requestId: 'r', scenarioId: 'renting', kind: 'open' }, { onEvent: (e) => got.push(e) });
   assert.equal(outcome, 'done'); assert.equal((got[0] as any).text, 'Điện ba nghìn rưỡi, cháu đặt cọc nhé?');
-});
-test('getAnonymousIdAsync: tạo và lưu ID; dùng lại ID hợp lệ; ID hỏng bị thay; lưu lỗi vẫn trả ID', async () => {
-  const mem = new Map<string, string>(); const kv = { getItem: async (k: string) => mem.get(k) ?? null, setItem: async (k: string, v: string) => void mem.set(k, v) };
-  const a = await getAnonymousIdAsync(kv); assert.match(a, /^[\w-]{8,64}$/); assert.equal(await getAnonymousIdAsync(kv), a);
-  mem.set('anonymousId', 'x'); assert.notEqual(await getAnonymousIdAsync(kv), 'x');
-  const broken = { getItem: async () => { throw new Error('io'); }, setItem: async () => { throw new Error('io'); } };
-  assert.match(await getAnonymousIdAsync(broken), /^[\w-]{8,64}$/);
 });

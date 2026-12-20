@@ -1,5 +1,5 @@
 import { scenarioTitleVi } from '@app/shared-types/src/vi.ts';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FacadeError } from '@app/facade-client';
 import type { FacadeClient } from '@app/facade-client';
 import type { AccountPracticeEntry, WebAccount } from '@app/shared-types';

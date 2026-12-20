@@ -1,3 +1,4 @@
+const { outputDirectory, facadeHealth } = require('./live-common.cjs');
 const { chromium, expect } = require('@playwright/test');
 const assert = require('node:assert/strict');
 const { mkdir, writeFile } = require('node:fs/promises');
@@ -5,7 +6,7 @@ const path = require('node:path');
 
 const facade = process.env.LIVE_FACADE_URL || 'http://localhost:4023';
 const host = process.env.LIVE_HOST_URL || 'http://localhost:3000';
-const output = path.resolve(process.env.LIVE_OUTPUT_DIR || 'test-results/t235-context');
+const output = outputDirectory('test-results/t235-context');
 const pace = Math.max(15000, Number(process.env.LIVE_PACE_MS) || 32000);
 const report = { status: 'running', retry: false, cases: [] };
 const save = () => writeFile(path.join(output, 'report.json'), JSON.stringify(report, null, 2));
@@ -138,9 +139,8 @@ let browser;
       assert.equal(bankingSpokenDocumentIssue(revised), null, revised);
     },
   };
-  report.health = await (await fetch(facade + '/health')).json();
+  report.health = await await facadeHealth(facade);
   assert.equal(report.health.mode, 'llm');
-  assert.equal(report.health.dev, false);
   assert.ok(process.env.PW_CHROMIUM_PATH && path.basename(process.env.PW_CHROMIUM_PATH).toLowerCase() === 'msedge.exe', 'Set PW_CHROMIUM_PATH to Edge');
   browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH, headless: true });
   report.browser = browser.version();

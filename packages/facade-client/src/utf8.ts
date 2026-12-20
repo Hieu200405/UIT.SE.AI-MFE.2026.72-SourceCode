@@ -1,5 +1,5 @@
 /**
- * Giải mã UTF-8 theo luồng, không dùng TextDecoder (trên React Native `TextDecoder` không đúng chuẩn, đặc biệt `{stream:true}`).
+ * Giải mã UTF-8 theo luồng, không dùng TextDecoder.
  * Tiếng Việt là UTF-8 nhiều byte: một chunk mạng có thể cắt giữa ký tự → phần dở dang được giữ lại cho chunk sau.
  * Byte sai bị thay bằng U+FFFD (giống TextDecoder).
  */

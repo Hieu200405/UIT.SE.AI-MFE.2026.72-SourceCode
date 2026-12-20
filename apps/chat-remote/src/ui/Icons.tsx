@@ -1,4 +1,3 @@
-import React from 'react';
 
 const P: Record<string, string> = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',

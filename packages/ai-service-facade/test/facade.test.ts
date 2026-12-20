@@ -8,11 +8,11 @@ import type { AddressInfo } from 'node:net';
 import type http from 'node:http';
 import type { FormValue, Scenario, ScenarioFormData, StreamEvent } from '@app/shared-types';
 import { createFacadeClient, StreamTimeoutError, FacadeError } from '@app/facade-client';
-import { createFacade } from '../src/server.ts';
+import { createTestFacade as createFacade } from '../../../tests/fixtures/test-facade.ts';
 import { SqliteStore } from '../src/sqlite-store.ts';
-import { detectAddressCorrection } from '../src/mock-llm.ts';
+import { detectAddressCorrection } from '../src/turn-context.ts';
 import { computeConfidence } from '../src/progress.ts';
-import { translateLearnerMessage } from '../src/scripts.ts';
+import { translateLearnerMessage } from '../../../tests/fixtures/scenario-scripts.ts';
 import { resolveAddressTerms } from '../../rules-xung-ho/src/index.ts';
 import { loadRules } from '../../rules-xung-ho/src/load-node.ts';
 import { interactionMessage, parseGeneratedForm, validInteraction } from '../src/interactive.ts';
@@ -20,7 +20,7 @@ import { interactionMessage, parseGeneratedForm, validInteraction } from '../src
 const scenarios: Scenario[] = JSON.parse(readFileSync(new URL('../data/scenarios.json', import.meta.url), 'utf-8')).scenarios;
 const rules = loadRules();
 let server: http.Server; let devServer: http.Server; let devBase = ''; let base = ''; let n = 0;
-before(async () => { devServer = createFacade({ scenarios, rules, delayScale: 0, dev: true }); await new Promise<void>((r) => devServer.listen(0, r)); devBase = `http://localhost:${(devServer.address() as AddressInfo).port}`;
+before(async () => { devServer = createFacade({ scenarios, rules, delayScale: 0, simulateFailures: true }); await new Promise<void>((r) => devServer.listen(0, r)); devBase = `http://localhost:${(devServer.address() as AddressInfo).port}`;
   server = createFacade({ scenarios, rules, delayScale: 0 }); await new Promise<void>((r) => server.listen(0, r)); base = `http://localhost:${(server.address() as AddressInfo).port}`; });
 after(() => { for (const x of [server, devServer]) { x.closeAllConnections?.(); x.close(); } });
 
@@ -421,16 +421,9 @@ test('Confidence: 0 khi chưa luyện; tăng theo độ phủ và độ chính x
   assert.equal(perfect, 33); assert.equal(sloppy, 17); assert.ok(perfect > sloppy);
   assert.equal(computeConfidence(scenarios, st, sessions(0)).social, 0);          // nhóm khác không bị ảnh hưởng
 });
-test('/dev/seed: chỉ có khi bật dev; dữ liệu demo giống wireframe (8 buổi, lỗi giảm dần, Banking+Street-food Done)', async () => {
-  assert.equal((await fetch(base + '/dev/seed', { method: 'POST', headers: { 'x-anonymous-id': 'seed-user-1234567' } })).status, 404);
-  assert.equal(((await (await fetch(devBase + '/health')).json()) as any).dev, true);
-  const r = await fetch(devBase + '/dev/seed', { method: 'POST', headers: { 'x-anonymous-id': 'seed-user-1234567' } });
-  const p: any = await r.json();
-  assert.deepEqual(p.sessions.map((s: any) => s.addressingErrors), [7, 6, 6, 4, 4, 3, 2, 1]);
-  const st = Object.fromEntries(p.scenarios.map((s: any) => [s.scenarioId, s.status]));
-  assert.equal(st.banking, 'done'); assert.equal(st.street_food, 'done'); assert.equal(st.renting, 'in_progress'); assert.equal(st.market, 'in_progress'); assert.equal(st.neighbors, 'new');
-  assert.ok(p.confidence.administrative > 0 && p.confidence.social === 0);
-  assert.deepEqual(p.recommended, ['neighbors', 'renting'].sort((a, b) => (a === 'renting' ? -1 : 1))); // đang dở ưu tiên trước
+test('không còn API seed phát triển', async () => {
+  const r = await fetch(base + '/dev/seed', { method: 'POST', headers: { 'x-anonymous-id': 'seed-user-1234567' } });
+  assert.equal(r.status, 404);
 });
 
 test('mock never pretends to generate UI, even for web opt-in', async () => {

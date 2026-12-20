@@ -72,15 +72,3 @@ export function recordTurn(u: UserRecord, scenarioId: string, corrections: numbe
 export function pushHistory(u: UserRecord, scenarioId: string, items: HistoryItem[], max = 48) {
   u.history[scenarioId] = [...(u.history[scenarioId] ?? []), ...items].slice(-max);
 }
-
-/** DỮ LIỆU DEMO (chỉ môi trường phát triển): 8 buổi luyện với số lỗi giảm dần, trạng thái giống wireframe. */
-export function seedDemo(u: UserRecord) {
-  u.activeForms = {};
-  const plan: Array<[string, number]> = [['renting', 7], ['renting', 6], ['market', 6], ['banking', 4], ['banking', 4], ['street_food', 3], ['street_food', 2], ['renting', 1]];
-  u.turns = {}; u.sessions = []; u.addressingErrors = 0; u.markedDone = new Set(['banking', 'street_food']); u.history = {}; u.notesShown = {};
-  const day = 86_400_000; const t0 = Date.now() - plan.length * day;
-  plan.forEach(([id, errors], i) => {
-    startSession(u, id, new Date(t0 + i * day));
-    for (let k = 0; k < 8; k++) recordTurn(u, id, k < errors ? 1 : 0, new Date(t0 + i * day));
-  });
-}

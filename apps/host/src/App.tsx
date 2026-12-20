@@ -80,7 +80,7 @@ export function App() {
     ? <Feedback key={path + ':' + signedIn.id} client={scopedClient} admin={path === '/admin'} />
     : <p lang="vi">Bạn cần <a href="/account" className="host:underline">đăng nhập</a> để mở trang này.</p>;
   else if (path === '/learn' || path === '/learn/sample') content = <Learning
-    key={path + ':' + (accountId ?? 'guest') + ':' + accountVersion} client={typeof session === 'object' ? scopedClient : guestClient} sample={path.endsWith('/sample')} />;
+    key={path + ':' + (accountId ?? 'guest') + ':' + accountVersion} client={typeof session === 'object' ? scopedClient : guestClient} autoOpenFirst={path.endsWith('/sample')} />;
   else if (path === '/practice') content = <PracticeTools client={activityClient} />;
   else if (path === '/settings') content = (
     <section className="host:cutit-learning" lang="vi" aria-labelledby="cutit-settings">

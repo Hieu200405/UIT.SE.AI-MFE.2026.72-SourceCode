@@ -1,12 +1,11 @@
 import { scenarioVi } from '@app/shared-types/src/vi.ts';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { eventBus } from '@app/event-bus';
 import { createFacadeClient } from '@app/facade-client';
 import type { ProgressSnapshot, RemoteProps, Scenario, ScenarioGroup, ScenarioStatus } from '@app/shared-types';
 import { chartGeometry } from '@app/chart-geometry';
 import './styles.css';
 
-(window.__reactCopies ||= []).push(React);
 
 const GROUPS: Array<[ScenarioGroup, string]> = [['administrative', 'Hành chính'], ['daily_life', 'Đời sống'], ['social', 'Giao tiếp xã hội']];
 const MARK: Record<ScenarioStatus, string> = {
@@ -19,15 +18,12 @@ const LABEL: Record<ScenarioStatus, string> = { done: 'Đã xong', in_progress: 
 export default function ProgressApp(props: Partial<RemoteProps>) {
   const facadeUrl = props.facadeUrl ?? 'http://localhost:4000';
   const client = useMemo(() => createFacadeClient({ baseUrl: facadeUrl, accountCookies: props.accountId !== undefined, accountId: props.accountId }), [facadeUrl, props.accountId]);
-  const [dev, setDev] = useState(false);
   const [data, setData] = useState<{ scenarios: Scenario[]; progress: ProgressSnapshot } | 'loading' | 'error'>('loading');
 
   const load = useCallback(() => {
     Promise.all([client.getScenarios(), client.getProgress()]).then(([scenarios, progress]) => setData({ scenarios, progress })).catch(() => setData('error'));
   }, [client]);
   useEffect(load, [load]);
-  useEffect(() => { client.getHealth().then((h) => setDev(h.dev)).catch(() => setDev(false)); }, [client]);
-  const seed = () => client.dev.seed().then(load).catch(() => setData('error'));
   // Event chỉ là tín hiệu; dữ liệu chuẩn lấy lại từ Facade (Constitution #5)
   useEffect(() => eventBus.subscribe('conversationTurnCompleted', load), [load]);
   useEffect(() => eventBus.subscribe('scenarioStatusChanged', load), [load]);
@@ -57,7 +53,6 @@ export default function ProgressApp(props: Partial<RemoteProps>) {
       {turns === 0 && (
         <div data-testid="progress-empty" className="progress:flex progress:flex-wrap progress:items-center progress:gap-3 progress:rounded-lg progress:bg-[var(--cutit-selection,#f5f5f4)] progress:p-3 progress:text-sm">
           <span>Hoàn thành một lượt hội thoại để xem tiến độ.</span>
-          {dev && <button data-testid="seed-demo" onClick={seed} className="progress:rounded-lg progress:border progress:border-[color:var(--cutit-primary,#286344)] progress:px-3 progress:py-1 progress:font-semibold progress:text-[color:var(--cutit-primary,#286344)]">Nạp dữ liệu mẫu (chế độ phát triển)</button>}
         </div>)}
       <div className="progress:rounded-2xl progress:border progress:border-[color:var(--cutit-border,#e7e5e4)] progress:bg-[var(--cutit-surface,#fff)] progress:p-4">
         <div className="progress:mb-2 progress:flex progress:items-center progress:justify-between"><h3 className="progress:font-bold">Bản đồ tình huống</h3>

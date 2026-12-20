@@ -17,7 +17,7 @@ Chỉ chứa WHAT/WHY. Clarify đã chốt: xem clarify.md. Contract: packages/s
 - FR-5 Mỗi tin nhắn tiếng Việt kèm bản dịch EN (`translation`); nếu chưa có thì chỉ hiện tiếng Việt, không chặn.
 - FR-6 Thẻ Address: `originalText` (gạch ngang), `suggestedText`, `explanation`, danh sách giả định (`assumptions`) nếu có, disclaimer "Usage may vary by region/family" (luôn hiển thị).
 - FR-7 Thiếu hoàn toàn dữ kiện → nhận `needs_clarification`: hiển thị câu hỏi + giả định + chip lựa chọn; trả lời bằng chip hoặc gõ tự do.
-- FR-8 Thẻ Cultural note: `verified=false` → nhãn "Sample"; trên mobile thu gọn/mở rộng được.
+- FR-8 Thẻ Cultural note: `verified=false` → nhãn "Sample"; có thể thu gọn/mở rộng ở viewport hẹp.
 - FR-9 (Should) "Need a hint?" mở dải Reply suggestions (≤2, mỗi cái có text + translation); chọn → điền ô nhập.
 - FR-10 Nút micro chỉ hiển thị (disabled, aria-label "Voice input – coming soon"), điều khiển bởi feature flag `ui.micButton`; không gọi Web Speech.
 - FR-11 Lỗi stream/timeout/Facade lỗi → trạng thái `failed`: banner lỗi, giữ lại nội dung nhận được đã đánh dấu "chưa hoàn tất", nút "Retry" (nếu `retryable`) và vẫn gõ được tin mới.
@@ -25,7 +25,7 @@ Chỉ chứa WHAT/WHY. Clarify đã chốt: xem clarify.md. Contract: packages/s
 - FR-13 Hoàn tất lượt → phát conversationTurnCompleted.
 - FR-14 Nút "Mark as done" (tắt khi chưa hoàn tất lượt nào) + checklist `objectives` gợi ý; bấm → Facade `setScenarioDone` → phát `scenarioStatusChanged`; bấm lại để bỏ đánh dấu.
 
-## Trạng thái giao diện (bổ sung theo G3–G5) – xem docs/wireframes/ui-states.html
+## Trạng thái giao diện (bổ sung theo G3–G5) — theo chuẩn CuTit-Toi-De-Doc.html và trạng thái trong spec này
 | Trạng thái | Khi nào | Hành vi |
 |---|---|---|
 | Streaming | nhận text_delta | cursor + "Landlord is replying" + Stop |
@@ -50,36 +50,10 @@ Chỉ chứa WHAT/WHY. Clarify đã chốt: xem clarify.md. Contract: packages/s
 - AC-10 Micro button không gọi API nào khi bấm; flag tắt → ẩn nút.
 
 ## Out of scope
-Chấm điểm phát âm; STT/nhập giọng nói; ngữ pháp tách rời tình huống; đăng nhập; cấu hình API key; leaderboard/badge trang trí.
+Chấm điểm phát âm; STT/nhập giọng nói; ngữ pháp tách rời tình huống; cấu hình API key; leaderboard/badge trang trí.
 
-## Cập nhật v0.3
-- FR-5 mở rộng: tin của người học cũng có bản dịch EN khi Facade gửi `user_translation` (không bắt buộc).
-- FR-15 Sau khi dừng (Stop), hiện ghi chú "Reply stopped…" (kể cả khi chưa nhận được chữ nào).
+## UI theo hội thoại
 
-## T209
-Web opt-in interactive forms: chọn mục tiêu/ghi ngữ cảnh → luyện câu → hướng dẫn tiếp. Form có label, required, giới hạn độ dài, trạng thái gửi/đã gửi. Không cho gửi form cũ hoặc chưa stream hoàn tất. Người học vẫn tự đánh dấu Done.
+LLM chọn thẻ tương tác theo ngữ cảnh qua Facade. Người học gửi lựa chọn bằng schema đã duyệt, nhận biên nhận và tiếp tục chat. Không tự tạo biểu mẫu cố định khi model không yêu cầu. Lỗi thẻ có thể hạ cấp về hội thoại.
 
-## T210 — Yêu cầu hiện hành (thay T209)
-LLM tự quyết định thời điểm và nội dung UI khi người học giao tiếp; không bắt chọn mục tiêu theo wizard. UI có thể là lựa chọn nhanh, select, ô nhập hoặc nhiều trường. Thao tác được gửi qua Facade cùng ngữ cảnh câu hỏi, rồi LLM có thể trả lời thường hoặc sinh UI mới. Mock chỉ là hội thoại mẫu, không tuyên bố có UI do AI sinh.
-
-## T212
-Nâng cấp presentation của UI do AI sinh: choice dạng thẻ chọn, trường nhập rõ nhãn, footer hành động gọn; form cũ thu gọn có thể xem lại và phân biệt đã gửi/đã thay thế. Giữ tự do chat, không biến mục tiêu sidebar thành các bước bắt buộc. Trạng thái gửi không đồng nghĩa server đã xử lý thành công; lỗi vẫn Retry qua banner hiện có.
-
-## T213 — Chất lượng Agent và bản sắc Việt Nam
-T218 mở rộng: presentation comparison có 2–4 tiêu chí label/value trên mỗi lựa chọn, cùng nhãn/thứ tự để so sánh. Preview phản ánh lựa chọn đang sửa, chưa đồng nghĩa Agent đã nhận. Giữ lựa chọn native radio và tự do chat.
-WHAT: UI do model lựa chọn có thông tin để so sánh và xác nhận; hội thoại dài không mất UI âm thầm khi lỗi; lời thoại ngắn, tự nhiên theo vai; giao diện có minh họa phố Việt. UI không phải wizard, vẫn cho trả lời tự do. Không thay quy tắc xưng hô hay khẳng định văn hóa mới.
-AC: schema additive cho presentation cards/compact, optionDetails và summary có giới hạn; dữ liệu lạ bị từ chối. Form lỗi/truncated có Retry, không commit; text-only hợp lệ vẫn hoàn tất. Có minh họa gốc nội bộ, không URL ảnh do model cung cấp. Responsive/keyboard/reduced-motion pass.
-
-## T224
-UI do model sinh có thể chọn nhiều mục, nhập lượng có đơn vị và so sánh/chuẩn bị/luyện câu/xem lại theo ngữ cảnh. Không bắt buộc UI ở mỗi lượt. Purpose chỉ mô tả ý định tương tác, không chuyển trạng thái quy trình. Các controls vẫn trong registry đóng, có validation và bảo toàn Retry/receipt.
-## T226
-
-Web hỗ trợ ghép câu từ cụm từ, sắp xếp thứ tự và sửa câu tiếng Việt có gợi ý. Người học kiểm tra kết quả trước khi gửi và có thể tiếp tục bằng chat bất cứ lúc nào. Agent chọn tương tác theo ngữ cảnh.
-
-## T227 — Bản sắc Việt trong giao diện web
-
-Practice và Chat dùng hình ảnh đời thường ở Việt Nam, màu ngói nung, vàng nghệ và xanh cửa chớp. Ba nhóm tình huống có dấu hiệu trực quan riêng. Màn hẹp vẫn đọc và thao tác được. Điều hướng, bộ lọc và thao tác luyện giữ tiếng Anh.
-
-## T236 — Practice và Chat web
-
-Practice giới thiệu môi trường luyện và có đường vào danh mục rõ. Bộ lọc, trạng thái và nhãn thẻ dễ đọc. Chat đặt lời tiếng Việt trước bản dịch và nêu rõ nhân vật. Bố cục phù hợp desktop và 390px.
+Giao diện Cu Tít dùng [HTML](../../CuTit-Toi-De-Doc.html) và [handoff](../../CuTit-Design-Handoff.md) cho sáng, tối và màn hình nhỏ.

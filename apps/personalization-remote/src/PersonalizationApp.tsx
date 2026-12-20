@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { eventBus } from '@app/event-bus';
 import { createFacadeClient } from '@app/facade-client';
 import type { LearningPassport, Profile, ProfileGender, RemoteProps, Region, ResidencePurpose } from '@app/shared-types';
 import './styles.css';
 
-(window.__reactCopies ||= []).push(React);
 
 const PURPOSES: Array<[ResidencePurpose, string]> = [['long_term_travel', 'Du lịch dài ngày'], ['settling', 'Sinh sống tại Việt Nam'], ['learning_culture', 'Tìm hiểu văn hóa']];
 const REGIONS: Array<[Region, string]> = [['north', 'Miền Bắc'], ['central', 'Miền Trung'], ['south', 'Miền Nam']];

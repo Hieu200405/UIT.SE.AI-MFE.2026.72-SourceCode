@@ -31,7 +31,7 @@ for (const file of files) {
     if (specifier && ts.isStringLiteralLike(specifier)) {
       const name = specifier.text;
       if (owner && /(?:chat|progress|personalization)-remote/.test(name) && !name.includes(owner)) report(node, 'Remote must communicate through Facade/event bus, not import another Remote.');
-      if (!facade && /^(?:openai|@anthropic-ai\/sdk|@google\/generative-ai|expo-speech)(?:\/|$)/.test(name)) report(node, 'AI/Speech provider access belongs in ai-service-facade.');
+      if (!facade && /^(?:openai|@anthropic-ai\/sdk|@google\/generative-ai)(?:\/|$)/.test(name)) report(node, 'AI/Speech provider access belongs in ai-service-facade.');
     }
     if (ts.isJsxAttribute(node) && node.name.getText(source) === 'dangerouslySetInnerHTML') report(node, 'Render AI data through the closed UI registry.');
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isPropertyAccessExpression(node.left) && ['innerHTML', 'outerHTML'].includes(node.left.name.text)) report(node, 'Arbitrary HTML assignment is forbidden.');
