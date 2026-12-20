@@ -8,11 +8,11 @@ import type { AddressInfo } from 'node:net';
 import type http from 'node:http';
 import type { FormValue, Scenario, ScenarioFormData, StreamEvent } from '@app/shared-types';
 import { createFacadeClient, StreamTimeoutError, FacadeError } from '@app/facade-client';
-import { createFacade } from '../src/server.ts';
+import { createTestFacade as createFacade } from '../../../tests/fixtures/test-facade.ts';
 import { SqliteStore } from '../src/sqlite-store.ts';
-import { detectAddressCorrection } from '../src/mock-llm.ts';
+import { detectAddressCorrection } from '../src/turn-context.ts';
 import { computeConfidence } from '../src/progress.ts';
-import { translateLearnerMessage } from '../src/scripts.ts';
+import { translateLearnerMessage } from '../../../tests/fixtures/scenario-scripts.ts';
 import { resolveAddressTerms } from '../../rules-xung-ho/src/index.ts';
 import { loadRules } from '../../rules-xung-ho/src/load-node.ts';
 import { interactionMessage, parseGeneratedForm, validInteraction } from '../src/interactive.ts';
@@ -20,7 +20,7 @@ import { interactionMessage, parseGeneratedForm, validInteraction } from '../src
 const scenarios: Scenario[] = JSON.parse(readFileSync(new URL('../data/scenarios.json', import.meta.url), 'utf-8')).scenarios;
 const rules = loadRules();
 let server: http.Server; let devServer: http.Server; let devBase = ''; let base = ''; let n = 0;
-before(async () => { devServer = createFacade({ scenarios, rules, delayScale: 0, dev: true }); await new Promise<void>((r) => devServer.listen(0, r)); devBase = `http://localhost:${(devServer.address() as AddressInfo).port}`;
+before(async () => { devServer = createFacade({ scenarios, rules, delayScale: 0, simulateFailures: true }); await new Promise<void>((r) => devServer.listen(0, r)); devBase = `http://localhost:${(devServer.address() as AddressInfo).port}`;
   server = createFacade({ scenarios, rules, delayScale: 0 }); await new Promise<void>((r) => server.listen(0, r)); base = `http://localhost:${(server.address() as AddressInfo).port}`; });
 after(() => { for (const x of [server, devServer]) { x.closeAllConnections?.(); x.close(); } });
 
@@ -30,6 +30,98 @@ const run = async (c: ReturnType<typeof user>, req: Parameters<typeof c.streamCh
   const events: StreamEvent[] = []; const outcome = await c.streamChat(req, { onEvent: (e) => events.push(e), ...opts }); return { events, outcome };
 };
 const msg = (text: string, id = 'r' + ++n) => ({ requestId: id, scenarioId: 'renting', kind: 'message' as const, message: text });
+
+test('T241: hoạt động học theo ngày, mục tiêu và lượt luyện được lưu riêng theo người học', async () => {
+  const learner = user();
+  const otherLearner = user();
+  const date = '2026-12-15';
+  const before = await learner.getPassport(date);
+  assert.equal(before.activity.todaySeconds, 0);
+  await learner.setGoal(5, date);
+  for (let seconds = 15; seconds <= 300; seconds += 15) {
+    await learner.recordLearningActivity('study-session-241', date, seconds);
+  }
+  const passport = await learner.getPassport(date);
+  assert.equal(passport.activity.todaySeconds, 300);
+  assert.equal(passport.activity.goalMet, true);
+  assert.equal(passport.activity.streak, 1);
+  assert.equal((await otherLearner.getPassport(date)).activity.todaySeconds, 0);
+
+  await learner.recordPracticeAttempt('tones', false);
+  await learner.recordPracticeAttempt('assembly', true);
+  const stats = await learner.getPracticeStats();
+  assert.equal(stats.total, 2);
+  assert.equal(stats.correct, 1);
+  assert.equal(stats.recent.length, 2);
+  assert.equal(stats.reviewCards.filter(card => card.due).length, 3, 'new cards are due immediately');
+  assert.equal((await otherLearner.getPracticeStats()).total, 0);
+
+  await learner.recordPracticeAttempt('review', false, 'elder-greeting');
+  let review = (await learner.getPracticeStats()).reviewCards.find(card => card.cardId === 'elder-greeting')!;
+  assert.equal(review.due, true);
+  assert.equal(review.intervalDays, 0);
+  for (const days of [1, 3, 7, 14, 14]) {
+    await learner.recordPracticeAttempt('review', true, 'elder-greeting');
+    review = (await learner.getPracticeStats()).reviewCards.find(card => card.cardId === 'elder-greeting')!;
+    assert.equal(review.intervalDays, days);
+    assert.equal(review.due, false);
+  }
+  assert.equal((await otherLearner.getPracticeStats()).reviewCards.find(card => card.cardId === 'elder-greeting')?.due, true,
+    'review schedule is isolated by learner');
+  const invalidReview = await fetch(base + '/learning/practice', { method: 'POST', headers: {
+    'Content-Type': 'application/json', 'x-anonymous-id': 'test-user-invalid-abcdef',
+  }, body: JSON.stringify({ toolId: 'review', correct: true, reviewCardId: 'unlisted-card' }) });
+  assert.equal(invalidReview.status, 400);
+
+  const lessons = await learner.getLessons();
+  assert.deepEqual(lessons.map(item => item.status), ['ready', 'locked', 'locked', 'locked', 'locked', 'locked']);
+  assert.equal(lessons[2].title, 'Hỏi giá ở chợ');
+  await learner.getLesson('greeting-elder');
+  await learner.answerLesson('greeting-elder', 0, 1);
+  await learner.answerLesson('greeting-elder', 1, 0);
+  await learner.answerLesson('greeting-peer', 0, 0);
+  await learner.answerLesson('greeting-peer', 1, 1);
+  assert.equal((await learner.getLessons())[2].status, 'ready', 'Chợ quê opens when Làng sớm is complete');
+  const stamps = (await learner.getPassport(date)).stamps;
+  assert.equal(stamps.length, 2);
+  assert.equal(stamps.reduce((total, stamp) => total + stamp.xp, 0), 40);
+  await learner.answerLesson('greeting-elder', 0, 1);
+  assert.equal((await learner.getPassport(date)).stamps.reduce((total, stamp) => total + stamp.xp, 0), 40, 'replaying an answer cannot duplicate XP');
+});
+
+test('T243: lịch ôn thẻ tồn tại sau khi khởi động lại SQLite', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'facade-review-'));
+  const database = join(dir, 'review.db');
+  const learnerId = 'review-owner-123456';
+  let running: http.Server | undefined;
+  let store: SqliteStore | undefined;
+  let endpoint = '';
+  const stop = async () => {
+    if (running) {
+      const current = running; running = undefined;
+      current.closeAllConnections();
+      await new Promise<void>((resolve, reject) => current.close(error => error ? reject(error) : resolve()));
+    }
+    store = undefined; // createFacade closes its store with the HTTP server
+  };
+  const start = async () => {
+    store = new SqliteStore(database);
+    running = createFacade({ scenarios, rules, delayScale: 0, store, guestStore: store });
+    await new Promise<void>(resolve => running!.listen(0, resolve));
+    endpoint = 'http://localhost:' + (running.address() as AddressInfo).port;
+  };
+  t.after(async () => { await stop(); rmSync(dir, { recursive: true, force: true }); });
+  await start();
+  await createFacadeClient({ baseUrl: endpoint, anonymousId: learnerId }).recordPracticeAttempt('review', true, 'elder-greeting');
+  await stop();
+  await start();
+  const stats = await createFacadeClient({ baseUrl: endpoint, anonymousId: learnerId }).getPracticeStats();
+  const card = stats.reviewCards.find(item => item.cardId === 'elder-greeting')!;
+  assert.equal(card.intervalDays, 1);
+  assert.equal(card.repetitions, 1);
+  assert.equal(card.due, false);
+  assert.equal(stats.recent[0].reviewCardId, 'elder-greeting');
+});
 
 test('T237: account identity, guest import, isolation, persistence and Google link', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'facade-accounts-'));
@@ -76,11 +168,14 @@ test('T237: account identity, guest import, isolation, persistence and Google li
     headers: { origin: webOrigin, cookie: signedIn, 'x-anonymous-id': 'guest-account-1234', 'x-account-context': 'guest' },
   });
   assert.equal(staleTab.status, 409);
+  assert.equal((await request('/learning/practice', { toolId: 'review', correct: true, reviewCardId: 'peer-greeting' })).status, 201);
   assert.equal((await request('/auth/register', { ...credentials, username: 'LEARNER_1' })).status, 409);
   assert.equal((await request('/auth/login', { ...credentials, password: 'wrong' })).status, 401);
   assert.equal((await request('/auth/import-guest', {}, signedIn, undefined, 'https://other.invalid')).status, 403);
   assert.equal((await request('/auth/import-guest', {}, signedIn)).status, 200);
   assert.equal((await request('/auth/import-guest', {}, signedIn)).status, 409);
+  const importedReviews = await (await request('/learning/practice', undefined, signedIn, 'different-device-456')).json();
+  assert.equal(importedReviews.reviewCards.find((card: { cardId: string }) => card.cardId === 'peer-greeting').intervalDays, 1);
   assert.equal((await request('/progress', undefined, signedIn, 'different-device-456')).headers.get('cache-control'), 'private, no-store');
   const progress = await (await request('/progress', undefined, signedIn, 'different-device-456')).json();
   assert.ok(progress.totals.turns > 0);
@@ -326,16 +421,9 @@ test('Confidence: 0 khi chưa luyện; tăng theo độ phủ và độ chính x
   assert.equal(perfect, 33); assert.equal(sloppy, 17); assert.ok(perfect > sloppy);
   assert.equal(computeConfidence(scenarios, st, sessions(0)).social, 0);          // nhóm khác không bị ảnh hưởng
 });
-test('/dev/seed: chỉ có khi bật dev; dữ liệu demo giống wireframe (8 buổi, lỗi giảm dần, Banking+Street-food Done)', async () => {
-  assert.equal((await fetch(base + '/dev/seed', { method: 'POST', headers: { 'x-anonymous-id': 'seed-user-1234567' } })).status, 404);
-  assert.equal(((await (await fetch(devBase + '/health')).json()) as any).dev, true);
-  const r = await fetch(devBase + '/dev/seed', { method: 'POST', headers: { 'x-anonymous-id': 'seed-user-1234567' } });
-  const p: any = await r.json();
-  assert.deepEqual(p.sessions.map((s: any) => s.addressingErrors), [7, 6, 6, 4, 4, 3, 2, 1]);
-  const st = Object.fromEntries(p.scenarios.map((s: any) => [s.scenarioId, s.status]));
-  assert.equal(st.banking, 'done'); assert.equal(st.street_food, 'done'); assert.equal(st.renting, 'in_progress'); assert.equal(st.market, 'in_progress'); assert.equal(st.neighbors, 'new');
-  assert.ok(p.confidence.administrative > 0 && p.confidence.social === 0);
-  assert.deepEqual(p.recommended, ['neighbors', 'renting'].sort((a, b) => (a === 'renting' ? -1 : 1))); // đang dở ưu tiên trước
+test('không còn API seed phát triển', async () => {
+  const r = await fetch(base + '/dev/seed', { method: 'POST', headers: { 'x-anonymous-id': 'seed-user-1234567' } });
+  assert.equal(r.status, 404);
 });
 
 test('mock never pretends to generate UI, even for web opt-in', async () => {

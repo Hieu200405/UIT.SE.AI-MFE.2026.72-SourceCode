@@ -1,10 +1,11 @@
+const { outputDirectory, facadeHealth } = require('./live-common.cjs');
 // Real browser -> running Facade -> real provider. No request interception or fixture.
 const { chromium } = require('@playwright/test');
 const fs = require('node:fs');
 const path = require('node:path');
 const facade = process.env.LIVE_FACADE_URL || 'http://localhost:4000';
 const host = process.env.LIVE_HOST_URL || 'http://localhost:3000';
-const output = path.resolve(process.env.LIVE_OUTPUT_DIR || 'test-results/live-llm');
+const output = outputDirectory('test-results/live-llm');
 const paceMs = Math.min(60000, Math.max(5000, Number(process.env.LIVE_PACE_MS) || 5000));
 const events = [];
 const pending = [];
@@ -15,8 +16,8 @@ const checkedSpeech = [];
 const knownOptionNames = new Set();
 (async () => {
   fs.mkdirSync(output, { recursive: true });
-  const health = await (await fetch(facade + '/health', { signal: AbortSignal.timeout(5000) })).json();
-  if (health.mode !== 'llm' || health.dev !== false) throw new Error('Requires a running real LLM Facade with dev=false.');
+  const health = await await facadeHealth(facade, 5000);
+  if (health.mode !== 'llm') throw new Error('Requires a running real LLM Facade.');
   report.checks.health = health;
   browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: process.env.LIVE_HEADED !== '1' });
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } });

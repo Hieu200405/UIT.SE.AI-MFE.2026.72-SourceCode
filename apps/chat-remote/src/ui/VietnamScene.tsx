@@ -1,4 +1,3 @@
-import React from 'react';
 import type { ScenarioGroup } from '@app/shared-types';
 
 const street = new URL('../assets/vietnam-street.jpg', import.meta.url).href;

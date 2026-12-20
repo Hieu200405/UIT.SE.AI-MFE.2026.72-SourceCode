@@ -14,3 +14,7 @@
 .profile\:passport::after { content: ''; position: absolute; inset: 12px 13px auto auto; width: 34px; height: 34px; border: 2px double var(--cutit-border,#c5c4b7); border-radius: 50%; background: var(--cutit-seal-art) center / 19px no-repeat; transform: rotate(12deg); }
 .profile\:passport-links { display: flex; flex-wrap: wrap; gap: 6px; }
 .profile\:passport-links a { padding: 7px 11px; border-radius: 9px; border: 1px solid var(--cutit-border,#c5c4b7); background: var(--cutit-surface,#fffdf8); color: var(--cutit-accent,#17674e); font-size: 13px; font-weight: 700; }
+.profile\:passport-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.profile\:passport-metrics > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid var(--cutit-border,#dadccb); border-radius: 11px; background: var(--cutit-selection,#e6eedf); }
+.profile\:passport-metrics dt { color: var(--cutit-subtle,#4c6154); font-size: 12px; }
+.profile\:passport-metrics dd { font: 800 19px/1.1 CuTitDisplay, sans-serif; }

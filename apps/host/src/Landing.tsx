@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 const scenes = [
   { name: 'Làng sớm', description: 'Chào hỏi · Có chặng chơi thử' },
-  { name: 'Chợ quê', description: '“Xoài bao nhiêu một ký?” · Xem trước' },
-  { name: 'Bến sông', description: '“Bến đò ở đâu ạ?” · Xem trước' },
+  { name: 'Chợ quê', description: 'Hỏi giá · Chọn số lượng · Thanh toán' },
+  { name: 'Bến sông', description: 'Hỏi đường · Hỏi giờ chuyến · Mua vé' },
 ];
 
 const steps = [

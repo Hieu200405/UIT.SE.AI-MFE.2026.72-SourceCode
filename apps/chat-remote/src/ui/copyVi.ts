@@ -1,7 +1,6 @@
 // Bản dịch hiển thị của nội dung có sẵn. Quy tắc và giá trị gửi Facade giữ nguyên.
 const copy: Record<string, string> = {
   "The interactive question could not be displayed. You can continue in the chat.": "Chưa hiển thị được câu hỏi tương tác. Bạn có thể tiếp tục bằng tin nhắn.",
-  "The AI service is unavailable. This is a sample scripted reply; interactive questions are unavailable for this turn.": "Dịch vụ AI đang gián đoạn. Đây là câu trả lời mẫu, lượt này không có câu hỏi tương tác.",
   "In this student–teacher scene, thầy and em are one natural option.": "Trong tình huống học trò nói chuyện với giáo viên, thầy và em là một cách xưng hô tự nhiên.",
   "In this student–teacher scene, cô and em are one natural option.": "Trong tình huống học trò nói chuyện với giáo viên, cô và em là một cách xưng hô tự nhiên.",
   "Start with how the teacher introduces themselves or ask how they prefer to be addressed.": "Hãy dựa vào cách giáo viên tự giới thiệu hoặc hỏi họ muốn được gọi thế nào.",

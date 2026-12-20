@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FacadeClient } from '@app/facade-client';
 import type { FriendCall } from '@app/shared-types';
 

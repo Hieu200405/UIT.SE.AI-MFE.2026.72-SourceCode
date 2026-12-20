@@ -1,23 +1,34 @@
-# AI-MFE – Vietnamese for real life
+# Cu Tít – AI-MFE
 
-**Đợt hoàn tất baseline 2026-11-11:** xem [hồ sơ nghiệm thu](docs/acceptance/README.md), [đối chiếu tài liệu](docs/acceptance/source-audit.md) và [task T201–T206](specs/000-master/tasks.md). Từ 2026-12-06, repo tập trung vào Cu Tít web responsive. Theo dõi chuyển đổi tại T238–T242.
+Nền tảng luyện giao tiếp tiếng Việt qua tình huống thực tế. Repo gồm Host, ba React Remote và AI Service Facade.
 
-Kiểm tra thêm trước PR: `npm run lint` (kiến trúc + CSS); `npm test` bao gồm kiểm tra hai catalog nguồn không bị Git bỏ qua. File dữ liệu mới cần được đưa vào commit cùng code. Không đưa SQLite hoặc file môi trường cục bộ vào Git.
+## Chạy local
 
+Đặt ba biến môi trường máy chủ LLM_BASE_URL, LLM_MODEL và LLM_API_KEY trong terminal trước khi khởi chạy. Facade dừng nếu thiếu cấu hình. Chọn endpoint tương thích OpenAI streaming của nhà cung cấp.
+
+```powershell
+npm ci
+npm run poc:build
+npm run dev
 ```
-npm install
-npm test                  # unit + contract + facade + reducer + biểu đồ + CSS isolation
+
+Mở [Cu Tít](http://localhost:3000). Host chạy ở cổng 3000, các Remote ở 3001–3003 và Facade ở 4000. Mọi lượt mở hội thoại, gợi ý và trả lời dùng LLM. Kiểm thử tự động dùng fixture cục bộ.
+
+## Kiểm tra
+
+```powershell
 npm run typecheck
-npm run poc:build         # build Host + 3 Remote
-npm run dev               # http://localhost:3000 (Host, Remote 3001–3003, Facade mock :4000, dev mode)
-PW_CHROMIUM_PATH=<đường dẫn chromium> npx playwright test   # e2e; hoặc: npx playwright install chromium
+npm run lint
+npm test
+npm run test:e2e
 ```
-Thử nhanh: Practice → Renting a place → gõ "Bạn ơi, tiền điện bao nhiêu?" (thẻ sửa xưng hô + bản dịch); "Need a hint?"; "Mark as done"; Progress → "Load demo data".
-Chỉ dùng khi phát triển: `/error`, `/timeout`, `/crash`; `?mic=0`, `?hint=0`, `?streamTimeout=1500`, `?facade=http://localhost:4001`.
 
-**Docker và CI:** xem [hướng dẫn PowerShell và GitHub Actions](docs/acceptance/ci-docker-local.md) để khởi chạy năm dịch vụ bằng Compose và kiểm tra Facade ở chế độ mock.
-**LLM thật:** đặt `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` trong `.env` (mặc định đề xuất Groq free; nhà cung cấp OpenAI-compatible nào cũng được). `LLM_FALLBACK=mock` cho ngày demo. Dữ liệu người dùng lưu SQLite (`FACADE_DB`).
+E2E cần trình duyệt Playwright và bản build web. Xem [hướng dẫn CI và Docker](docs/operations.md) để chạy bằng Compose.
 
-Đọc trước: docs/code-tour.md, AGENTS.md, .specify/memory/constitution.md, docs/dependencies-approved.md, docs/adr/.
+## Tài liệu
 
-**Góp ý và quản trị Cu Tít.** Người dùng đã đăng nhập gửi và theo dõi phiếu ở `/feedback`. Trang `/admin` dùng danh sách ID tài khoản bất biến trong biến môi trường máy chủ `CUTIT_ADMIN_IDS` (phân cách bằng dấu phẩy). Giá trị rỗng không cấp quyền quản trị cho tài khoản nào.
+- [Hướng dẫn và kiến trúc](docs/README.md)
+- [Quy tắc làm việc](AGENTS.md) và [hiến chương](.specify/memory/constitution.md)
+- [Đặc tả tổng](specs/000-master/spec.md)
+
+Người dùng đăng nhập có thể gửi góp ý tại `/feedback`. Trang `/admin` dành cho tài khoản được cấu hình trong `CUTIT_ADMIN_IDS`.

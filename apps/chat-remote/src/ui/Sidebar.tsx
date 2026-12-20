@@ -1,5 +1,5 @@
 import { scenarioVi, relationshipVi, characterGenderVi } from '@app/shared-types/src/vi.ts';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import type { Profile, Scenario, ScenarioStatus } from '@app/shared-types';
 import { VietnamScene } from './VietnamScene';
 import { Icon } from './Icons';

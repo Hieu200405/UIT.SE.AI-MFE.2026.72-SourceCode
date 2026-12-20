@@ -1,10 +1,11 @@
+const { outputDirectory, facadeHealth } = require('./live-common.cjs');
 // Edge acceptance against an existing Host and a real, non-dev Facade. No UI retries.
 const { chromium, expect } = require('@playwright/test');
 const { mkdir, writeFile } = require('node:fs/promises');
 const path = require('node:path');
 
 const facade = process.env.LIVE_FACADE_URL || 'http://localhost:4019';
-const output = path.resolve(process.env.LIVE_OUTPUT_DIR || 'test-results/t231-web/culture');
+const output = outputDirectory('test-results/t231-web/culture');
 const pace = Math.max(15000, Number(process.env.LIVE_PACE_MS) || 32000);
 const report = { status: 'running', cases: [] };
 const saveReport = () => writeFile(path.join(output, 'report.json'), JSON.stringify(report, null, 2));
@@ -68,8 +69,8 @@ async function verifyScenario(browser, scenario) {
 let browser;
 (async () => {
   await mkdir(output, { recursive: true });
-  report.health = await (await fetch(facade + '/health')).json();
-  if (report.health.mode !== 'llm' || report.health.dev !== false) throw new Error('Requires real LLM with dev=false');
+  report.health = await await facadeHealth(facade);
+  if (report.health.mode !== 'llm') throw new Error('Requires real LLM');
   browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: true });
   const selected = process.env.LIVE_CULTURE_SCENARIOS?.split(',') ?? cases.map(entry => entry.id);
   if (!selected.every(id => cases.some(entry => entry.id === id))) throw new Error('Unknown culture scenario');

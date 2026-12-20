@@ -1,0 +1,27 @@
+.host\:cutit-learning { max-width: 760px; margin-inline: auto; display: grid; gap: 14px; }
+.host\:cutit-learning-hero, .host\:cutit-learning-card {
+  border: 1px solid var(--cutit-border);
+  background: var(--cutit-surface);
+  border-radius: 18px;
+  padding: clamp(12px, 2vw, 24px);
+}
+.host\:cutit-learning-hero { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: var(--cutit-selection); }
+.host\:cutit-learning-hero h1 { font: 800 clamp(30px, 5vw, 54px)/1.05 CuTitDisplay, sans-serif; }
+.host\:cutit-learning-card h2, .host\:cutit-learning-card legend { font: 800 25px/1.12 CuTitDisplay, sans-serif; }
+.host\:cutit-learning-card { display: grid; justify-items: start; gap: 12px; }
+.host\:cutit-trail { display: grid; gap: 12px; }
+.host\:cutit-trail li { grid-template-columns: 1fr auto; align-items: center; }
+.host\:cutit-learning-card fieldset { min-width: 0; width: 100%; }
+.host\:cutit-choice {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px;
+  margin-top: 6px;
+  border: 1px solid var(--cutit-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.host\:cutit-choice:has(input:checked) { background: var(--cutit-selection); border-color: var(--cutit-accent); }
+.host\:cutit-feedback { border-inline-start: 3px solid var(--cutit-accent); padding-inline-start: 8px; }
+.host\:cutit-shell :is(.host\:cutit-primary, .host\:cutit-quiet):disabled { cursor: default; opacity: .65; }

@@ -249,7 +249,6 @@ export function parseBusEvent(v: unknown): BusEvent | null {
   }
 }
 
-declare global { interface Window { __reactCopies?: unknown[] } }
 
 // ---------- Profile, Progress, Chat request, props Remote (v0.4.0) ----------
 export type ProfileGender = 'unknown' | 'male' | 'female';
@@ -378,5 +377,12 @@ export interface FriendCall {
 export type LearningGoal = 5 | 10 | 15;
 export interface LearningPassport {
   goalMinutes: LearningGoal | null;
+  activity: { todaySeconds: number; goalMet: boolean; streak: number };
   stamps: { lessonId: string; title: string; completedAt: string | null; xp: number }[];
 }
+
+export type PracticeToolId = 'assembly' | 'tones' | 'dialect' | 'culture' | 'review';
+export type ReviewCardId = 'elder-greeting' | 'aunt-greeting' | 'peer-greeting';
+export interface PracticeAttempt { id: string; toolId: PracticeToolId; correct: boolean; attemptedAt: string; reviewCardId?: ReviewCardId }
+export interface ReviewCardProgress { cardId: ReviewCardId; dueAt: string | null; intervalDays: number; repetitions: number; due: boolean }
+export interface PracticeStats { total: number; correct: number; recent: PracticeAttempt[]; reviewCards: ReviewCardProgress[] }

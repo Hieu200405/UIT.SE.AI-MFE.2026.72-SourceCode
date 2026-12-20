@@ -21,8 +21,6 @@ try {
   $env:LLM_BASE_URL = $BaseUrl.TrimEnd('/')
   $env:LLM_MODEL = $Model
   $env:PORT = [string]$Port
-  $env:FACADE_DEV = '0'
-  $env:LLM_FALLBACK = 'error'
   $env:FACADE_DB = ''
   $env:LLM_MAX_RPM = '10'
   $env:LLM_DAILY_TOKEN_BUDGET = '30000'

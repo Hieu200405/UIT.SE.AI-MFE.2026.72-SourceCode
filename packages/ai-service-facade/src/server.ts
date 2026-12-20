@@ -1,21 +1,24 @@
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { formatSseEvent, validateChatRequest, validateProfile } from '@app/shared-types';
-import type { Scenario, ScenarioFormData, StreamEvent } from '@app/shared-types';
+import type { PracticeToolId, Scenario, ScenarioFormData, StreamEvent } from '@app/shared-types';
 import type { AddressRule } from '../../rules-xung-ho/src/index.ts';
 import { runTurn } from './engine.ts';
 import { interactionMessage, validInteraction } from './interactive.ts';
 import type { EngineOptions } from './engine.ts';
-import { Store, buildSnapshot, pushHistory, recordTurn, seedDemo, startSession } from './store.ts';
+import { Store, buildSnapshot, pushHistory, recordTurn, startSession } from './store.ts';
 import { Accounts } from './accounts.ts';
 import { Social } from './social.ts';
 import { findLesson, lessonSummaries } from './lessons.ts';
+import { isLocalDay, learningActivitySnapshot } from './learning-activity.ts';
 import type { AccountsOptions } from './accounts.ts';
 import type { SqliteStore } from './sqlite-store.ts';
 
 const json = (res: http.ServerResponse, cors: Record<string, string>, code: number, body: unknown) => {
   res.writeHead(code, { 'Content-Type': 'application/json', ...cors }); res.end(JSON.stringify(body));
 };
+const REVIEW_CARD_IDS: ReviewCardId[] = ['elder-greeting', 'aunt-greeting', 'peer-greeting'];
+const REVIEW_INTERVALS = [1, 3, 7, 14];
 const readJson = (req: http.IncomingMessage): Promise<unknown> => new Promise((resolve, reject) => {
   const chunks: Buffer[] = [];
   let bytes = 0;
@@ -36,9 +39,9 @@ const readJson = (req: http.IncomingMessage): Promise<unknown> => new Promise((r
 });
 
 export interface FacadeOptions {
-  scenarios: Scenario[]; rules: AddressRule[]; delayScale?: number; dev?: boolean;
+  scenarios: Scenario[]; rules: AddressRule[]; delayScale?: number;
   store?: Store;                 // mặc định: bộ nhớ; production: SqliteStore
-  engine?: EngineOptions;        // có `llm` → chế độ LLM thật
+  engine: EngineOptions;
   corsOrigin?: string;           // mặc định '*' (dev); production: origin của Host
   accounts?: AccountsOptions;
   guestStore?: SqliteStore;
@@ -46,12 +49,12 @@ export interface FacadeOptions {
 }
 
 /** Facade: điểm truy cập duy nhất tới LLM + rule engine + store (Constitution #4). Không lộ stack trace, khóa hay chi tiết nhà cung cấp. */
-export function createFacade(opts: FacadeOptions): http.Server {
+export function createFacade(opts: FacadeOptions, executeTurn: typeof runTurn = runTurn): http.Server {
+  if (!opts.engine?.llm) throw new Error('LLM configuration is required');
   const store = opts.store ?? new Store();
   const accounts = opts.accounts ? new Accounts(opts.accounts) : null;
   const social = opts.accounts ? new Social(opts.accounts.database) : null;
   const scale = opts.delayScale ?? 1;
-  const mode = opts.engine?.llm ? 'llm' : 'mock';
   const activeTurns = new Map<string, AbortController>();
   const guestCors = {
     'Access-Control-Allow-Origin': opts.corsOrigin ?? '*',
@@ -70,7 +73,7 @@ export function createFacade(opts: FacadeOptions): http.Server {
       const url = new URL(req.url ?? '/', 'http://x');
       const guestId = String(req.headers['x-anonymous-id'] ?? '');
       const validGuest = /^[\w-]{8,64}$/.test(guestId);
-      if (url.pathname === '/health') return reply(res, 200, { ok: true, dev: !!opts.dev, mode, ...(accounts ? { accounts: true } : {}) });
+      if (url.pathname === '/health') return reply(res, 200, { ok: true, mode: 'llm', ...(accounts ? { accounts: true } : {}) });
       const account = accounts?.session(req);
       const accountContext = req.headers['x-account-context'];
       if (accountContext !== undefined && accountContext !== (account?.id ?? 'guest')) {
@@ -239,8 +242,92 @@ export function createFacade(opts: FacadeOptions): http.Server {
         return reply(res, 200, { ok: true });
       }
 
+      if (url.pathname === '/learning/activity') {
+        res.setHeader('Cache-Control', 'private, no-store');
+        if (req.method !== 'POST') return reply(res, 405, { error: 'unsupported_method' });
+        let body: unknown;
+        try { body = await readJson(req); } catch { return reply(res, 400, { error: 'invalid_activity' }); }
+        if (!body || typeof body !== 'object' || !('sessionId' in body) ||
+          typeof body.sessionId !== 'string' || !/^[\w-]{8,64}$/.test(body.sessionId) ||
+          !('date' in body) || !isLocalDay(body.date) ||
+          !('totalSeconds' in body) || typeof body.totalSeconds !== 'number' ||
+          !Number.isInteger(body.totalSeconds) || body.totalSeconds < 0 || body.totalSeconds > 28_800) {
+          return reply(res, 400, { error: 'invalid_activity' });
+        }
+        const sessions = user.learningActivitySessions ??= {};
+        const previous = sessions[body.sessionId];
+        if (previous && previous.date !== body.date) return reply(res, 409, { error: 'activity_session_date_changed' });
+        const previousSeconds = previous?.totalSeconds ?? 0;
+        if (body.totalSeconds > previousSeconds) {
+          const delta = body.totalSeconds - previousSeconds;
+          if (delta > 120) return reply(res, 400, { error: 'activity_delta_too_large' });
+          const before = previous;
+          sessions[body.sessionId] = { date: body.date, totalSeconds: body.totalSeconds, goalMinutes: user.goalMinutes ?? null };
+          try { store.save(id); }
+          catch (error) {
+            if (before) sessions[body.sessionId] = before;
+            else delete sessions[body.sessionId];
+            throw error;
+          }
+        }
+        const dailySeconds = Object.values(sessions).filter(session => session.date === body.date)
+          .reduce((sum, session) => sum + session.totalSeconds, 0);
+        return reply(res, 200, { accepted: true, sessionSeconds: Math.max(previousSeconds, body.totalSeconds), todaySeconds: dailySeconds });
+      }
+      if (url.pathname === '/learning/practice') {
+        res.setHeader('Cache-Control', 'private, no-store');
+        const attempts = user.practiceAttempts ??= [];
+        if (req.method === 'GET') {
+          const now = new Date();
+          return reply(res, 200, {
+            total: attempts.length,
+            correct: attempts.filter(item => item.correct).length,
+            recent: attempts.slice(-20).reverse(),
+            reviewCards: REVIEW_CARD_IDS.map(cardId => {
+              const state = user.reviewCards?.[cardId];
+              return { cardId, dueAt: state?.dueAt ?? null, intervalDays: state?.intervalDays ?? 0,
+                repetitions: state?.repetitions ?? 0, due: !state?.dueAt || new Date(state.dueAt).getTime() <= now.getTime() };
+            }),
+          });
+        }
+        if (req.method !== 'POST') return reply(res, 405, { error: 'unsupported_method' });
+        let body: unknown;
+        try { body = await readJson(req); } catch { return reply(res, 400, { error: 'invalid_practice_attempt' }); }
+        const tools: PracticeToolId[] = ['assembly', 'tones', 'dialect', 'culture', 'review'];
+        if (!body || typeof body !== 'object' || !('toolId' in body) || !tools.includes(body.toolId as PracticeToolId) ||
+          !('correct' in body) || typeof body.correct !== 'boolean') return reply(res, 400, { error: 'invalid_practice_attempt' });
+        const toolId = body.toolId as PracticeToolId;
+        const cardId = 'reviewCardId' in body && body.reviewCardId !== undefined ? body.reviewCardId : undefined;
+        if ((toolId === 'review' && (typeof cardId !== 'string' || !REVIEW_CARD_IDS.includes(cardId as ReviewCardId))) ||
+          (toolId !== 'review' && cardId !== undefined)) return reply(res, 400, { error: 'invalid_practice_attempt' });
+        const before = attempts.slice();
+        const beforeReviewCards = user.reviewCards ? structuredClone(user.reviewCards) : undefined;
+        const attemptedAt = new Date().toISOString();
+        const attempt = { id: randomUUID(), toolId, correct: body.correct, attemptedAt,
+          ...(cardId ? { reviewCardId: cardId as ReviewCardId } : {}) };
+        attempts.push(attempt);
+        if (toolId === 'review' && cardId) {
+          const id = cardId as ReviewCardId;
+          const previous = user.reviewCards?.[id];
+          const repetitions = body.correct ? (previous?.repetitions ?? 0) + 1 : 0;
+          const intervalDays = body.correct ? REVIEW_INTERVALS[Math.min(repetitions - 1, REVIEW_INTERVALS.length - 1)] : 0;
+          const dueAt = body.correct ? new Date(Date.parse(attemptedAt) + intervalDays * 86_400_000).toISOString() : attemptedAt;
+          (user.reviewCards ??= {})[id] = { dueAt, intervalDays, repetitions };
+        }
+        if (attempts.length > 1000) attempts.splice(0, attempts.length - 1000);
+        try { store.save(id); } catch (error) {
+          user.practiceAttempts = before;
+          if (beforeReviewCards) user.reviewCards = beforeReviewCards;
+          else delete user.reviewCards;
+          throw error;
+        }
+        return reply(res, 201, { attempt, total: attempts.length, correct: attempts.filter(item => item.correct).length });
+      }
       if (url.pathname === '/learning/passport') {
         res.setHeader('Cache-Control', 'private, no-store');
+        const requestedDay = url.searchParams.get('date');
+        if (requestedDay !== null && !isLocalDay(requestedDay)) return reply(res, 400, { error: 'invalid_date' });
+        const day = requestedDay ?? new Date().toISOString().slice(0, 10);
         if (req.method === 'PUT') {
           let body: unknown;
           try { body = await readJson(req); } catch { return reply(res, 400, { error: 'invalid_goal' }); }
@@ -259,7 +346,11 @@ export function createFacade(opts: FacadeOptions): http.Server {
             lessonId: lesson.id, title: lesson.title, xp: lesson.xp,
             completedAt: user.lessonCompletedAt?.[lesson.id] ?? null,
           }));
-        return reply(res, 200, { goalMinutes: user.goalMinutes ?? null, stamps });
+        return reply(res, 200, {
+          goalMinutes: user.goalMinutes ?? null,
+          activity: learningActivitySnapshot(user.learningActivitySessions, user.goalMinutes ?? null, day),
+          stamps,
+        });
       }
       if (req.method === 'GET' && url.pathname === '/lessons') {
         res.setHeader('Cache-Control', 'private, no-store');
@@ -320,10 +411,6 @@ export function createFacade(opts: FacadeOptions): http.Server {
           user.profile = body.profile; store.save(id); return reply(res, 200, { profile: user.profile });
         }
       }
-      if (req.method === 'POST' && url.pathname === '/dev/seed') { // CHỈ môi trường phát triển; phải bỏ khỏi bản chạy thật
-        if (!opts.dev) return reply(res, 404, { error: 'not_found' });
-        seedDemo(user); store.save(id); return reply(res, 200, buildSnapshot(opts.scenarios, user));
-      }
       if (req.method === 'GET' && url.pathname === '/progress') return reply(res, 200, buildSnapshot(opts.scenarios, user));
       const m = url.pathname.match(/^\/progress\/scenarios\/([\w-]+)\/done$/);
       if (m && req.method === 'PUT') {
@@ -359,15 +446,11 @@ export function createFacade(opts: FacadeOptions): http.Server {
         const clearHeartbeat = () => clearInterval(heartbeat);
         ac.signal.addEventListener('abort', clearHeartbeat, { once: true });
         const shown = new Set(user.notesShown[scenario.id] ?? []);
-        const ctx = { scenario, profile: user.profile, turnIndex: user.turns[scenario.id] ?? 0, rules: opts.rules, devTriggers: !!opts.dev,
+        const ctx = { scenario, profile: user.profile, turnIndex: user.turns[scenario.id] ?? 0, rules: opts.rules,
           history: user.history[scenario.id] ?? [], notesShown: shown };
         let corrections = 0; let replyText = ''; let translation = ''; let generatedForm: ScenarioFormData | undefined;
         try {
-          for await (const step of runTurn({ ...body, message: input }, ctx, opts.engine ?? {}, ac.signal)) {
-            if ('stall' in step) {
-              if (!ac.signal.aborted) await new Promise<void>((resolve) => ac.signal.addEventListener('abort', () => resolve(), { once: true }));
-              res.end(); return;
-            }
+          for await (const step of executeTurn({ ...body, message: input }, ctx, opts.engine, ac.signal)) {
             await sleep(step.delayMs);
             if (ac.signal.aborted) { res.end(); return; }             // client hủy: dừng, KHÔNG tính lượt
             const e: StreamEvent = step.event;

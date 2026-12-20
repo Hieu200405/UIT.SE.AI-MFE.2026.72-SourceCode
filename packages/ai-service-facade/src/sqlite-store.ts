@@ -50,6 +50,24 @@ export class SqliteStore extends Store {
       if (!dates[lessonId] || date < dates[lessonId]) dates[lessonId] = date;
     }
     merged.goalMinutes ??= guest.goalMinutes;
+    const activitySessions = merged.learningActivitySessions ??= {};
+    for (const [sessionId, session] of Object.entries(guest.learningActivitySessions ?? {})) {
+      const existing = activitySessions[sessionId];
+      if (!existing || session.totalSeconds > existing.totalSeconds) activitySessions[sessionId] = session;
+    }
+    const attempts = merged.practiceAttempts ??= [];
+    const attemptIds = new Set(attempts.map(item => item.id));
+    for (const item of guest.practiceAttempts ?? []) if (!attemptIds.has(item.id)) attempts.push(item);
+    attempts.sort((a, b) => a.attemptedAt.localeCompare(b.attemptedAt));
+    if (attempts.length > 1000) attempts.splice(0, attempts.length - 1000);
+    for (const [cardId, state] of Object.entries(guest.reviewCards ?? {})) {
+      const schedules = merged.reviewCards ??= {};
+      const current = schedules[cardId as keyof typeof schedules];
+      if (!current || state.repetitions > current.repetitions ||
+        (state.repetitions === current.repetitions && (!state.dueAt || (current.dueAt !== null && state.dueAt < current.dueAt)))) {
+        schedules[cardId as keyof typeof schedules] = state;
+      }
+    }
     const guestArchive = guest.archive ?? Object.entries(guest.history).flatMap(([scenarioId, history]) => {
       const time = guest.sessions.filter(session => session.scenarioId === scenarioId).at(-1)?.startedAt ?? new Date().toISOString();
       return history.flatMap((item, index) => {

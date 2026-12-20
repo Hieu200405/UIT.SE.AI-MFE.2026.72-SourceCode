@@ -9,7 +9,9 @@ import tailwind from '@tailwindcss/postcss';
 
 const build = async (app) => {
   const file = fileURLToPath(new URL(`../apps/${app}/src/styles.css`, import.meta.url));
-  const out = await postcss([tailwind()]).process(readFileSync(file, 'utf8'), { from: file });
+  const extra = app === 'host' ? ['styles-learning.css', 'styles-workspace.css', 'styles-reference.css']
+    .map(name => readFileSync(new URL('../apps/host/src/' + name, import.meta.url), 'utf8')).join('\n') : '';
+  const out = await postcss([tailwind()]).process(readFileSync(file, 'utf8') + '\n' + extra, { from: file });
   const selectors = [], vars = new Set(), leaks = [];
   out.root.walkRules((r) => {
     if (r.parent?.type === 'atrule' && /keyframes/.test(r.parent.name)) return; // "from/to/%" không phải selector

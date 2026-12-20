@@ -6,7 +6,6 @@
 - FR-3 Confidence theo nhóm (2.3, Should-have): thanh trực quan, không CEFR; chú thích cách ước lượng.
 - FR-4 Tải lại dữ liệu khi nhận `conversationTurnCompleted` hoặc `scenarioStatusChanged` (event chỉ là tín hiệu).
 - FR-5 Trạng thái: loading (skeleton), rỗng ("No practice yet…"), lỗi ("Progress is temporarily unavailable" + Retry).
-- FR-6 (dev) Nút "Load demo data" khi Facade ở chế độ dev và chưa có dữ liệu.
 
 ## AC
 AC-1 Dữ liệu demo → 8 điểm [7,6,6,4,4,3,2,1], điểm sau thấp hơn điểm đầu · AC-2 Sau 1 lượt hoàn tất, biểu đồ có 1 điểm · AC-3 Buổi không có lượt hoàn tất không xuất hiện · AC-4 Lỗi Facade không làm sập Host (Retry tại chỗ) · AC-5 Không gọi Chat/Personalization trực tiếp.

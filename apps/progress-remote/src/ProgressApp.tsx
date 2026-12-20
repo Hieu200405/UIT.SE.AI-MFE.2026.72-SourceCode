@@ -1,17 +1,16 @@
 import { scenarioVi } from '@app/shared-types/src/vi.ts';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { eventBus } from '@app/event-bus';
 import { createFacadeClient } from '@app/facade-client';
 import type { ProgressSnapshot, RemoteProps, Scenario, ScenarioGroup, ScenarioStatus } from '@app/shared-types';
 import { chartGeometry } from '@app/chart-geometry';
 import './styles.css';
 
-(window.__reactCopies ||= []).push(React);
 
 const GROUPS: Array<[ScenarioGroup, string]> = [['administrative', 'Hành chính'], ['daily_life', 'Đời sống'], ['social', 'Giao tiếp xã hội']];
 const MARK: Record<ScenarioStatus, string> = {
-  done: 'progress:border-teal-700 progress:bg-teal-700 progress:text-white',
-  in_progress: 'progress:border-teal-700 progress:bg-[var(--cutit-selection,#f0fdfa)]',
+  done: 'progress:border-[color:var(--cutit-primary,#286344)] progress:bg-[var(--cutit-primary,#286344)] progress:text-[color:var(--cutit-primary-ink,#fffdf6)]',
+  in_progress: 'progress:border-[color:var(--cutit-primary,#286344)] progress:bg-[var(--cutit-selection,#e6eedf)]',
   new: 'progress:border-dashed progress:border-stone-400',
 };
 const LABEL: Record<ScenarioStatus, string> = { done: 'Đã xong', in_progress: 'Đang luyện', new: 'Chưa thử' };
@@ -19,15 +18,12 @@ const LABEL: Record<ScenarioStatus, string> = { done: 'Đã xong', in_progress: 
 export default function ProgressApp(props: Partial<RemoteProps>) {
   const facadeUrl = props.facadeUrl ?? 'http://localhost:4000';
   const client = useMemo(() => createFacadeClient({ baseUrl: facadeUrl, accountCookies: props.accountId !== undefined, accountId: props.accountId }), [facadeUrl, props.accountId]);
-  const [dev, setDev] = useState(false);
   const [data, setData] = useState<{ scenarios: Scenario[]; progress: ProgressSnapshot } | 'loading' | 'error'>('loading');
 
   const load = useCallback(() => {
     Promise.all([client.getScenarios(), client.getProgress()]).then(([scenarios, progress]) => setData({ scenarios, progress })).catch(() => setData('error'));
   }, [client]);
   useEffect(load, [load]);
-  useEffect(() => { client.getHealth().then((h) => setDev(h.dev)).catch(() => setDev(false)); }, [client]);
-  const seed = () => client.dev.seed().then(load).catch(() => setData('error'));
   // Event chỉ là tín hiệu; dữ liệu chuẩn lấy lại từ Facade (Constitution #5)
   useEffect(() => eventBus.subscribe('conversationTurnCompleted', load), [load]);
   useEffect(() => eventBus.subscribe('scenarioStatusChanged', load), [load]);
@@ -40,15 +36,15 @@ export default function ProgressApp(props: Partial<RemoteProps>) {
     <section role="alert" data-testid="progress-error" className="progress:p-10 progress:text-center">
       <strong className="progress:text-lg">Tạm thời chưa tải được tiến độ</strong>
       <p className="progress:text-[color:var(--cutit-subtle,#57534e)]">Chưa tải được mục này. Dữ liệu luyện tập và hồ sơ vẫn được lưu.</p>
-      <button onClick={load} className="progress:mt-3 progress:rounded-lg progress:bg-teal-700 progress:px-5 progress:py-2 progress:text-white">Thử lại</button>
+      <button onClick={load} className="progress:mt-3 progress:rounded-lg progress:bg-[var(--cutit-primary,#286344)] progress:px-5 progress:py-2 progress:text-[color:var(--cutit-primary-ink,#fffdf6)]">Thử lại</button>
     </section>);
 
   const status = Object.fromEntries(data.progress.scenarios.map((s) => [s.scenarioId, s.status]));
   const { turns, addressingErrors } = data.progress.totals;
   return (
     <section data-testid="progress" className="progress:flex progress:flex-col progress:gap-4 progress:p-4">
-      <header className="progress:journal"><p lang="vi">NHẬT KÝ HỌC</p><h2 className="progress:cutit-title" lang="vi">Tiến độ chi tiết</h2>
-        <p className="progress:text-[color:var(--cutit-subtle,#57534e)]">Xem các tình huống đã luyện và tiến bộ về xưng hô.</p></header>
+      <header className="progress:journal"><div><p lang="vi">NHẬT KÝ HỌC</p>
+        <strong className="progress:journal-summary">Xem các tình huống đã luyện và tiến bộ về xưng hô.</strong></div></header>
       <dl className="progress:journal-metrics" lang="vi">
         <div><dt>Buổi luyện</dt><dd>{data.progress.sessions.length}</dd></div>
         <div><dt>Lượt hội thoại</dt><dd>{turns}</dd></div>
@@ -57,7 +53,6 @@ export default function ProgressApp(props: Partial<RemoteProps>) {
       {turns === 0 && (
         <div data-testid="progress-empty" className="progress:flex progress:flex-wrap progress:items-center progress:gap-3 progress:rounded-lg progress:bg-[var(--cutit-selection,#f5f5f4)] progress:p-3 progress:text-sm">
           <span>Hoàn thành một lượt hội thoại để xem tiến độ.</span>
-          {dev && <button data-testid="seed-demo" onClick={seed} className="progress:rounded-lg progress:border progress:border-teal-700 progress:px-3 progress:py-1 progress:font-semibold progress:text-[color:var(--cutit-accent,#115e59)]">Nạp dữ liệu mẫu (chế độ phát triển)</button>}
         </div>)}
       <div className="progress:rounded-2xl progress:border progress:border-[color:var(--cutit-border,#e7e5e4)] progress:bg-[var(--cutit-surface,#fff)] progress:p-4">
         <div className="progress:mb-2 progress:flex progress:items-center progress:justify-between"><h3 className="progress:font-bold">Bản đồ tình huống</h3>
@@ -88,7 +83,7 @@ export default function ProgressApp(props: Partial<RemoteProps>) {
                 <div className="progress:text-sm progress:font-semibold">{label}</div>
                 <div role="progressbar" aria-label={`Mức độ tự tin · ${label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v} data-testid={`confidence-${g}`} data-value={v}
                   className="progress:mt-1 progress:h-2 progress:overflow-hidden progress:rounded-full progress:bg-[var(--cutit-selection,#e7e5e4)]">
-                  <div className="progress:h-full progress:rounded-full progress:bg-teal-700" style={{ width: `${v}%` }} /></div>
+                  <div className="progress:h-full progress:rounded-full progress:bg-[var(--cutit-primary,#286344)]" style={{ width: `${v}%` }} /></div>
               </div>);
             })}
           </div>
@@ -116,9 +111,9 @@ function MistakesChart({ sessions }: { sessions: ProgressSnapshot['sessions'] })
           <line x1={32} x2={W - 12} y1={t.y} y2={t.y} className="progress:stroke-stone-200" />
           <text x={26} y={t.y + 4} textAnchor="end" className="progress:fill-[var(--cutit-subtle,#57534e)] progress:text-[11px]">{t.label}</text></g>))}
         <path d={g.areaPath} className="progress:fill-[var(--cutit-selection,#f0fdfa)]" />
-        <path d={g.linePath} fill="none" className="progress:stroke-teal-700 progress:stroke-2" />
+        <path d={g.linePath} fill="none" className="progress:stroke-[var(--cutit-primary,#286344)] progress:stroke-2" />
         {g.points.map((p, i) => (<g key={shown[i].index}>
-          <circle data-testid="chart-point" data-value={p.value} cx={p.x} cy={p.y} r={4} className="progress:fill-[var(--cutit-surface,#fff)] progress:stroke-teal-700 progress:stroke-2">
+          <circle data-testid="chart-point" data-value={p.value} cx={p.x} cy={p.y} r={4} className="progress:fill-[var(--cutit-surface,#fffdf6)] progress:stroke-[var(--cutit-primary,#286344)] progress:stroke-2">
             <title>{`Buổi ${shown[i].index}: ${p.value} lỗi (${new Date(shown[i].startedAt).toLocaleDateString('vi-VN')})`}</title></circle>
           <text x={p.x} y={H - 8} textAnchor="middle" className="progress:fill-[var(--cutit-subtle,#57534e)] progress:text-[11px]">{shown[i].index}</text></g>))}
       </svg>

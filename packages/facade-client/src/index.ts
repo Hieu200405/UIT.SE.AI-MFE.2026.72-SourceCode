@@ -1,5 +1,5 @@
 import { SseParser, parseStreamEvent } from '@app/shared-types';
-import type { AccountPracticeEntry, ChatRequest, FeedbackItem, FeedbackQueue, FeedbackStatus, FriendCall, FriendMessage, StudyFriend, LearningGoal, LearningPassport, Lesson, LessonAnswer, LessonSummary, Profile, ProgressSnapshot, Scenario, StreamEvent, WebAccount } from '@app/shared-types';
+import type { AccountPracticeEntry, ChatRequest, FeedbackItem, FeedbackQueue, FeedbackStatus, FriendCall, FriendMessage, StudyFriend, LearningGoal, LearningPassport, Lesson, LessonAnswer, LessonSummary, PracticeStats, PracticeToolId, Profile, ProgressSnapshot, ReviewCardId, Scenario, StreamEvent, WebAccount } from '@app/shared-types';
 import { Utf8StreamDecoder } from './utf8.ts';
 export { Utf8StreamDecoder } from './utf8.ts';
 
@@ -17,6 +17,10 @@ export interface StreamOptions { onEvent: (e: StreamEvent) => void; signal?: Abo
 type KV = Pick<Storage, 'getItem' | 'setItem'>;
 const memory = new Map<string, string>();
 const fallbackStore: KV = { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => void memory.set(k, v) };
+const localDay = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
 
 /** Định danh ẩn danh (Charter: không đăng nhập). Lưu localStorage, có try/catch vì có thể bị chặn. */
 export function getAnonymousId(storage?: KV): string {
@@ -25,16 +29,6 @@ export function getAnonymousId(storage?: KV): string {
   try { const cur = s.getItem('anonymousId'); if (cur && /^[\w-]{8,64}$/.test(cur)) return cur; } catch { /* bỏ qua */ }
   const id = globalThis.crypto?.randomUUID?.() ?? `anon-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
   try { s.setItem('anonymousId', id); } catch { /* không lưu được: id chỉ sống trong phiên */ }
-  return id;
-}
-
-export interface AsyncKV { getItem(k: string): Promise<string | null>; setItem(k: string, v: string): Promise<void> }
-/** Bản bất đồng bộ cho React Native (AsyncStorage). Không có crypto.randomUUID → dùng ngẫu nhiên + thời gian (ID không phải bí mật). */
-export async function getAnonymousIdAsync(storage: AsyncKV): Promise<string> {
-  try { const cur = await storage.getItem('anonymousId'); if (cur && /^[\w-]{8,64}$/.test(cur)) return cur; } catch { /* bỏ qua */ }
-  const rnd = () => Math.random().toString(36).slice(2, 10);
-  const id = globalThis.crypto?.randomUUID?.() ?? `anon-${rnd()}${rnd()}-${Date.now().toString(36)}`;
-  try { await storage.setItem('anonymousId', id); } catch { /* không lưu được: ID chỉ sống trong phiên */ }
   return id;
 }
 
@@ -91,9 +85,16 @@ export function createFacadeClient(cfg: { baseUrl: string; anonymousId?: string;
         method: 'PUT', body: JSON.stringify({ status }),
       }),
     },
-    getPassport: () => call<LearningPassport>('/learning/passport'),
-    setGoal: (goalMinutes: LearningGoal) => call<LearningPassport>('/learning/passport', {
+    getPassport: (date = localDay()) => call<LearningPassport>('/learning/passport?date=' + encodeURIComponent(date)),
+    setGoal: (goalMinutes: LearningGoal, date = localDay()) => call<LearningPassport>('/learning/passport?date=' + encodeURIComponent(date), {
       method: 'PUT', body: JSON.stringify({ goalMinutes }),
+    }),
+    recordLearningActivity: (sessionId: string, date: string, totalSeconds: number) => call<{ accepted: true; sessionSeconds: number; todaySeconds: number }>('/learning/activity', {
+      method: 'POST', body: JSON.stringify({ sessionId, date, totalSeconds }),
+    }),
+    getPracticeStats: () => call<PracticeStats>('/learning/practice'),
+    recordPracticeAttempt: (toolId: PracticeToolId, correct: boolean, reviewCardId?: ReviewCardId) => call<{ attempt: { id: string }; total: number; correct: number }>('/learning/practice', {
+      method: 'POST', body: JSON.stringify({ toolId, correct, ...(reviewCardId ? { reviewCardId } : {}) }),
     }),
     getLessons: () => call<LessonSummary[]>('/lessons'),
     getLesson: (id: string) => call<Lesson>('/lessons/' + encodeURIComponent(id)),
@@ -103,7 +104,7 @@ export function createFacadeClient(cfg: { baseUrl: string; anonymousId?: string;
     getScenarios: () => call<{ scenarios: Scenario[] }>('/scenarios').then((r) => r.scenarios),
     getProfile: () => call<{ profile: Profile }>('/profile').then((r) => r.profile),
     putProfile: (profile: Profile) => call<{ profile: Profile }>('/profile', { method: 'PUT', body: JSON.stringify({ profile }) }).then((r) => r.profile),
-    getHealth: () => call<{ ok: boolean; dev: boolean; accounts?: boolean; mode?: 'mock' | 'llm' }>('/health'),
+    getHealth: () => call<{ ok: boolean; accounts?: boolean; mode: 'llm' }>('/health'),
     accounts: {
       session: () => call<{ account: WebAccount | null; googleEnabled: boolean }>('/auth/session'),
       password: (action: 'register' | 'login' | 'add-password', username: string, password: string) =>
@@ -113,8 +114,6 @@ export function createFacadeClient(cfg: { baseUrl: string; anonymousId?: string;
       importGuest: () => call<{ ok: true }>('/auth/import-guest', { method: 'POST', body: '{}' }),
       history: (before?: number) => call<{ entries: AccountPracticeEntry[]; next: number | null }>('/auth/history' + (before === undefined ? '' : '?before=' + before)),
     },
-    /** Chỉ môi trường phát triển (Facade bật FACADE_DEV=1). Phải bỏ khỏi bản chạy thật. */
-    dev: { seed: () => call<ProgressSnapshot>('/dev/seed', { method: 'POST', body: '{}' }) },
     getProgress: () => call<ProgressSnapshot>('/progress'),
     setScenarioDone: (id: string, done: boolean) => call<ProgressSnapshot>(`/progress/scenarios/${encodeURIComponent(id)}/done`, { method: 'PUT', body: JSON.stringify({ done }) }),
 

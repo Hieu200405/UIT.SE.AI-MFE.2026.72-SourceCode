@@ -1,4 +1,3 @@
 export * from './progress.ts';
-export { planTurn, detectAddressCorrection } from './mock-llm.ts';
-export type { PlanStep, TurnContext } from './mock-llm.ts';
-export { SCRIPTS } from './scripts.ts';
+export { detectAddressCorrection } from './turn-context.ts';
+export type { PlanStep, TurnContext } from './turn-context.ts';

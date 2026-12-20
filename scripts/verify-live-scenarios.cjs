@@ -1,8 +1,9 @@
+const { outputDirectory, facadeHealth } = require('./live-common.cjs');
 // Real browser, existing servers, no interception or fixture. Run sequentially to respect quota.
 const { chromium } = require('@playwright/test');
 const fs = require('node:fs');
 const path = require('node:path');
-const output = path.resolve(process.env.LIVE_OUTPUT_DIR || 'test-results/t222-live');
+const output = outputDirectory('test-results/t222-live');
 const facade = process.env.LIVE_FACADE_URL || 'http://localhost:4010';
 const host = process.env.LIVE_HOST_URL || 'http://localhost:3000';
 const pace = Math.max(15000, Math.min(60000, Number(process.env.LIVE_PACE_MS) || 20000));
@@ -55,8 +56,8 @@ const save = () => fs.writeFileSync(path.join(output,'report.json'),JSON.stringi
   fs.mkdirSync(output,{recursive:true});
   const {dialogueIssue,uiConversationIssue,isFarewell}=await import('../packages/ai-service-facade/src/dialogue-quality.ts');
   const {uiNeedsEnglish,marketIssue,bankingFeeIssue,bankingDocumentIssue,bankingSpokenDocumentIssue,bankingPaperworkOptions,dongAmounts,massGrams}=await import('../packages/ai-service-facade/src/response-quality.ts');
-  report.health=await (await fetch(facade+'/health')).json();
-  if(report.health.mode!=='llm' || report.health.dev!==false) throw new Error('Requires real LLM, dev=false');
+  report.health=await await facadeHealth(facade);
+  if(report.health.mode!=='llm') throw new Error('Requires real LLM');
   browser=await chromium.launch({executablePath:process.env.PW_CHROMIUM_PATH || undefined,headless:true});
   const selected = process.env.LIVE_SCENARIOS ? process.env.LIVE_SCENARIOS.split(',') : cases.map(c=>c.id);
   if(selected.some(id=>!cases.some(c=>c.id===id))) throw new Error('Unknown LIVE_SCENARIOS id');
