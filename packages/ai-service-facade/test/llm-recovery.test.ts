@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createFacadeClient } from '@app/facade-client';
 import { newUser, pushHistory } from '../src/store.ts';
@@ -189,8 +189,8 @@ test('T226: schema repair 429 preserves speech and starts the shared cooldown', 
   } } });
   const first = await run(client, { ...msg('Choose'), interactive: true });
   assert.equal(first.outcome, 'done');
-  assert.ok(first.events.some(event => event.type === 'text_delta' && event.partId === 'ui-fallback'));
-  assert.ok(!first.events.some(event => event.type === 'ui_card' && event.card.type === 'scenario_form'));
+  assert.ok(first.events.some(event => event.type === 'ui_card'));
+  assert.ok(!first.events.some(event => event.type === 'ui_card' && event.card.type === 'scenario_form' && (event.card.data as { fields: { id: string }[] }).fields[0]?.id !== 'next_step'));
   assert.equal((await run(client, { ...msg('Try again'), interactive: true })).outcome, 'error');
   assert.equal(calls, 2); assert.equal((await client.getProgress()).totals.turns, 1);
 });

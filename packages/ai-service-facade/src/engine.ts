@@ -9,7 +9,7 @@ import type { HistoryItem } from './prompt.ts';
 import { ReplyParser } from './reply-parser.ts';
 import { generatedUi } from './generated-ui.ts';
 import { fallbackSuggestions } from './reply-suggestions.ts';
-import { MAX_UI_CHARS } from './interactive.ts';
+import { MAX_UI_CHARS, guaranteedForm } from './interactive.ts';
 import { dialogueIssue } from './dialogue-quality.ts';
 import { changedQuote, marketIssue, bankingFeeIssue, bankingSpokenDocumentIssue } from './response-quality.ts';
 
@@ -152,10 +152,17 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
       }
       if (signal?.aborted) return;
     }
+    let suggestionsShown = false;
     if (interactive && req.replySuggestions && !hasForm) {
-      const suggestions = await fallbackSuggestions({ ctx, opts, signal, msg, vi, acquire, addressing: a.result });
+      // Suggestions are the guaranteed interactive surface: retry once on provider/parse failure.
+      const ask = () => fallbackSuggestions({ ctx, opts, signal, msg, vi, acquire, addressing: a.result });
+      const suggestions = (await ask()) ?? (signal?.aborted ? null : await ask());
       if (signal?.aborted) return;
-      if (suggestions) yield step({ type: 'ui_card', requestId: rid, card: { type: 'reply_suggestion', data: { suggestions } } });
+      if (suggestions) { suggestionsShown = true; yield step({ type: 'ui_card', requestId: rid, card: { type: 'reply_suggestion', data: { suggestions } } }); }
+    }
+    // Last resort: every interactive turn gets a registry-validated form, never raw model output.
+    if (interactive && !hasForm && !suggestionsShown) {
+      yield step({ type: 'ui_card', requestId: rid, card: { type: 'scenario_form', data: guaranteedForm(req.uiLocale) } });
     }
     yield step({ type: 'done', requestId: rid });
   } catch (err) {

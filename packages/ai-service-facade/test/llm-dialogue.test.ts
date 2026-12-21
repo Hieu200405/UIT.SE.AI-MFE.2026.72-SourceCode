@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { newUser } from '../src/store.ts';
@@ -103,7 +103,7 @@ test('T226: still-mixed UI after repair is dropped and the spoken turn is commit
   }}});
   const r=await run(client,{...msg('Compare dishes'),interactive:true});
   assert.equal(r.outcome,'done'); assert.equal(calls,2);
-  assert.ok(!r.events.some(e=>e.type==='ui_card' && e.card.type==='scenario_form'));
+  assert.ok(!r.events.some(e=>e.type==='ui_card' && e.card.type === 'scenario_form' && (e.card.data as { fields: { id: string }[] }).fields[0]?.id !== 'next_step'));
   assert.equal((await client.getProgress()).totals.turns,1);
 });
 
@@ -188,7 +188,7 @@ test('T221: payment UI is repaired away unless learner asks about payment method
     return new Response(`data: ${JSON.stringify({choices:[{delta:{content}}]})}\n\ndata: [DONE]\n\n`);
   }}});
   const r=await run(client,{...msg('Tổng bao nhiêu vậy?'),interactive:true});
-  assert.equal(r.outcome,'done'); assert.equal(calls,2); assert.ok(!r.events.some(e=>e.type==='ui_card' && e.card.type==='scenario_form'));
+  assert.equal(r.outcome,'done'); assert.equal(calls,2); assert.ok(!r.events.some(e=>e.type==='ui_card' && e.card.type === 'scenario_form' && (e.card.data as { fields: { id: string }[] }).fields[0]?.id !== 'next_step'));
   const {uiConversationIssue}=await import('../src/dialogue-quality.ts');
   assert.equal(uiConversationIssue({...form,formId:'test'} as any,[],'How can I pay?'),null);
 });
@@ -305,7 +305,7 @@ test('T223: UI summary cannot reintroduce an unaccepted bag fee after valid spee
     return new Response(`data: ${JSON.stringify({choices:[{delta:{content}}]})}\n\ndata: [DONE]\n\n`);
   }}});
   const r=await run(client,{...msg('Cho xin túi nhé.'),scenarioId:'market',interactive:true});
-  assert.equal(r.outcome,'done');assert.equal(calls,2);assert.ok(!r.events.some(e=>e.type==='ui_card' && e.card.type==='scenario_form'));
+  assert.equal(r.outcome,'done');assert.equal(calls,2);assert.ok(!r.events.some(e=>e.type==='ui_card' && e.card.type === 'scenario_form' && (e.card.data as { fields: { id: string }[] }).fields[0]?.id !== 'next_step'));
 });
 
 test('T223: currency abbreviation k is not the first letter of ký/kí/kilogram', async()=>{
