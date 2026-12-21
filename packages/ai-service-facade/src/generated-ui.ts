@@ -1,4 +1,4 @@
-import { uiRepairMessages } from './recovery-prompts.ts';
+﻿import { uiRepairMessages } from './recovery-prompts.ts';
 import type { ChatRequest, StreamEvent } from '@app/shared-types';
 import type { EngineContext, EngineOptions } from './engine.ts';
 import type { PlanStep } from './turn-context.ts';
@@ -77,7 +77,5 @@ export async function* generatedUi({ req, ctx, opts, signal, parser, ui, uiTooLa
     console.info('[facade] UI audit ' + JSON.stringify({ requestId: rid, initial: firstPass ? 'valid' : uiIssue, final: form ? 'valid' : 'omitted', repairFailure }));
   }
   if (form) yield step({ type: 'ui_card', requestId: rid, card: { type: 'scenario_form', data: form } });
-  else if (!intentionalNull) {
-    yield step({ type: 'text_delta', requestId: rid, partId: 'ui-fallback', text: 'The interactive question could not be displayed. You can continue in the chat.' });
-  }
+  // No model form: the engine supplies suggestions or a guaranteed registry form instead of an error line.
 }

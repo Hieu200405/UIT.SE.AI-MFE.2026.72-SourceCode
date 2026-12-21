@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newUser, Store } from '../src/store.ts';
 import { dialogueIssue } from '../src/dialogue-quality.ts';
@@ -64,7 +64,7 @@ test('T225: model-selected multi-choice and numeric duration reach the next turn
   assert.equal(form.purpose,'prepare');assert.equal(form.fields[0].kind,'multi_choice');assert.equal(form.fields[1].unit,'days');
   fake.reply='<vi>Đau đầu và mệt trong hai ngày nhé.</vi><en>Headache and tiredness for two days.</en><ui>null</ui>';
   const next=await run(client,{...msg('Use selected details'),scenarioId:'doctor',interactive:true,interaction:{formId:form.formId,values:{details:['Headache','Fatigue'],duration:'2'}}});
-  assert.equal(next.outcome,'done');assert.ok(!next.events.some(e=>e.type==='ui_card' && e.card.type==='scenario_form'));
+  assert.equal(next.outcome,'done');assert.ok(!next.events.some(e=>e.type==='ui_card' && e.card.type === 'scenario_form' && (e.card.data as { fields: { id: string }[] }).fields[0]?.id !== 'next_step'));
   const answers=JSON.parse(fake.requests.at(-1)!.body.messages.at(-1).content).answers;
   assert.deepEqual(answers[0].value,['Headache','Fatigue']);assert.equal(answers[1].value,'2');assert.equal(answers[1].unit,'days');
 });
@@ -332,7 +332,7 @@ for (const example of [
     assert.equal(requests.length, example.calls);
     if (example.calls === 2) assert.match(requests[1], /Detected issue: banking_paperwork_options/);
     if (example.showsForm) assert.deepEqual(formFrom(result.events).fields[0].options, questions);
-    else assert.ok(!result.events.some(event => event.type === 'error' || (event.type === 'ui_card' && event.card.type === 'scenario_form')));
+    else assert.ok(!result.events.some(event => event.type === 'error' || (event.type === 'ui_card' && event.card.type === 'scenario_form' && (event.card.data as { fields: { id: string }[] }).fields[0]?.id !== 'next_step')));
   });
 }
 
@@ -368,6 +368,6 @@ test('T225: optional UI repair timeout preserves speech and completes without Re
   const result = await run(client, { ...msg('Help me practise asking about paperwork.'), scenarioId: 'banking', interactive: true });
   assert.equal(calls, 2);
   assert.equal(result.outcome, 'done');
-  assert.ok(result.events.some(event => event.type === 'text_delta' && event.text.includes('continue in the chat')));
-  assert.ok(!result.events.some(event => event.type === 'error' || (event.type === 'ui_card' && event.card.type === 'scenario_form')));
+  assert.ok(result.events.some(event => event.type === 'ui_card'));
+  assert.ok(!result.events.some(event => event.type === 'error' || (event.type === 'ui_card' && event.card.type === 'scenario_form' && (event.card.data as { fields: { id: string }[] }).fields[0]?.id !== 'next_step')));
 });

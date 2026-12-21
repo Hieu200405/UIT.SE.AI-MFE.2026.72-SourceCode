@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { RateLimiter, streamCompletion } from '../src/llm.ts';
@@ -6,6 +6,34 @@ import { ReplyParser } from '../src/reply-parser.ts';
 import { buildMessages } from '../src/prompt.ts';
 import { resolveAddressTerms } from '../../rules-xung-ho/src/index.ts';
 import { rules, renting, feed, FULL, fake, reset, start, run, msg, viText, generated, uiReply, formFrom } from './llm-fixture.ts';
+
+test('T251: missing or null form offers contextual reply suggestions; valid forms take priority', async () => {
+  reset(); const { client } = await start();
+  for (const reply of ['<vi>Phòng ở tầng hai.</vi><en>The room is on the second floor.</en>',
+    '<vi>Phòng ở tầng hai.</vi><en>The room is on the second floor.</en><ui>null</ui>']) {
+    fake.reply = reply;
+    const result = await run(client, { ...msg('Phòng ở đâu?'), interactive: true, replySuggestions: true });
+    assert.equal(result.outcome, 'done');
+    assert.ok(result.events.some(e => e.type === 'ui_card' && e.card.type === 'reply_suggestion'));
+  }
+  fake.reply = uiReply(generated());
+  const result = await run(client, { ...msg('Help me choose'), interactive: true, replySuggestions: true });
+  assert.ok(result.events.some(e => e.type === 'ui_card' && e.card.type === 'scenario_form'));
+  assert.ok(!result.events.some(e => e.type === 'ui_card' && e.card.type === 'reply_suggestion'));
+});
+
+test('T251: invalid fallback preserves completed dialogue', async () => {
+  let calls = 0;
+  const { client } = await start({ engine: { llm: { baseUrl: 'http://localhost', apiKey: 'test', model: 'test' },
+    fetchImpl: async () => {
+      const content = ++calls === 1 ? '<vi>Phòng ở tầng hai.</vi><en>Second floor.</en>' : '{invalid';
+      return new Response('data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\ndata: [DONE]\n\n');
+    } } });
+  const result = await run(client, { ...msg('Phòng ở đâu?'), interactive: true, replySuggestions: true });
+  assert.equal(result.outcome, 'done');
+  assert.ok(!result.events.some(e => e.type === 'ui_card' && e.card.type === 'reply_suggestion'));
+  assert.ok(viText(result.events).includes('Phòng ở tầng hai.'));
+});
 
 test('UI parser handles every chunk boundary without mixing JSON into speech; incomplete block is detectable', () => {
   const raw = uiReply(generated());
@@ -43,7 +71,7 @@ test('LLM decides UI/no UI; selections and original question return to model; ne
   fake.reply = '<vi>Được rồi.</vi><en>All right.</en><ui>null</ui>';
   const third = await run(client, { ...msg('Not spicy'), interactive: true, interaction: { formId: next.formId, values: { spice: 'Not spicy' } } });
   assert.equal(third.outcome, 'done');
-  assert.ok(!third.events.some((e) => e.type === 'ui_card' && e.card.type === 'scenario_form'));
+  assert.ok(!third.events.some((e) => e.type === 'ui_card' && e.card.type === 'scenario_form' && (e.card.data as { fields: { id: string }[] }).fields[0]?.id !== 'next_step'));
   assert.ok(fake.requests.at(-1)!.body.messages.some((m: any) => m.role === 'user' && m.content.includes('Phở')));
   await assert.rejects(run(client, { ...msg('Replay'), interactive: true, interaction: { formId: next.formId, values: { spice: 'Not spicy' } } }), (e: any) => e.status === 409);
 });
@@ -109,10 +137,10 @@ test('T226: malformed, unsupported, oversized, duplicate and truncated UI preser
     assert.equal(r.outcome, 'done');
     assert.ok(r.events.some((e) => e.type === 'done'));
     assert.equal((await client.getProgress()).totals.turns, index + 1);
-    assert.ok(!r.events.some((e) => e.type === 'ui_card' && e.card.type === 'scenario_form'));
-    assert.ok(r.events.some((e) => e.type === 'text_delta' && e.partId === 'ui-fallback'));
+    assert.ok(!r.events.some((e) => e.type === 'ui_card' && e.card.type === 'scenario_form' && (e.card.data as { fields: { id: string }[] }).fields[0]?.id !== 'next_step'));
+    assert.ok(r.events.some((e) => e.type === 'ui_card'));
     assert.ok(!JSON.stringify(r.events).includes('actionUrl'));
-    assert.ok(!JSON.stringify(r.events).includes('submitLabel'));
+    assert.ok(!JSON.stringify(r.events).includes('Run'));
   }
 });
 
@@ -126,14 +154,14 @@ test('T226: a disconnected repair cannot publish or save even a complete JSON ob
   const result = await run(client, {...msg('Choose a dish.'), interactive: true});
   assert.equal(result.outcome, 'done');
   assert.equal(calls, 2);
-  assert.ok(result.events.some(event => event.type === 'text_delta' && event.partId === 'ui-fallback'));
-  assert.ok(!result.events.some(event => event.type === 'ui_card' && event.card.type === 'scenario_form'));
+  assert.ok(result.events.some(event => event.type === 'ui_card'));
+  assert.ok(!result.events.some(event => event.type === 'ui_card' && event.card.type === 'scenario_form' && (event.card.data as { fields: { id: string }[] }).fields[0]?.id !== 'next_step'));
 });
 
 test('legacy client ignores LLM UI; web open can generate UI without counting a turn', async () => {
   reset(); const { client } = await start(); fake.reply = uiReply(generated());
   const legacy = await run(client, msg('Hi'));
-  assert.ok(!legacy.events.some((e) => e.type === 'ui_card' && e.card.type === 'scenario_form'));
+  assert.ok(!legacy.events.some((e) => e.type === 'ui_card' && e.card.type === 'scenario_form' && (e.card.data as { fields: { id: string }[] }).fields[0]?.id !== 'next_step'));
   const open = await run(client, { requestId: 'generated-open', scenarioId: 'renting', kind: 'open', interactive: true });
   formFrom(open.events);
   const openingPrompt = fake.requests.at(-1)!.body.messages;

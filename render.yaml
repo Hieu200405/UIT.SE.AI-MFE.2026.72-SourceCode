@@ -1,0 +1,77 @@
+# Render Blueprint cho Cu Tit (5 web service, dung chung Dockerfile theo target).
+# Dung ten service co tien to "cutit-" de URL public https://<ten>.onrender.com du doan duoc.
+# Neu Render bao ten da bi chiem, doi ten o day VA cap nhat cac URL tuong ung ben duoi.
+# Bi mat (LLM_API_KEY, GOOGLE_CLIENT_SECRET) dat tren Render Dashboard (sync: false), khong ghi vao repo.
+
+services:
+  - type: web
+    name: cutit-facade
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerTarget: facade
+    healthCheckPath: /health
+    envVars:
+      - { key: PORT, value: "4000" }
+      - { key: FACADE_DB, value: /data/facade.db }
+      - { key: CORS_ORIGIN, value: "*" }
+      - { key: LLM_MAX_RPM, value: "20" }
+      - { key: LLM_DAILY_TOKEN_BUDGET, value: "0" }
+      - { key: LLM_TIMEOUT_MS, value: "20000" }
+      - { key: LLM_BASE_URL, sync: false }
+      - { key: LLM_MODEL, sync: false }
+      - { key: LLM_API_KEY, sync: false }
+      - { key: AUTH_WEB_ORIGIN, value: "https://cutit-host.onrender.com" }
+      - { key: GOOGLE_CLIENT_ID, sync: false }
+      - { key: GOOGLE_CLIENT_SECRET, sync: false }
+      - { key: GOOGLE_REDIRECT_URI, sync: false }
+      - { key: CUTIT_ADMIN_IDS, sync: false }
+
+  - type: web
+    name: cutit-chat-remote
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerTarget: chat-remote
+    healthCheckPath: /remoteEntry.js
+    envVars:
+      - { key: PORT, value: "3001" }
+
+  - type: web
+    name: cutit-progress-remote
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerTarget: progress-remote
+    healthCheckPath: /remoteEntry.js
+    envVars:
+      - { key: PORT, value: "3002" }
+
+  - type: web
+    name: cutit-personalization-remote
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerTarget: personalization-remote
+    healthCheckPath: /remoteEntry.js
+    envVars:
+      - { key: PORT, value: "3003" }
+
+  - type: web
+    name: cutit-host
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerTarget: host
+    healthCheckPath: /config.json
+    envVars:
+      - { key: PORT, value: "3000" }
+      - { key: FACADE_PUBLIC_URL, value: "https://cutit-facade.onrender.com" }
+      - { key: REMOTE_CHAT_URL, value: "https://cutit-chat-remote.onrender.com/remoteEntry.js" }
+      - { key: REMOTE_PROGRESS_URL, value: "https://cutit-progress-remote.onrender.com/remoteEntry.js" }
+      - { key: REMOTE_PERSONALIZATION_URL, value: "https://cutit-personalization-remote.onrender.com/remoteEntry.js" }
