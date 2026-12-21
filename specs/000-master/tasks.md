@@ -16,3 +16,9 @@ Kiểm chứng T249 bằng typecheck, lint, npm test, build và 45 E2E Chat/Host
 - AC: bỏ lệnh /crash và biến toàn cục __reactCopies; giữ kiểm thử Error Boundary và singleton; bật kiểm tra TypeScript không dùng khai báo; build, lint, test và E2E đạt.
 
 T250 đạt typecheck với noUnusedLocals/noUnusedParameters, lint, build, npm test và 45 E2E Chat/Host/giao diện. Kiểm thử singleton dùng cấu hình Module Federation và hành vi Hook; lỗi render dùng Remote giả trong Playwright.
+
+## T251 — Tăng tần suất UI tương tác
+
+- Files: packages/ai-service-facade/src/{engine,prompt,reply-suggestions}.ts, packages/ai-service-facade/test/llm-ui.test.ts, packages/chat-state/src/index.ts, packages/shared-types/src/index.ts, apps/chat-remote/src/useChat.ts, specs/000-master/tasks.md, specs/002-ai-service-facade/clarify.md.
+- AC: Ưu tiên form hợp lệ do LLM chọn; khi thiếu form, xin tối đa hai gợi ý trả lời theo ngữ cảnh qua Facade. Kiểm tra dữ liệu trước khi phát thẻ, giữ hội thoại nếu provider lỗi và tuân thủ giới hạn gọi/budget/hủy.
+- Kiểm tra typecheck, lint, test và build.

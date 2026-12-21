@@ -8,6 +8,7 @@ import { buildMessages } from './prompt.ts';
 import type { HistoryItem } from './prompt.ts';
 import { ReplyParser } from './reply-parser.ts';
 import { generatedUi } from './generated-ui.ts';
+import { fallbackSuggestions } from './reply-suggestions.ts';
 import { MAX_UI_CHARS } from './interactive.ts';
 import { dialogueIssue } from './dialogue-quality.ts';
 import { changedQuote, marketIssue, bankingFeeIssue, bankingSpokenDocumentIssue } from './response-quality.ts';
@@ -143,9 +144,18 @@ export async function* runTurn(req: ChatRequest, ctx: EngineContext, opts: Engin
     if (!vi.trim()) throw new LlmError('empty', true);
     const note = culturalNoteStep(req, ctx);
     if (note) yield note;
+    let hasForm = false;
     if (interactive && parser.uiStarted > 0) {
-      yield* generatedUi({ req, ctx, opts, signal, parser, ui, uiTooLarge, msg, vi, outputLimit, orderIssue, bankRecovery, acquire, messages });
+      for await (const item of generatedUi({ req, ctx, opts, signal, parser, ui, uiTooLarge, msg, vi, outputLimit, orderIssue, bankRecovery, acquire, messages })) {
+        if (item.event.type === 'ui_card' && item.event.card.type === 'scenario_form') hasForm = true;
+        yield item;
+      }
       if (signal?.aborted) return;
+    }
+    if (interactive && req.replySuggestions && !hasForm) {
+      const suggestions = await fallbackSuggestions({ ctx, opts, signal, msg, vi, acquire, addressing: a.result });
+      if (signal?.aborted) return;
+      if (suggestions) yield step({ type: 'ui_card', requestId: rid, card: { type: 'reply_suggestion', data: { suggestions } } });
     }
     yield step({ type: 'done', requestId: rid });
   } catch (err) {

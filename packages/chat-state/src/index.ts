@@ -81,9 +81,10 @@ export function chatReducer(s: ChatState, a: ChatAction): ChatState {
           return { ...s, items };
         }
         case 'ui_card': {
-          if (cur.kind === 'hint') {
-            return e.card.type === 'reply_suggestion' ? { ...s, suggestions: e.card.data.suggestions } : s;
+          if (e.card.type === 'reply_suggestion') {
+            return { ...s, suggestions: e.card.data.suggestions };
           }
+          if (cur.kind === 'hint') return s;
           const items = withAgent(s.items, e.requestId, (ag) => ({ ...ag, parts: [...ag.parts, { kind: 'card', card: e.card }] }));
           const corrections = cur.corrections + (e.card.type === 'address' && e.card.data.isCorrection ? 1 : 0);
           return { ...s, items, current: { ...cur, corrections } };

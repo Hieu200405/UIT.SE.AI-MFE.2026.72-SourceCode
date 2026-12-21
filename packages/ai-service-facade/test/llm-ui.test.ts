@@ -7,6 +7,34 @@ import { buildMessages } from '../src/prompt.ts';
 import { resolveAddressTerms } from '../../rules-xung-ho/src/index.ts';
 import { rules, renting, feed, FULL, fake, reset, start, run, msg, viText, generated, uiReply, formFrom } from './llm-fixture.ts';
 
+test('T251: missing or null form offers contextual reply suggestions; valid forms take priority', async () => {
+  reset(); const { client } = await start();
+  for (const reply of ['<vi>Phòng ở tầng hai.</vi><en>The room is on the second floor.</en>',
+    '<vi>Phòng ở tầng hai.</vi><en>The room is on the second floor.</en><ui>null</ui>']) {
+    fake.reply = reply;
+    const result = await run(client, { ...msg('Phòng ở đâu?'), interactive: true, replySuggestions: true });
+    assert.equal(result.outcome, 'done');
+    assert.ok(result.events.some(e => e.type === 'ui_card' && e.card.type === 'reply_suggestion'));
+  }
+  fake.reply = uiReply(generated());
+  const result = await run(client, { ...msg('Help me choose'), interactive: true, replySuggestions: true });
+  assert.ok(result.events.some(e => e.type === 'ui_card' && e.card.type === 'scenario_form'));
+  assert.ok(!result.events.some(e => e.type === 'ui_card' && e.card.type === 'reply_suggestion'));
+});
+
+test('T251: invalid fallback preserves completed dialogue', async () => {
+  let calls = 0;
+  const { client } = await start({ engine: { llm: { baseUrl: 'http://localhost', apiKey: 'test', model: 'test' },
+    fetchImpl: async () => {
+      const content = ++calls === 1 ? '<vi>Phòng ở tầng hai.</vi><en>Second floor.</en>' : '{invalid';
+      return new Response('data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\ndata: [DONE]\n\n');
+    } } });
+  const result = await run(client, { ...msg('Phòng ở đâu?'), interactive: true, replySuggestions: true });
+  assert.equal(result.outcome, 'done');
+  assert.ok(!result.events.some(e => e.type === 'ui_card' && e.card.type === 'reply_suggestion'));
+  assert.ok(viText(result.events).includes('Phòng ở tầng hai.'));
+});
+
 test('UI parser handles every chunk boundary without mixing JSON into speech; incomplete block is detectable', () => {
   const raw = uiReply(generated());
   for (let size = 1; size <= raw.length; size++) {
