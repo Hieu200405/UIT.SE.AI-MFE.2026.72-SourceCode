@@ -1,4 +1,6 @@
-# syntax=docker/dockerfile:1
+﻿# syntax=docker/dockerfile:1
+# Render khong co dockerTarget: chon image bang build-arg SERVICE (xem render.yaml).
+ARG SERVICE=host
 # Mỗi module một image (Charter: "đóng gói Docker cho từng module"; deploy độc lập):
 #   docker build --target host|chat-remote|progress-remote|personalization-remote|facade -t <tên> .
 
@@ -52,3 +54,6 @@ USER node
 EXPOSE 4000
 VOLUME ["/data"]
 CMD ["node", "--experimental-strip-types", "--no-warnings", "packages/ai-service-facade/src/main.ts"]
+
+# ---------- Render: stage cuoi, chon module qua --build-arg SERVICE ----------
+FROM ${SERVICE} AS render

@@ -1,4 +1,4 @@
-# Render Blueprint cho Cu Tit (5 web service, dung chung Dockerfile theo target).
+﻿# Render Blueprint cho Cu Tit (5 web service, dung chung Dockerfile; chon module bang build-arg SERVICE).
 # Dung ten service co tien to "cutit-" de URL public https://<ten>.onrender.com du doan duoc.
 # Neu Render bao ten da bi chiem, doi ten o day VA cap nhat cac URL tuong ung ben duoi.
 # Bi mat (LLM_API_KEY, GOOGLE_CLIENT_SECRET) dat tren Render Dashboard (sync: false), khong ghi vao repo.
@@ -10,9 +10,9 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    dockerTarget: facade
     healthCheckPath: /health
     envVars:
+      - { key: SERVICE, value: facade }
       - { key: PORT, value: "4000" }
       - { key: FACADE_DB, value: /data/facade.db }
       - { key: CORS_ORIGIN, value: "*" }
@@ -34,9 +34,9 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    dockerTarget: chat-remote
     healthCheckPath: /remoteEntry.js
     envVars:
+      - { key: SERVICE, value: chat-remote }
       - { key: PORT, value: "3001" }
 
   - type: web
@@ -45,9 +45,9 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    dockerTarget: progress-remote
     healthCheckPath: /remoteEntry.js
     envVars:
+      - { key: SERVICE, value: progress-remote }
       - { key: PORT, value: "3002" }
 
   - type: web
@@ -56,9 +56,9 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    dockerTarget: personalization-remote
     healthCheckPath: /remoteEntry.js
     envVars:
+      - { key: SERVICE, value: personalization-remote }
       - { key: PORT, value: "3003" }
 
   - type: web
@@ -67,9 +67,9 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    dockerTarget: host
     healthCheckPath: /config.json
     envVars:
+      - { key: SERVICE, value: host }
       - { key: PORT, value: "3000" }
       - { key: FACADE_PUBLIC_URL, value: "https://cutit-facade.onrender.com" }
       - { key: REMOTE_CHAT_URL, value: "https://cutit-chat-remote.onrender.com/remoteEntry.js" }
